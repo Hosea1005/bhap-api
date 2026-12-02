@@ -104,6 +104,23 @@ Content-Type: application/json
 {"isActive": false}
 
 
+### 49. POST /users -- peran: ADMIN
+POST {{base}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"name":"Staf Baru","email":"staf3@example.com","password":"rahasia123","role":"STAFF"}
+
+
+### 50. PATCH /users/:id/role -- peran: ADMIN
+# Peran sendiri tidak bisa diubah; nasabah yang punya pengajuan ditolak.
+PATCH {{base}}/users/2/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"role": "STAFF"}
+
+
 ### 11. GET /developers -- peran: STAFF, ADMIN
 # Tidak publik.
 GET {{base}}/developers?page=1&pageSize=20
@@ -193,12 +210,22 @@ Content-Type: application/json
 {"status": "SOLD"}
 
 
+### 47. DELETE /properties/:id -- peran: ADMIN
+# Ditolak selama ada pengajuan aktif; yang punya riwayat jadi INACTIVE.
+DELETE {{base}}/properties/1
+Authorization: Bearer {{adminToken}}
+
+
+### 48. GET /properties/:id/images/:imageId/file -- peran: publik
+GET {{base}}/properties/1/images/1/file
+
+
 ### 24. GET /properties/:id/images -- peran: publik
 GET {{base}}/properties/1/images
 
 
 ### 25. POST /properties/:id/images -- peran: ADMIN
-# multipart; maks 5 MB; JPG/PNG/PDF.
+# multipart; maks 5 MB; JPG/PNG, diperiksa dari isi berkas.
 POST {{base}}/properties/1/images
 Authorization: Bearer {{adminToken}}
 Content-Type: multipart/form-data; boundary=BHAP
@@ -324,7 +351,7 @@ Authorization: Bearer {{token}}
 
 
 ### 40. PATCH /applications/:id/documents/:docId/verify -- peran: STAFF
-# REJECTED wajib menyertakan rejectionReason.
+# Hanya saat DOCUMENT_VERIFICATION. REJECTED wajib menyertakan rejectionReason.
 PATCH {{base}}/applications/1/documents/1/verify
 Authorization: Bearer {{staffToken}}
 Content-Type: application/json
@@ -333,7 +360,8 @@ Content-Type: application/json
 
 
 ### 41. POST /applications/:id/score -- peran: STAFF
-# 409 kalau dokumen wajib belum lengkap terverifikasi.
+# Hitung ulang; skor pertama otomatis saat dokumen terakhir diverifikasi.
+# 409 kalau dokumen belum lengkap atau status bukan CREDIT_SCORING/UNDER_REVIEW.
 POST {{base}}/applications/1/score
 Authorization: Bearer {{staffToken}}
 Content-Length: 0
@@ -356,7 +384,7 @@ Content-Type: application/json
 
 ### 44. GET /dashboard/summary -- peran: STAFF, ADMIN
 # approvalRate bisa null; itu bukan nol.
-GET {{base}}/dashboard/summary
+GET {{base}}/dashboard/summary?from=2026-12-01&to=2026-12-31
 Authorization: Bearer {{staffToken}}
 
 

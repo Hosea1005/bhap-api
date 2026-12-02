@@ -2,7 +2,7 @@
 
 const bcrypt = require('bcryptjs');
 
-const { PasswordHasher } = require('../../domain/ports');
+const { PasswordHasher } = require('../../application/ports');
 
 /**
  * Hashing password dengan bcrypt.

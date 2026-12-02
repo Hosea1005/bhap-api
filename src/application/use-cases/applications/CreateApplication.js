@@ -1,0 +1,106 @@
+'use strict';
+
+const annuity = require('../../../domain/services/annuity');
+const statusMachine = require('../../../domain/services/statusMachine');
+const Application = require('../../../domain/entities/Application');
+const { NotFoundError, BusinessRuleError } = require('../../../domain/errors');
+const { PROPERTY_STATUS, APPLICANT_MIN_AGE_YEARS } = require('../../../domain/constants');
+const { loadActiveRate } = require('../../shared/loadActiveRate');
+
+class CreateApplication {
+  /**
+   * @param {{
+   *   applications: import('../../../domain/repositories').ApplicationRepository,
+   *   properties: import('../../../domain/repositories').PropertyRepository,
+   *   rates: import('../../../domain/repositories').RateRepository,
+   *   statusHistory: import('../../../domain/repositories').StatusHistoryRepository,
+   *   unitOfWork: import('../../ports').UnitOfWork
+   * }} deps
+   */
+  constructor({ applications, properties, rates, statusHistory, unitOfWork }) {
+    this.applications = applications;
+    this.properties = properties;
+    this.rates = rates;
+    this.statusHistory = statusHistory;
+    this.unitOfWork = unitOfWork;
+  }
+
+  async execute({ appUsersId, propertiesId, ratesId, tenorMonths, dpPercentage, ...applicant }) {
+    const property = await this.properties.findById(propertiesId);
+    if (!property) throw new NotFoundError('Properti tidak ditemukan.');
+
+    if (property.status !== PROPERTY_STATUS.AVAILABLE) {
+      throw new BusinessRuleError('Properti tersebut sudah tidak tersedia.');
+    }
+
+    const rate = await loadActiveRate(this.rates, ratesId, tenorMonths);
+
+    const ageYears = Application.ageYears(applicant.birthDate);
+    if (ageYears < APPLICANT_MIN_AGE_YEARS) {
+      throw new BusinessRuleError(
+        `Usia pemohon minimal ${APPLICANT_MIN_AGE_YEARS} tahun.`,
+        { ageYears }
+      );
+    }
+
+    // Nilai berikut dihitung server, tidak pernah diterima dari body. Kalau
+    // klien boleh mengirim loanAmount atau snapshot, seluruh gunanya snapshot
+    // dan validasi harga hilang.
+    const propertyPriceSnapshot = property.price;
+    const interestRateSnapshot = rate.interestRate;
+    const loanAmount = annuity.loanAmountFromPrice({
+      propertyPrice: propertyPriceSnapshot,
+      dpPercentage,
+    });
+    const monthlyInstallment = annuity.monthlyInstallment({
+      principal: loanAmount,
+      annualRatePercent: interestRateSnapshot,
+      tenorMonths,
+    });
+
+    // Pengajuan dan baris riwayat pertamanya ditulis dalam satu transaksi.
+    // Baris riwayat bukan pelengkap: aturan 7 di gry_cek_validasi mensyaratkan
+    // riwayat terakhir sama dengan status pengajuan, jadi pengajuan tanpa
+    // riwayat langsung terbaca sebagai data bermasalah.
+    return this.unitOfWork.run(async (tx) => {
+      const applicationNumber = await this.applications.nextApplicationNumber(tx);
+
+      const created = await this.applications.create(
+        {
+          applicationNumber,
+          appUsersId,
+          propertiesId,
+          ratesId,
+          loanAmount,
+          tenorMonths,
+          dpPercentage,
+          propertyPriceSnapshot,
+          interestRateSnapshot,
+          monthlyInstallment,
+          monthlyIncome: applicant.monthlyIncome,
+          existingInstallment: applicant.existingInstallment ?? 0,
+          birthDate: applicant.birthDate,
+          employmentStatus: applicant.employmentStatus,
+          employmentDurationMonths: applicant.employmentDurationMonths,
+          status: statusMachine.INITIAL_STATUS,
+        },
+        tx
+      );
+
+      await this.statusHistory.create(
+        {
+          applicationsId: created.applicationsId,
+          fromStatus: null,
+          toStatus: statusMachine.INITIAL_STATUS,
+          changedBy: appUsersId,
+          notes: 'Pengajuan dibuat nasabah',
+        },
+        tx
+      );
+
+      return created;
+    });
+  }
+}
+
+module.exports = CreateApplication;

@@ -2,7 +2,8 @@
 
 const multer = require('multer');
 
-const { UPLOAD } = require('../../../domain/constants');
+const { UPLOAD } = require('../constants');
+const { detectMimeType } = require('./fileType');
 const { UnsupportedFileTypeError, ValidationError } = require('../../../domain/errors');
 
 /**
@@ -26,36 +27,39 @@ function createUpload({ maxUploadBytes }) {
 /**
  * Memeriksa jenis berkas dan mengubahnya menjadi bentuk yang dipakai use case.
  *
- * Jenis ditentukan dari mimetype yang dilaporkan multer. Catatan jujur tentang
- * batasnya: mimetype itu berasal dari klien dan bisa berbohong. Pemeriksaan
- * yang benar-benar aman membaca magic bytes di awal berkas. Untuk MVP ini
- * pemeriksaan mimetype dianggap cukup karena berkas tidak pernah dieksekusi
- * dan tidak pernah disajikan sebagai HTML, tapi jangan dianggap sebagai
- * jaminan.
+ * Jenis ditentukan dari isi berkas (lihat fileType.js), bukan dari mimetype
+ * yang dilaporkan klien.
+ *
+ * @param {readonly string[]} allowedMimeTypes
  */
-function normalizeUploadedFile(req, res, next) {
-  if (!req.file) {
-    return next(new ValidationError('Berkas belum dipilih.', [
-      { field: 'file', issue: 'required' },
-    ]));
+function normalizeUploadedFile(allowedMimeTypes) {
+  function normalizeUploadedFileMiddleware(req, res, next) {
+    if (!req.file) {
+      return next(new ValidationError('Berkas belum dipilih.', [
+        { field: 'file', issue: 'required' },
+      ]));
+    }
+
+    const mimeType = detectMimeType(req.file.buffer);
+    if (!allowedMimeTypes.includes(mimeType)) {
+      return next(new UnsupportedFileTypeError(allowedMimeTypes));
+    }
+
+    req.uploadedFile = {
+      buffer: req.file.buffer,
+      mimeType,
+      // Ekstensi diturunkan dari jenis yang sudah lolos daftar putih di atas,
+      // tidak pernah dari nama berkas kiriman pengguna. Nama asli bisa berisi
+      // karakter path seperti ../ yang menulis berkas ke tempat lain di disk.
+      extension: UPLOAD.extensionByMime[mimeType],
+      size: req.file.size,
+    };
+
+    return next();
   }
 
-  const mimeType = req.file.mimetype;
-  if (!UPLOAD.allowedMimeTypes.includes(mimeType)) {
-    return next(new UnsupportedFileTypeError(UPLOAD.allowedMimeTypes));
-  }
-
-  req.uploadedFile = {
-    buffer: req.file.buffer,
-    mimeType,
-    // Ekstensi diturunkan dari mimetype yang sudah lolos daftar putih di atas,
-    // tidak pernah dari nama berkas kiriman pengguna. Nama asli bisa berisi
-    // karakter path seperti ../ yang menulis berkas ke tempat lain di disk.
-    extension: UPLOAD.extensionByMime[mimeType],
-    size: req.file.size,
-  };
-
-  return next();
+  normalizeUploadedFileMiddleware.allowedMimeTypes = allowedMimeTypes;
+  return normalizeUploadedFileMiddleware;
 }
 
 module.exports = { createUpload, normalizeUploadedFile };

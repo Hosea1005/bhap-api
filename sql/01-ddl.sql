@@ -15,6 +15,7 @@ DROP VIEW IF EXISTS gry_cek_validasi;
 DROP VIEW IF EXISTS gry_lap_tanpa_pasangan;
 DROP VIEW IF EXISTS gry_lap_ringkasan;
 
+
 -- tabel child lebih dulu
 DROP TABLE IF EXISTS gry_approvals PURGE;
 DROP TABLE IF EXISTS gry_status_history PURGE;

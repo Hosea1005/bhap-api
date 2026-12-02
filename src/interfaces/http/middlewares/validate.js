@@ -16,7 +16,7 @@ const { ValidationError } = require('../../../domain/errors');
  * repository.
  */
 function validate(schemas) {
-  return function validateMiddleware(req, res, next) {
+  function validateMiddleware(req, res, next) {
     const issues = [];
 
     for (const source of ['params', 'query', 'body']) {
@@ -49,7 +49,11 @@ function validate(schemas) {
       return next(new ValidationError('Data yang dikirim tidak valid.', issues));
     }
     return next();
-  };
+  }
+
+  // Dibaca penyusun dokumen OpenAPI.
+  validateMiddleware.schemas = schemas;
+  return validateMiddleware;
 }
 
 module.exports = { validate };

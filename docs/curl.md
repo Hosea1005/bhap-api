@@ -1,6 +1,6 @@
-# curl untuk 46 endpoint
+# curl untuk 50 endpoint
 
-Dibangkitkan dari `src/interfaces/http/routes/index.js`, jadi daftarnya tidak
+Dibangkitkan dari `src/interfaces/http/routes/`, jadi daftarnya tidak
 bisa ketinggalan dari kode.
 
 ## Sebelum mulai
@@ -185,6 +185,29 @@ curl -X PATCH "$BASE/users/1/status" \
 ```
 
 
+### 49. `POST /users`
+
+Peran: ADMIN. Membuat akun dengan peran apa pun, termasuk STAFF.
+
+```bash
+curl -X POST "$BASE/users" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Staf Baru","email":"staf3@example.com","password":"rahasia123","role":"STAFF"}'
+```
+
+### 50. `PATCH /users/:id/role`
+
+Peran: ADMIN. Berlaku pada request berikutnya. Peran sendiri tidak bisa diubah,
+dan nasabah yang sudah punya pengajuan ditolak.
+
+```bash
+curl -X PATCH "$BASE/users/2/role" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"role":"STAFF"}'
+```
+
 ## Developers
 
 ### 11. `GET /developers`
@@ -329,11 +352,30 @@ curl "$BASE/properties/1/images"
 ```
 
 
+### 47. `DELETE /properties/:id`
+
+Peran: ADMIN. Ditolak (422) selama ada pengajuan aktif. Properti yang punya
+riwayat dijadikan INACTIVE (`deleted: false`); yang belum pernah dipakai
+benar-benar dihapus (`deleted: true`).
+
+```bash
+curl -X DELETE "$BASE/properties/1" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ## Foto properti
+
+### 48. `GET /properties/:id/images/:imageId/file`
+
+Peran: publik. Berkas foto; path ini yang muncul di `url` dan `primaryImageUrl`.
+
+```bash
+curl "$BASE/properties/1/images/1/file" -o foto.jpg
+```
 
 ### 25. `POST /properties/:id/images`
 
-Peran: ADMIN. multipart; maks 5 MB; JPG/PNG/PDF.
+Peran: ADMIN. multipart; maks 5 MB; JPG/PNG, diperiksa dari isi berkas.
 
 ```bash
 curl -X POST "$BASE/properties/1/images" \
@@ -491,7 +533,8 @@ curl -X GET "$BASE/applications/1/documents/1/file" \
 
 ### 40. `PATCH /applications/:id/documents/:docId/verify`
 
-Peran: STAFF. REJECTED wajib menyertakan rejectionReason.
+Peran: STAFF. Hanya saat DOCUMENT_VERIFICATION. REJECTED wajib menyertakan
+rejectionReason.
 
 ```bash
 curl -X PATCH "$BASE/applications/1/documents/1/verify" \
@@ -505,7 +548,9 @@ curl -X PATCH "$BASE/applications/1/documents/1/verify" \
 
 ### 41. `POST /applications/:id/score`
 
-Peran: STAFF. 409 kalau dokumen wajib belum lengkap terverifikasi.
+Peran: STAFF. Hitung ulang; skor pertama sudah dibuat otomatis saat dokumen
+terakhir diverifikasi. 409 kalau dokumen belum lengkap atau status bukan
+CREDIT_SCORING / UNDER_REVIEW.
 
 ```bash
 curl -X POST "$BASE/applications/1/score" \
@@ -542,7 +587,9 @@ curl -X POST "$BASE/applications/1/decision" \
 
 ### 44. `GET /dashboard/summary`
 
-Peran: STAFF, ADMIN. approvalRate bisa null; itu bukan nol.
+Peran: STAFF, ADMIN. approvalRate bisa null; itu bukan nol. Tambahkan
+`?from=YYYY-MM-DD&to=YYYY-MM-DD` untuk satu periode (berdasarkan tanggal
+pengajuan dikirim). Tanpa keduanya: seluruh waktu.
 
 ```bash
 curl "$BASE/dashboard/summary" \

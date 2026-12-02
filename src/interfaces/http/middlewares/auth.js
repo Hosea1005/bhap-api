@@ -14,8 +14,8 @@ const { UnauthorizedError, ForbiddenError } = require('../../../domain/errors');
  */
 
 /**
- * @param {{tokenService: import('../../../domain/ports').TokenService,
- *          users: import('../../../domain/ports').UserRepository}} deps
+ * @param {{tokenService: import('../../../application/ports').TokenService,
+ *          users: import('../../../domain/repositories').UserRepository}} deps
  */
 function authenticate({ tokenService, users }) {
   return async function authenticateMiddleware(req, res, next) {
@@ -50,7 +50,7 @@ function authenticate({ tokenService, users }) {
 
 /** @param {...string} allowed peran yang boleh mengakses */
 function authorize(...allowed) {
-  return function authorizeMiddleware(req, res, next) {
+  function authorizeMiddleware(req, res, next) {
     if (!req.user) {
       return next(new UnauthorizedError('TOKEN_MISSING', 'Endpoint ini memerlukan login.'));
     }
@@ -60,7 +60,10 @@ function authorize(...allowed) {
       );
     }
     return next();
-  };
+  }
+
+  authorizeMiddleware.roles = allowed;
+  return authorizeMiddleware;
 }
 
 module.exports = { authenticate, authorize };

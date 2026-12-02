@@ -24,15 +24,21 @@ Cek API hidup: `curl http://localhost:3000/api/v1/health`
 Test lapisan domain berjalan tanpa database dan tanpa npm install:
 
 ```bash
-node --test test/domain.test.js
+node --test test/unit/domain.test.js
 ```
 
 ## Mencoba endpoint
 
+Swagger UI ada di `http://localhost:3000/api/v1/docs/` (JSON mentahnya di
+`/docs/openapi.json`), tidak dipasang saat `NODE_ENV=production`. Dokumennya
+disusun dari router dan skema zod yang sedang berjalan. Saat menambah route,
+tambahkan ringkasannya di `interfaces/http/docs/operations.js`; kalau lupa,
+test gagal. Bentuk isi response belum dirinci di sana.
+
 | Berkas | Untuk |
 | --- | --- |
-| `docs/curl.md` | 46 perintah curl, siap tempel di Git Bash atau WSL |
-| `docs/api.http` | 46 permintaan untuk ekstensi REST Client di VS Code |
+| `docs/curl.md` | 50 perintah curl, siap tempel di Git Bash atau WSL |
+| `docs/api.http` | 50 permintaan untuk ekstensi REST Client di VS Code |
 | `scripts/hash-password.js` | Memasang password yang benar-benar bisa dipakai login |
 
 Di Windows, `docs/api.http` jauh lebih nyaman: `curl` di PowerShell sebenarnya
@@ -67,7 +73,8 @@ hanya parameter tanpa tipe dan editor tidak tahu harus melompat ke mana.
 | `Ctrl+Shift+O` | Daftar isi berkas yang sedang dibuka |
 
 Alur menelusuri yang khas di proyek ini: dari use case, Ctrl+Click pada
-`this.applications.findById` mendarat di `domain/ports/index.js` -- kontraknya,
+`this.applications.findById` mendarat di
+`domain/repositories/ApplicationRepository.js` -- kontraknya,
 bukan SQL-nya. Dari situ `Ctrl+F12` pada nama metodenya memunculkan
 implementasi Oracle-nya. Dua lompatan, dan itu memang bentuk arsitekturnya:
 use case sengaja tidak tahu Oracle, jadi editor pun tidak bisa melompat
@@ -78,47 +85,70 @@ hover pada `req`, `res`, dan `oracledb` berisi keterangan.
 
 ## Clean architecture
 
-Empat lapisan. Aturannya satu: **`require` hanya boleh menunjuk ke lapisan yang
-sama atau lebih ke dalam.**
+Empat lapisan ditambah `main/`. Aturannya satu: **`require` hanya boleh menunjuk
+ke lapisan yang sama atau lebih ke dalam.**
 
-```
-interfaces/  ─┐  Express: route, controller, middleware, validator
-infrastructure/─┤  Oracle, JWT, bcrypt, penyimpanan berkas
-              │   keduanya boleh menyebut application dan domain
-application/ ─┤  use case: alur bisnis, tidak tahu Express maupun Oracle
-domain/      ─┘  entity, aturan, port; tidak punya dependensi sama sekali
-```
+| Lapisan | Isi | Boleh `require` |
+| --- | --- | --- |
+| `domain/` | entity, aturan bisnis, kontrak repository | `domain` |
+| `application/` | use case dan port layanan teknis | `application`, `domain` |
+| `infrastructure/` | Oracle, JWT, bcrypt, berkas di disk | `infrastructure`, `application`, `domain` |
+| `interfaces/` | Express: route, controller, middleware, validator | `interfaces`, `application`, `domain` |
+| `main/` | composition root, konfigurasi, titik masuk | semuanya |
 
-`src/container.js` adalah composition root -- satu-satunya berkas yang
-memasangkan implementasi konkret ke port. Di seluruh berkas lain, domain tidak
-pernah menyebut Oracle dan application tidak pernah menyebut Express.
+`src/main/container.js` adalah composition root -- satu-satunya berkas yang
+memasangkan implementasi konkret ke port.
 
-Yang bisa diuji dari aturan itu: `npm test` menjalankan 12 test lapisan domain
-tanpa database menyala dan tanpa satu pun paket npm terpasang. Dan mengganti
-Oracle dengan database lain berarti menulis repository baru lalu mengubah
-sepuluh baris di `container.js` -- tidak ada berkas di `domain/` atau
-`application/` yang ikut berubah.
+`npm test` menjalankan test domain, use case, HTTP, dan arsitektur tanpa database
+menyala.
+`test/architecture.test.js` gagal kalau ada `require` yang melanggar tabel di
+atas, atau kalau `domain/` dan `application/` memakai paket npm. Mengganti Oracle
+berarti menulis repository baru dan mengubah `container.js` serta `server.js`
+(pool koneksi) -- `domain/` dan `application/` tidak ikut berubah.
 
 ```
 src/
-├── server.js            titik masuk: pool dulu, baru listen
-├── app.js               perakitan Express
-├── container.js         composition root
-├── config/env.js        satu-satunya pembaca process.env
+├── main/
+│   ├── server.js            titik masuk: pool dulu, baru listen
+│   ├── app.js               perakitan Express
+│   ├── container.js         composition root
+│   └── config/env.js        satu-satunya pembaca process.env
 ├── domain/
-│   ├── constants.js     nilai yang juga dijaga CHECK di 01-ddl.sql
-│   ├── entities/        User, Application
-│   ├── errors/          hierarki error yang membawa `code`
-│   ├── ports/           kontrak repository (kelas abstrak)
-│   └── services/        anuitas, credit scoring, status machine
-├── application/use-cases/
+│   ├── constants.js         nilai yang juga dijaga CHECK di 01-ddl.sql
+│   ├── entities/            User, Application
+│   ├── errors/              hierarki error yang membawa `code`
+│   ├── repositories/        kontrak akses data, satu berkas per kontrak
+│   ├── services/            anuitas, credit scoring, status machine
+│   └── shared/              helper kontrak abstrak
+├── application/
+│   ├── ports/               UnitOfWork, PasswordHasher, TokenService, FileStorage
+│   ├── shared/              helper yang dipakai lintas fitur
+│   └── use-cases/<fitur>/   satu berkas per use case, index.js sebagai pintu masuk
 ├── infrastructure/
-│   ├── database/        pool, mapper, unit of work, terjemahan error ORA
-│   ├── repositories/    implementasi port di atas Oracle
-│   ├── security/        JWT, bcrypt
-│   └── storage/         berkas di disk
-└── interfaces/http/     route, controller, middleware, validator, presenter
+│   ├── database/oracle/     pool, mapper, unit of work, terjemahan error ORA
+│   ├── repositories/oracle/ implementasi kontrak, satu berkas per tabel/area
+│   ├── security/            JWT, bcrypt
+│   └── storage/             berkas di disk
+└── interfaces/http/
+    ├── controllers/         satu per fitur
+    ├── routes/              satu *.routes.js per fitur, dirakit di index.js
+    ├── validators/          satu *.schemas.js per fitur
+    ├── middlewares/         auth, upload, validasi, rate limit, error handler
+    ├── presenters/          bentuk response
+    └── constants.js         batas unggahan dan paginasi
+test/
+├── architecture.test.js     aturan dependensi
+├── unit/                    aturan bisnis dan use case dengan repository tiruan
+└── http/                    unggahan dan penyajian foto lewat Express
 ```
+
+### Menambah fitur
+
+1. Aturan bisnis di `domain/`, dan kontrak repository bila butuh data baru.
+2. Use case di `application/use-cases/<fitur>/`.
+3. Implementasi repository di `infrastructure/repositories/oracle/`.
+4. Skema, controller, dan route di `interfaces/http/`.
+5. Sambungkan di `main/container.js`.
 
 ## Hal yang mudah salah, dan sudah ditangani
 
@@ -126,7 +156,7 @@ src/
 `gry_properties.description` dan `gry_scores.breakdown_json`. Tanpa
 `oracledb.fetchAsString = [oracledb.CLOB]`, keduanya kembali sebagai objek Lob
 dan JSON response berisi `{}` tanpa satu pun pesan error. Dipasang sekali di
-`infrastructure/database/oracle.js`.
+`infrastructure/database/oracle/connection.js`.
 
 **Nama kolom kembali sebagai HURUF BESAR.** Diterjemahkan sekali oleh
 `toCamel()` di `mapper.js`, bukan lewat alias yang diketik ulang di tiap query.
@@ -150,6 +180,29 @@ INSERT berikutnya. Polanya mengikuti `sql/06-transaksi.sql` Skenario A.
 **Satu batas DSR.** Dipakai bersama oleh cek kemampuan dan credit scoring, dari
 `DSR_LIMIT_PERCENT`. Dua angka terpisah berarti nasabah dinyatakan mampu lalu
 ditolak skor. Ada test yang mengunci ini juga.
+
+**Skor otomatis.** Saat dokumen wajib terakhir diverifikasi, pengajuan diskor dan
+masuk `UNDER_REVIEW` dalam satu transaksi. `POST /applications/:id/score`
+tinggal untuk hitung ulang sebelum keputusan; sesudah keputusan ditolak.
+
+**Permintaan revisi.** `REQUEST_REVISION` mengembalikan dokumen `VERIFIED` ke
+`PENDING`, sehingga harus diverifikasi ulang sebelum diskor lagi. Verifikasi
+hanya diterima saat `DOCUMENT_VERIFICATION`.
+
+**Risiko HIGH.** Menyetujuinya wajib disertai `notes`.
+
+**Peran akun.** `POST /users` dan `PATCH /users/:id/role` (ADMIN). ADMIN tidak
+bisa mengubah perannya sendiri, dan nasabah yang punya pengajuan tidak bisa
+diubah perannya supaya tidak bisa memutus pengajuannya sendiri. Mengubah peran
+staf yang pernah memverifikasi atau memutus akan membuat `gry_cek_validasi`
+aturan 9 menandai akunnya, karena view itu memeriksa peran saat ini.
+
+**Periode dashboard.** `GET /dashboard/summary?from=&to=` menyaring berdasarkan
+tanggal pengajuan dikirim. Untuk "periode berjalan", klien mengirim rentangnya.
+
+**Hapus properti.** Ditolak selama ada pengajuan aktif (menonaktifkan juga).
+Properti yang punya riwayat dijadikan `INACTIVE`; hanya yang belum pernah
+dipakai yang dihapus.
 
 **Foto utama properti.** `gry_uq_property_primary` hanya mengizinkan satu
 `is_primary = 1` per properti, jadi foto utama lama diturunkan lebih dulu dalam
@@ -175,8 +228,9 @@ mencabutnya sebelum kedaluwarsa. Pencabutan sejati butuh tabel daftar token
 berisi `jti` dan `revoked_at`, yang tidak ada di sebelas tabel schema ini.
 Dinyatakan di sini supaya tidak ditemukan sebagai kejutan saat demo.
 
-Pemeriksaan jenis berkas unggahan memakai `mimetype` yang dilaporkan klien.
-Pemeriksaan yang benar-benar aman membaca magic bytes di awal berkas.
+Jenis berkas unggahan diperiksa dari byte awalnya: dokumen nasabah PDF/JPG, foto
+listing JPG/PNG. Ini memastikan jenisnya, bukan bahwa isinya bebas dari muatan
+berbahaya.
 
 ## Catatan produk
 
@@ -185,11 +239,6 @@ final. Belum ada pengecekan SLIK, taksasi agunan, pemeriksaan legalitas, maupun
 komite kredit. Gunakan label "persetujuan awal" di web dan mobile.
 
 ## Yang belum ada
-
-Swagger belum dirangkai. Dependensinya sengaja tidak dicantumkan daripada
-terpasang tanpa dipakai; daftar endpoint lengkap ada di dokumen kontrak API,
-dan untuk demo pakai koleksi Postman dengan variabel `{{baseUrl}}` dan
-`{{accessToken}}`.
 
 Selain itu, properti tidak otomatis berubah menjadi `SOLD` ketika pengajuannya
 disetujui. Di sistem nyata itu keputusan bisnis (satu rumah bisa punya beberapa

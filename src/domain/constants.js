@@ -95,21 +95,6 @@ const DOKUMEN_WAJIB = Object.freeze({
   WIRASWASTA: Object.freeze(['KTP', 'NPWP', 'SLIP_GAJI']),
 });
 
-const UPLOAD = Object.freeze({
-  allowedMimeTypes: Object.freeze(['image/jpeg', 'image/png', 'application/pdf']),
-  extensionByMime: Object.freeze({
-    'image/jpeg': '.jpg',
-    'image/png': '.png',
-    'application/pdf': '.pdf',
-  }),
-});
-
-const PAGINATION = Object.freeze({
-  defaultPage: 1,
-  defaultPageSize: 20,
-  maxPageSize: 100,
-});
-
 const APPLICANT_MIN_AGE_YEARS = 21;
 
 module.exports = {
@@ -124,7 +109,5 @@ module.exports = {
   RISK_TIER,
   SIMULATION_TYPE,
   DOKUMEN_WAJIB,
-  UPLOAD,
-  PAGINATION,
   APPLICANT_MIN_AGE_YEARS,
 };

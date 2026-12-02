@@ -2,7 +2,9 @@ node_modules/
 .env
 .env.*
 !.env.example
-storage/
+# Hanya folder unggahan di root. Tanpa "/" di depan, src/infrastructure/storage/
+# ikut terabaikan dan LocalFileStorage.js tidak pernah masuk git.
+/storage/
 *.log
 npm-debug.log*
 .DS_Store

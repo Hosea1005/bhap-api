@@ -1,6 +1,6 @@
 'use strict';
 
-const { ok, created, noContent, paginated, readPagination } = require('../presenters/response');
+const { ok, created, noContent } = require('../presenters/response');
 
 /**
  * Controller hanya menerjemahkan HTTP ke panggilan use case dan sebaliknya.
@@ -10,7 +10,7 @@ const { ok, created, noContent, paginated, readPagination } = require('../presen
  * case -- itu batas yang membuat alur bisnis bisa diuji tanpa Express.
  */
 /**
- * @param {ReturnType<typeof import('../../../container').buildContainer>['useCases']} useCases
+ * @param {ReturnType<typeof import('../../../main/container').buildContainer>['useCases']} useCases
  */
 function createAuthController(useCases) {
   return {
@@ -50,42 +50,6 @@ function createAuthController(useCases) {
       // tabel daftar token yang sengaja di luar lingkup; penghapusan token di
       // sisi klien yang menjadi efek sebenarnya.
       return noContent(res);
-    },
-
-    async me(req, res) {
-      const user = await useCases.getCurrentUser.execute({ appUsersId: req.user.appUsersId });
-      return ok(res, user);
-    },
-
-    async updateMe(req, res) {
-      const user = await useCases.updateMyProfile.execute({
-        appUsersId: req.user.appUsersId,
-        ...req.body,
-      });
-      return ok(res, user);
-    },
-
-    async changePassword(req, res) {
-      await useCases.changePassword.execute({
-        appUsersId: req.user.appUsersId,
-        ...req.body,
-      });
-      return noContent(res);
-    },
-
-    async listUsers(req, res) {
-      const page = readPagination(req.query);
-      const result = await useCases.listUsers.execute({ ...req.query, page });
-      return paginated(res, result, page);
-    },
-
-    async setUserStatus(req, res) {
-      const user = await useCases.setUserStatus.execute({
-        actorId: req.user.appUsersId,
-        targetId: req.params.id,
-        isActive: req.body.isActive,
-      });
-      return ok(res, user);
     },
   };
 }

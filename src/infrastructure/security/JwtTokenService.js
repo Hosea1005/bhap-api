@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 
-const { TokenService } = require('../../domain/ports');
+const { TokenService } = require('../../application/ports');
 const { UnauthorizedError } = require('../../domain/errors');
 
 /**

@@ -1,6 +1,6 @@
 'use strict';
 
-const { PAGINATION } = require('../../../domain/constants');
+const { PAGINATION } = require('../constants');
 
 /**
  * Bentuk response. Sukses dibungkus `data`, gagal dibungkus `error`.
