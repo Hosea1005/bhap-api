@@ -1,7 +1,7 @@
 # BHAP API
 
 API platform KPR BHAP by BNI. Express + Oracle Database Free 23ai + JWT, dengan
-clean architecture.
+arsitektur berlapis: routes → controllers → services → repositories.
 
 ## Menjalankan
 
@@ -21,7 +21,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 Cek API hidup: `curl http://localhost:3000/api/v1/health`
 
-Test lapisan domain berjalan tanpa database dan tanpa npm install:
+Test aturan bisnis berjalan tanpa database dan tanpa npm install:
 
 ```bash
 node --test test/unit/domain.test.js
@@ -32,7 +32,7 @@ node --test test/unit/domain.test.js
 Swagger UI ada di `http://localhost:3000/api/v1/docs/` (JSON mentahnya di
 `/docs/openapi.json`), tidak dipasang saat `NODE_ENV=production`. Dokumennya
 disusun dari router dan skema zod yang sedang berjalan. Saat menambah route,
-tambahkan ringkasannya di `interfaces/http/docs/operations.js`; kalau lupa,
+tambahkan ringkasannya di `src/docs/operations.js`; kalau lupa,
 test gagal. Bentuk isi response belum dirinci di sana.
 
 | Berkas | Untuk |
@@ -57,98 +57,114 @@ Perintah itu mencetak satu `UPDATE` untuk dijalankan di SQL Developer. Setelah
 itu kesepuluh akun seed bisa login dengan `rahasia123`, termasuk
 `admin@example.com` dan kedua akun STAFF.
 
+## Arsitektur berlapis
+
+```
+HTTP request
+    │
+    ▼
+routes/         alamat URL + middleware (login, peran, validasi)
+    │
+    ▼
+controllers/    membaca request, memanggil service, menyusun response
+    │
+    ▼
+services/       aturan dan alur bisnis, transaksi
+    │
+    ▼
+repositories/   SQL
+    │
+    ▼
+database/       koneksi Oracle
+```
+
+Contoh untuk login:
+
+| Lapisan | Berkas | Yang dipanggil |
+| --- | --- | --- |
+| route | `routes/auth.routes.js` | `auth.login` |
+| controller | `controllers/authController.js` | `authService.loginUser(req.body)` |
+| service | `services/authService.js` | `this.users.findByEmail(email)` |
+| repository | `repositories/userRepository.js` | `SELECT ... FROM gry_app_users` |
+
+### Struktur folder
+
+```
+src/
+├── server.js            titik masuk: pool dulu, baru listen
+├── app.js               perakitan Express
+├── container.js         merakit repository, integrasi, dan service
+├── routes/              satu *.routes.js per fitur, dirakit di index.js
+├── controllers/         satu per fitur
+├── services/            satu per fitur; shared/ untuk helper lintas service
+├── repositories/        satu per tabel/area, berisi SQL
+├── database/            pool, mapper, unit of work, terjemahan error ORA
+├── models/              User, Application
+├── rules/               perhitungan murni: anuitas, skor, status, pencocokan
+├── integrations/        layanan luar: AI, e-KYC, biro kredit, storage, JWT/bcrypt
+├── middlewares/         auth, upload, validasi, rate limit, error handler
+├── validators/          skema zod, satu *.schemas.js per fitur
+├── presenters/          bentuk response
+├── docs/                Swagger / OpenAPI
+├── errors/              hierarki error yang membawa `code`
+├── utils/               helper kecil
+├── config/              env.js (satu-satunya pembaca process.env), http.js
+└── constants.js         nilai yang juga dijaga CHECK di 01-ddl.sql
+test/
+├── architecture.test.js alur antar lapisan
+├── unit/                aturan bisnis dan service dengan repository tiruan
+└── http/                unggahan, penyajian foto, dan dokumentasi lewat Express
+```
+
+### Aturan antar lapisan
+
+| Lapisan | Boleh `import` | Tidak boleh |
+| --- | --- | --- |
+| `routes/` | controllers, middlewares, validators | service, repository |
+| `controllers/` | presenters | repository, database, SQL |
+| `services/` | rules, models | Express, SQL, paket npm |
+| `repositories/` | database, models | service, Express |
+
+Service tidak meng-`import` repository: ia menerimanya lewat constructor, dan
+`container.js` yang memasangkannya. Karena itu service bisa diuji dengan objek
+tiruan tanpa database menyala. `test/architecture.test.js` gagal kalau ada
+`import` yang melawan alur ini; daftar lengkapnya ada di berkas tersebut.
+
+### Menambah fitur
+
+1. SQL di `repositories/`.
+2. Alur bisnis sebagai method di `services/`; perhitungan murni di `rules/`.
+3. Method di `controllers/` yang memanggil service tersebut.
+4. Skema di `validators/`, route di `routes/`, ringkasan di `docs/operations.js`.
+5. Service atau dependensi baru disambungkan di `container.js`.
+
+### ES Modules
+
+Project memakai `import` / `export` (`"type": "module"`), bukan `require`.
+
+- **Ekstensi wajib ditulis**: `'../errors/index.js'`, bukan `'../errors'`. Salah
+  ketik langsung gagal saat start, dan `test/architecture.test.js` memeriksanya.
+- Satu kelas per berkas diekspor sebagai `export default`; berkas yang berisi
+  beberapa fungsi memakai `export { ... }`.
+
 ## Navigasi di VS Code
 
-`jsconfig.json` dan anotasi JSDoc di setiap konstruktor membuat Ctrl+Click
-bekerja menembus dependency injection. Tanpa itu, `this.applications.findById()`
-hanya parameter tanpa tipe dan editor tidak tahu harus melompat ke mana.
+`jsconfig.json` dan anotasi JSDoc membuat Ctrl+Click bekerja dari route sampai
+SQL: `auth.login` → `authService.loginUser` → `this.users.findByEmail`.
 
 | Tombol | Hasil |
 | --- | --- |
 | `F12` atau Ctrl+Click | Lompat ke definisi |
 | `Alt+F12` | Intip definisi tanpa pindah berkas |
 | `Shift+F12` | Semua tempat yang memanggilnya |
-| `Ctrl+F12` | Semua implementasi sebuah port |
 | `Ctrl+T` | Cari nama kelas atau fungsi di seluruh proyek |
 | `Ctrl+Shift+O` | Daftar isi berkas yang sedang dibuka |
 
-Alur menelusuri yang khas di proyek ini: dari use case, Ctrl+Click pada
-`this.applications.findById` mendarat di
-`domain/repositories/ApplicationRepository.js` -- kontraknya,
-bukan SQL-nya. Dari situ `Ctrl+F12` pada nama metodenya memunculkan
-implementasi Oracle-nya. Dua lompatan, dan itu memang bentuk arsitekturnya:
-use case sengaja tidak tahu Oracle, jadi editor pun tidak bisa melompat
-langsung ke sana.
+Kalau membuat controller atau service baru, salin pola komentar `@param` di
+atas fungsi atau constructor-nya. Tanpa itu editor tidak tahu tipe parameternya.
 
 Jalankan `npm install` lebih dulu. `@types/*` di devDependencies yang membuat
 hover pada `req`, `res`, dan `oracledb` berisi keterangan.
-
-## Clean architecture
-
-Empat lapisan ditambah `main/`. Aturannya satu: **`require` hanya boleh menunjuk
-ke lapisan yang sama atau lebih ke dalam.**
-
-| Lapisan | Isi | Boleh `require` |
-| --- | --- | --- |
-| `domain/` | entity, aturan bisnis, kontrak repository | `domain` |
-| `application/` | use case dan port layanan teknis | `application`, `domain` |
-| `infrastructure/` | Oracle, JWT, bcrypt, berkas di disk | `infrastructure`, `application`, `domain` |
-| `interfaces/` | Express: route, controller, middleware, validator | `interfaces`, `application`, `domain` |
-| `main/` | composition root, konfigurasi, titik masuk | semuanya |
-
-`src/main/container.js` adalah composition root -- satu-satunya berkas yang
-memasangkan implementasi konkret ke port.
-
-`npm test` menjalankan test domain, use case, HTTP, dan arsitektur tanpa database
-menyala.
-`test/architecture.test.js` gagal kalau ada `require` yang melanggar tabel di
-atas, atau kalau `domain/` dan `application/` memakai paket npm. Mengganti Oracle
-berarti menulis repository baru dan mengubah `container.js` serta `server.js`
-(pool koneksi) -- `domain/` dan `application/` tidak ikut berubah.
-
-```
-src/
-├── main/
-│   ├── server.js            titik masuk: pool dulu, baru listen
-│   ├── app.js               perakitan Express
-│   ├── container.js         composition root
-│   └── config/env.js        satu-satunya pembaca process.env
-├── domain/
-│   ├── constants.js         nilai yang juga dijaga CHECK di 01-ddl.sql
-│   ├── entities/            User, Application
-│   ├── errors/              hierarki error yang membawa `code`
-│   ├── repositories/        kontrak akses data, satu berkas per kontrak
-│   ├── services/            anuitas, credit scoring, status machine
-│   └── shared/              helper kontrak abstrak
-├── application/
-│   ├── ports/               UnitOfWork, PasswordHasher, TokenService, FileStorage
-│   ├── shared/              helper yang dipakai lintas fitur
-│   └── use-cases/<fitur>/   satu berkas per use case, index.js sebagai pintu masuk
-├── infrastructure/
-│   ├── database/oracle/     pool, mapper, unit of work, terjemahan error ORA
-│   ├── repositories/oracle/ implementasi kontrak, satu berkas per tabel/area
-│   ├── security/            JWT, bcrypt
-│   └── storage/             berkas di disk
-└── interfaces/http/
-    ├── controllers/         satu per fitur
-    ├── routes/              satu *.routes.js per fitur, dirakit di index.js
-    ├── validators/          satu *.schemas.js per fitur
-    ├── middlewares/         auth, upload, validasi, rate limit, error handler
-    ├── presenters/          bentuk response
-    └── constants.js         batas unggahan dan paginasi
-test/
-├── architecture.test.js     aturan dependensi
-├── unit/                    aturan bisnis dan use case dengan repository tiruan
-└── http/                    unggahan dan penyajian foto lewat Express
-```
-
-### Menambah fitur
-
-1. Aturan bisnis di `domain/`, dan kontrak repository bila butuh data baru.
-2. Use case di `application/use-cases/<fitur>/`.
-3. Implementasi repository di `infrastructure/repositories/oracle/`.
-4. Skema, controller, dan route di `interfaces/http/`.
-5. Sambungkan di `main/container.js`.
 
 ## Hal yang mudah salah, dan sudah ditangani
 
@@ -156,7 +172,7 @@ test/
 `gry_properties.description` dan `gry_scores.breakdown_json`. Tanpa
 `oracledb.fetchAsString = [oracledb.CLOB]`, keduanya kembali sebagai objek Lob
 dan JSON response berisi `{}` tanpa satu pun pesan error. Dipasang sekali di
-`infrastructure/database/oracle/connection.js`.
+`database/connection.js`.
 
 **Nama kolom kembali sebagai HURUF BESAR.** Diterjemahkan sekali oleh
 `toCamel()` di `mapper.js`, bukan lewat alias yang diketik ulang di tiap query.
@@ -228,15 +244,212 @@ mencabutnya sebelum kedaluwarsa. Pencabutan sejati butuh tabel daftar token
 berisi `jti` dan `revoked_at`, yang tidak ada di sebelas tabel schema ini.
 Dinyatakan di sini supaya tidak ditemukan sebagai kejutan saat demo.
 
-Jenis berkas unggahan diperiksa dari byte awalnya: dokumen nasabah PDF/JPG, foto
-listing JPG/PNG. Ini memastikan jenisnya, bukan bahwa isinya bebas dari muatan
-berbahaya.
+Jenis berkas unggahan diperiksa dari byte awalnya: dokumen nasabah PDF/JPG/PNG,
+foto listing JPG/PNG. Ini memastikan jenisnya, bukan bahwa isinya bebas dari
+muatan berbahaya.
+
+## Penyimpanan berkas
+
+Default (`STORAGE_PROVIDER=local` atau tidak diisi sama sekali): berkas
+disimpan di `STORAGE_DIR` (default `./storage`) di disk mesin yang menjalankan
+server. Tidak perlu setup apa pun, tapi berkasnya ikut hilang kalau server
+dipindah atau di-deploy ke mesin lain -- cocok untuk development di laptop
+sendiri, bukan untuk production.
+
+`STORAGE_PROVIDER=supabase`: berkas disimpan di [Supabase
+Storage](https://supabase.com/storage) (gratis, tanpa kartu kredit untuk
+mulai). Setupnya:
+
+1. Buat project gratis di https://supabase.com.
+2. Di dashboard project, buka **Storage** > **New bucket**. Beri nama (misal
+   `documents`) dan **pastikan diset Private** -- bucket publik berarti siapa
+   pun yang tahu/tebak path-nya bisa mengunduh KTP dan slip gaji nasabah tanpa
+   login.
+3. Buka **Project Settings > API**, salin **Project URL** dan
+   **service\_role key** (bukan `anon` key -- `anon` key tunduk ke Row Level
+   Security, sedangkan aplikasi ini mengelola otorisasi sendiri di
+   `routes/`, bukan lewat Supabase Auth).
+4. Isi di `.env`:
+   ```
+   STORAGE_PROVIDER=supabase
+   SUPABASE_URL=https://xxxxxxxx.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=...
+   SUPABASE_STORAGE_BUCKET=documents
+   ```
+5. `npm install` untuk menarik `@supabase/supabase-js` (sudah ada di
+   `package.json`, dimuat dinamis hanya kalau `STORAGE_PROVIDER=supabase` --
+   kalau tetap pakai local, paket ini tidak pernah disentuh).
+
+Keduanya mengimplementasikan kontrak `FileStorage` yang sama
+(`integrations/storage/FileStorage.js`), jadi berganti provider tidak mengubah
+satu baris pun di service, controller, atau route -- hanya `container.js`
+yang tahu bedanya. `kolom file_url` tetap berupa kunci internal (nama
+file/path di bucket), bukan URL yang bisa dibuka langsung; satu-satunya jalan
+keluar berkas tetap endpoint ber-autentikasi seperti sebelumnya.
+
+## Asisten dokumen AI (opsional)
+
+`POST /applications/:id/documents/:docId/assist` (STAFF) memakai Gemini untuk
+membaca KTP/slip gaji/NPWP yang diunggah nasabah, lalu membandingkan hasilnya
+dengan data yang diisi nasabah sendiri di pengajuan. Hasilnya cuma **saran** --
+daftar `findings` beserta `suggestion` (`MATCH`/`REVIEW_NEEDED`) untuk dibaca
+staf sebelum dia memutuskan. Endpoint ini tidak pernah menulis ke database;
+satu-satunya jalan mengubah `verification_status` tetap
+`PATCH .../verify` seperti sebelumnya.
+
+Gemini dipilih karena API-nya gratis lewat Google AI Studio
+(https://aistudio.google.com/apikey, tanpa kartu kredit). Isi `GEMINI_API_KEY`
+di `.env` untuk mengaktifkan (lihat `.env.example`). Tanpa itu, aplikasi tetap
+boot normal dan endpoint ini membalas `503 AI_UNAVAILABLE` -- fitur ini
+sengaja dibuat opsional, bukan prasyarat untuk menjalankan API. `AI_MODEL`
+opsional juga, default `gemini-3.5-flash-lite`.
+
+Di tier gratis, Google menyatakan konten yang dikirim bisa dipakai untuk
+meningkatkan produk mereka -- pertimbangkan ini karena dokumen yang dikirim
+berisi data pribadi nasabah (NIK, gaji, NPWP). Untuk produksi, aktifkan
+billing di project Google Cloud yang sama supaya datanya tidak dipakai untuk
+training (tarifnya tetap sangat murah, bayar sesuai pemakaian).
+
+Perlu `npm install` setelah menarik perubahan ini supaya `@google/genai`
+terpasang.
+
+Logika pencocokan (`rules/documentMatch.js`) murni dan diuji tanpa
+AI maupun database di `test/unit/documentAssist.test.js`; yang memanggil
+Gemini ada di `integrations/ai/GeminiDocumentExtractionService.js`, dimuat
+secara dinamis dari `container.js` hanya saat `GEMINI_API_KEY` terisi --
+kalau tidak, `npm test` tetap lulus tanpa paket itu perlu terpasang.
+
+**Slip gaji** sengaja diberi perlakuan paling hati-hati karena formatnya
+beda-beda antar perusahaan: model diminta memeriksa dulu apakah berkasnya
+memang tampak seperti slip gaji (`isLikelyPayslip`), memisahkan gaji
+bruto (`grossIncome`, informasional) dari gaji bersih/take-home pay
+(`monthlyIncome`, yang dipakai membandingkan ke klaim nasabah), dan hasilnya
+dipaksa `REVIEW_NEEDED` kalau `extractionConfidence` model sendiri `low` --
+walau semua field yang terbaca kebetulan cocok dengan data pengajuan.
+
+## Asisten AI untuk credit scoring (opsional)
+
+Skor kredit (`rules/creditScoring.js`) TETAP sepenuhnya berbasis
+aturan dan deterministik -- AI tidak pernah menghitung atau mengubah skor
+maupun `risk_tier`. Ini sengaja: skor kredit adalah keputusan yang harus bisa
+diaudit (kenapa pengajuan ini dapat 76?) dan konsisten dua kali dihitung
+dengan input sama, dua hal yang tidak bisa dijamin model bahasa. Yang AI
+bantu di sini murni lapisan penjelasan DI ATAS skor yang sudah ada:
+
+- `GET /applications/:id/score/explain` -- menerjemahkan breakdown skor
+  terakhir jadi narasi Bahasa Indonesia untuk staf non-teknis. Visibilitas
+  sama seperti `GET /applications/:id/score` (nasabah pemilik pengajuan atau
+  STAFF/ADMIN).
+- `POST /applications/:id/decision/draft-notes` (STAFF, body `{ "action":
+  "APPROVE"|"REJECT"|"REQUEST_REVISION" }`) -- menyusun draft teks untuk
+  field `notes` di `POST /applications/:id/decision`. Paling berguna untuk
+  APPROVE pada risiko HIGH, yang memang mewajibkan catatan justifikasi
+  (lihat `DecideApplication`). Staf tetap membaca, mengedit, dan mengirim
+  sendiri lewat endpoint decide yang sudah ada -- endpoint draft ini tidak
+  pernah memanggil decide dan tidak menulis apa pun ke database.
+
+Keduanya memakai Gemini lewat `GEMINI_API_KEY` yang sama dengan asisten
+dokumen di atas (lihat `integrations/ai/GeminiCreditInsightService.js`),
+tapi dirangkai sebagai kontrak terpisah (`CreditInsightService`) dan dimuat
+dengan try/catch sendiri di `container.js` -- kegagalan salah satu fitur AI
+tidak mematikan yang lain, dan tanpa `GEMINI_API_KEY` kedua endpoint di atas
+membalas `503 AI_UNAVAILABLE` sementara proses skor & keputusan normal tetap
+jalan seperti biasa. Diuji dengan tiruan (tanpa panggilan Gemini sungguhan)
+di `test/unit/creditInsight.test.js`.
+
+## Verifikasi identitas (Dukcapil)
+
+`POST /applications/:id/identity-check` (STAFF, body `{ "nik": "..." }`)
+memverifikasi NIK ke Dukcapil, lalu membandingkan nama & tanggal lahir yang
+dikembalikan dengan data pengajuan. Hasilnya cuma **saran** -- `findings` +
+`suggestion` (`MATCH`/`REVIEW_NEEDED`), sama seperti asisten dokumen AI di
+atas. Endpoint ini tidak menulis apa pun ke database; `verification_status`
+dokumen KTP tetap diubah lewat `PATCH .../documents/:docId/verify` seperti
+biasa.
+
+**Ini bukan API resmi gratis dari Dukcapil.** Tidak seperti Gemini/Supabase
+yang tinggal isi API key, verifikasi NIK ke Dukcapil secara praktis hanya bisa
+lewat vendor e-KYC berlisensi yang sudah punya kontrak kerja sama (PKS)
+dengan Dukcapil/Kemendagri -- misalnya Verihubs, Privy, VIDA, atau Didit.
+Perusahaan perlu jadi pelanggan salah satu vendor tersebut dulu; kontrak
+`IdentityVerificationService` dan adapter contoh
+`integrations/identity/HttpIdentityVerificationService.js` sudah disiapkan,
+tapi bentuk request/response di adapter itu masih **template** yang perlu
+disesuaikan dengan dokumentasi API vendor yang benar-benar dipakai. Isi
+`EKYC_PROVIDER`/`EKYC_BASE_URL`/`EKYC_API_KEY` di `.env` untuk mengaktifkan
+(lihat `.env.example`). Tanpa itu, aplikasi tetap boot normal dan endpoint ini
+membalas `503 IDENTITY_VERIFICATION_UNAVAILABLE`.
+
+NIK diterima lewat body request, bukan kolom tersimpan --
+`gry_app_users`/`gry_applications` memang tidak punya kolom NIK (lihat
+`sql/01-ddl.sql`), jadi tidak ada migrasi yang perlu dijalankan untuk fitur
+ini.
+
+**Mode mock (dummy) untuk demo/testing.** Set `EKYC_PROVIDER=mock` untuk
+memakai `integrations/identity/MockIdentityVerificationService.js` --
+tidak memanggil jaringan sama sekali, tidak butuh `EKYC_BASE_URL`/
+`EKYC_API_KEY`, hanya menunggu ~3 detik (supaya responsnya terasa seperti
+benar-benar sedang mengecek ke Dukcapil) lalu membalas data dummy sesuai
+`EKYC_MOCK_SCENARIO`:
+
+| `EKYC_MOCK_SCENARIO` | Dukcapil dibalas sebagai... | Hasil `suggestion` |
+| --- | --- | --- |
+| `match` (default) | NIK ditemukan, nama & tanggal lahir sama dengan data pengajuan | `MATCH` |
+| `mismatch` | NIK ditemukan, tapi nama berbeda dari akun nasabah | `REVIEW_NEEDED` |
+| `not_found` | NIK tidak ditemukan sama sekali | `REVIEW_NEEDED` |
+
+## Cek riwayat kredit (SLIK/biro kredit)
+
+`POST /applications/:id/credit-bureau-check` (STAFF, body `{ "nik": "..." }`)
+mengecek riwayat kredit nasabah ke biro kredit, lalu menafsirkan skala
+kolektibilitas OJK/SLIK (1 Lancar s/d 5 Macet) jadi `findings` +
+`suggestion`. Ini **tambahan di luar** skor kredit yang sudah dihitung
+deterministik oleh `rules/creditScoring.js` -- sama sekali tidak
+mengubah angka skor, `risk_tier`, atau keputusan APPROVE/REJECT, dan tidak
+menulis apa pun ke database.
+
+**Ini bukan akses langsung ke SLIK OJK.** SLIK (Sistem Layanan Informasi
+Keuangan) hanya bisa diakses langsung sebagai **Pelapor** -- Lembaga Jasa
+Keuangan yang terdaftar resmi di OJK (lihat POJK 18/2017 dan perubahannya).
+Itu proses registrasi legal/regulasi perusahaan, bukan tugas coding, dan
+portal konsumen `iDebku` (idebku.ojk.go.id) hanya untuk individu mengecek
+riwayat dirinya sendiri, bukan API B2B. Sebelum perusahaan terdaftar sebagai
+Pelapor, alternatif yang realistis adalah biro kredit berlisensi seperti
+**Pefindo Biro Kredit**, atau agregator yang sudah menjadi Pelapor dan
+menjual aksesnya kembali. Kontrak `CreditBureauService` dan adapter contoh
+`integrations/creditbureau/HttpCreditBureauService.js` sudah disiapkan,
+tapi sama seperti verifikasi identitas di atas, bentuk request/response-nya
+masih **template** yang perlu disesuaikan dengan API provider yang benar-
+benar dipakai. Isi `SLIK_OJK_PROVIDER`/`SLIK_OJK_BASE_URL`/
+`SLIK_OJK_API_KEY` di `.env` untuk mengaktifkan (lihat `.env.example`) --
+nama env var-nya `SLIK_OJK_*` karena itu yang dituju secara produk, walau
+provider yang sebenarnya dipasang di baliknya bisa jadi Pefindo atau
+agregator lain, bukan API resmi SLIK OJK langsung (lihat penjelasan di
+atas). Tanpa itu, aplikasi tetap boot normal dan endpoint ini membalas
+`503 CREDIT_BUREAU_UNAVAILABLE`.
+
+NIK diterima lewat body request, dengan alasan yang sama seperti verifikasi
+identitas di atas.
+
+**Mode mock (dummy) untuk demo/testing**, sama seperti verifikasi identitas
+di atas. Set `SLIK_OJK_PROVIDER=mock` untuk memakai
+`integrations/creditbureau/MockCreditBureauService.js` -- tidak memanggil
+jaringan, tidak butuh `SLIK_OJK_BASE_URL`/`SLIK_OJK_API_KEY`,
+hanya menunggu ~3 detik lalu membalas data dummy sesuai
+`SLIK_OJK_MOCK_SCENARIO`:
+
+| `SLIK_OJK_MOCK_SCENARIO` | Biro kredit dibalas sebagai... | Hasil `suggestion` |
+| --- | --- | --- |
+| `clean` (default) | Tidak ada fasilitas aktif, kolektibilitas 1/Lancar | `MATCH` |
+| `bad_debt` | Kolektibilitas 5/Macet, ada tunggakan aktif | `REVIEW_NEEDED` |
 
 ## Catatan produk
 
 `APPROVED` di sistem ini berarti **persetujuan awal**, bukan persetujuan kredit
-final. Belum ada pengecekan SLIK, taksasi agunan, pemeriksaan legalitas, maupun
-komite kredit. Gunakan label "persetujuan awal" di web dan mobile.
+final. Pengecekan SLIK/biro kredit dan verifikasi Dukcapil di atas sifatnya
+opsional dan terpisah dari alur keputusan utama (lihat dua bagian di atas);
+taksasi agunan, pemeriksaan legalitas, maupun komite kredit tetap belum ada.
+Gunakan label "persetujuan awal" di web dan mobile.
 
 ## Yang belum ada
 

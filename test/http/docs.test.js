@@ -1,23 +1,14 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-
-// Hanya supaya config/env lolos; test ini tidak menyentuh database.
-Object.assign(process.env, {
-  JWT_SECRET: 'x'.repeat(40),
-  DB_USER: 'test',
-  DB_PASSWORD: 'test',
-  DB_CONNECT_STRING: 'test',
-});
-
-const { createApp } = require('../../src/main/app');
-const { buildContainer } = require('../../src/main/container');
-const operations = require('../../src/interfaces/http/docs/operations');
-const { dashboardPeriod } = require('../../src/interfaces/http/validators');
+import '../helpers/env.js';
+import { createApp } from '../../src/app.js';
+import { buildContainer } from '../../src/container.js';
+import operations from '../../src/docs/operations.js';
+import { dashboardPeriod } from '../../src/validators/index.js';
 
 async function start(t, env) {
-  const container = buildContainer();
+  const container = await buildContainer();
   const app = createApp(env ? { ...container, env: { ...container.env, ...env } } : container);
   const server = app.listen(0);
   t.after(() => server.close());

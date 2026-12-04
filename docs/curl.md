@@ -1,6 +1,6 @@
 # curl untuk 50 endpoint
 
-Dibangkitkan dari `src/interfaces/http/routes/`, jadi daftarnya tidak
+Dibangkitkan dari `src/routes/`, jadi daftarnya tidak
 bisa ketinggalan dari kode.
 
 ## Sebelum mulai
@@ -543,6 +543,18 @@ curl -X PATCH "$BASE/applications/1/documents/1/verify" \
   -d '{"verificationStatus":"VERIFIED"}'
 ```
 
+### 47. `POST /applications/:id/documents/:docId/assist` (opsional, pasca-Sprint 1)
+
+Peran: STAFF. Saran AI: ekstrak field dokumen & bandingkan dengan data
+pengajuan. Tidak pernah mengubah verification_status -- itu tetap lewat
+endpoint 40 di atas. Butuh `GEMINI_API_KEY` di `.env`; tanpa itu membalas
+`503 AI_UNAVAILABLE` dan alur verifikasi manual tetap jalan seperti biasa.
+
+```bash
+curl -X POST "$BASE/applications/1/documents/1/assist" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 
 ## Credit scoring
 
@@ -568,6 +580,18 @@ curl "$BASE/applications/1/score" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+### 48. `GET /applications/:id/score/explain` (opsional, pasca-Sprint 1)
+
+Peran: pemilik, STAFF -- visibilitas sama persis dengan endpoint 42 di atas.
+Menerjemahkan breakdown skor TERAKHIR jadi narasi Bahasa Indonesia, tidak
+menghitung ulang apa pun. 404 kalau pengajuan belum punya skor sama sekali.
+Butuh `GEMINI_API_KEY`; tanpa itu membalas `503 AI_UNAVAILABLE`.
+
+```bash
+curl "$BASE/applications/1/score/explain" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 
 ## Keputusan
 
@@ -580,6 +604,54 @@ curl -X POST "$BASE/applications/1/decision" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"action":"APPROVE","notes":"Skor 76 (MEDIUM), rasio cicilan di bawah batas."}'
+```
+
+### 49. `POST /applications/:id/decision/draft-notes` (opsional, pasca-Sprint 1)
+
+Peran: STAFF. Draft teks untuk field `notes` endpoint 43 di atas, berdasar
+skor yang sudah ada. Tidak memanggil endpoint 43 dan tidak menulis apa pun --
+staf tetap yang membaca, mengedit, dan mengirim keputusannya sendiri. Butuh
+`GEMINI_API_KEY`; tanpa itu membalas `503 AI_UNAVAILABLE`.
+
+```bash
+curl -X POST "$BASE/applications/1/decision/draft-notes" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"APPROVE"}'
+```
+
+
+## Kepatuhan: Dukcapil & biro kredit (opsional, pasca-Sprint 1)
+
+NIK dikirim lewat body, bukan kolom tersimpan (tabel pengajuan/akun memang
+tidak punya kolom NIK). Keduanya cuma memberi **saran** -- tidak menulis apa
+pun ke database. Butuh `EKYC_API_KEY`/`SLIK_OJK_API_KEY` (vendor asli)
+atau `EKYC_PROVIDER=mock`/`SLIK_OJK_PROVIDER=mock` (dummy ~3 detik,
+lihat README); tanpa salah satunya membalas `503
+IDENTITY_VERIFICATION_UNAVAILABLE` / `503 CREDIT_BUREAU_UNAVAILABLE`.
+
+### 50. `POST /applications/:id/identity-check`
+
+Peran: STAFF. Verifikasi NIK ke Dukcapil & bandingkan nama/tanggal lahir
+dengan data pengajuan.
+
+```bash
+curl -X POST "$BASE/applications/1/identity-check" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"nik":"3171234567890001"}'
+```
+
+### 51. `POST /applications/:id/credit-bureau-check`
+
+Peran: STAFF. Cek riwayat kredit ke biro kredit berlisensi; BUKAN akses
+langsung SLIK OJK (lihat README).
+
+```bash
+curl -X POST "$BASE/applications/1/credit-bureau-check" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"nik":"3171234567890001"}'
 ```
 
 

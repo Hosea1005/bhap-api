@@ -397,3 +397,50 @@ Authorization: Bearer {{staffToken}}
 ### 46. GET /dashboard/pipeline -- peran: STAFF, ADMIN
 GET {{base}}/dashboard/pipeline
 Authorization: Bearer {{staffToken}}
+
+
+### 47. POST /applications/:id/documents/:docId/assist -- peran: STAFF (opsional, pasca-Sprint 1)
+# Saran AI: ekstrak field dokumen & bandingkan dengan data pengajuan.
+# Tidak mengubah verification_status. Butuh GEMINI_API_KEY; tanpa itu -> 503 AI_UNAVAILABLE.
+POST {{base}}/applications/1/documents/1/assist
+Authorization: Bearer {{staffToken}}
+Content-Length: 0
+
+
+### 48. GET /applications/:id/score/explain -- peran: pemilik, STAFF (opsional, pasca-Sprint 1)
+# Narasi penjelasan skor TERAKHIR yang sudah tersimpan. Tidak menghitung ulang skor.
+# 404 kalau belum ada skor sama sekali. Butuh GEMINI_API_KEY; tanpa itu -> 503 AI_UNAVAILABLE.
+GET {{base}}/applications/1/score/explain
+Authorization: Bearer {{token}}
+
+
+### 49. POST /applications/:id/decision/draft-notes -- peran: STAFF (opsional, pasca-Sprint 1)
+# Draft teks untuk field notes di endpoint 43. Tidak memanggil decision, tidak menulis apa pun.
+# Butuh GEMINI_API_KEY; tanpa itu -> 503 AI_UNAVAILABLE.
+POST {{base}}/applications/1/decision/draft-notes
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{"action": "APPROVE"}
+
+
+### 50. POST /applications/:id/identity-check -- peran: STAFF (opsional, pasca-Sprint 1)
+# Verifikasi NIK ke Dukcapil & bandingkan dengan data pengajuan (saran saja).
+# EKYC_PROVIDER=mock -> dummy ~3 detik (lihat README); tanpa EKYC_PROVIDER/EKYC_API_KEY -> 503
+# IDENTITY_VERIFICATION_UNAVAILABLE.
+POST {{base}}/applications/1/identity-check
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{"nik": "3171234567890001"}
+
+
+### 51. POST /applications/:id/credit-bureau-check -- peran: STAFF (opsional, pasca-Sprint 1)
+# Cek riwayat kredit ke biro kredit berlisensi; BUKAN akses langsung SLIK OJK (saran saja).
+# SLIK_OJK_PROVIDER=mock -> dummy ~3 detik (lihat README); tanpa
+# SLIK_OJK_PROVIDER/SLIK_OJK_API_KEY -> 503 CREDIT_BUREAU_UNAVAILABLE.
+POST {{base}}/applications/1/credit-bureau-check
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{"nik": "3171234567890001"}

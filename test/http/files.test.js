@@ -1,21 +1,12 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { Readable } = require('node:stream');
-
-// Hanya supaya config/env lolos; test ini tidak menyentuh database.
-Object.assign(process.env, {
-  JWT_SECRET: 'x'.repeat(40),
-  DB_USER: 'test',
-  DB_PASSWORD: 'test',
-  DB_CONNECT_STRING: 'test',
-});
-
-const { createApp } = require('../../src/main/app');
-const { buildContainer } = require('../../src/main/container');
-const { normalizeUploadedFile } = require('../../src/interfaces/http/middlewares/upload');
-const { UPLOAD } = require('../../src/interfaces/http/constants');
+import '../helpers/env.js';
+import { createApp } from '../../src/app.js';
+import { buildContainer } from '../../src/container.js';
+import { normalizeUploadedFile } from '../../src/middlewares/upload.js';
+import { UPLOAD } from '../../src/config/http.js';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
@@ -28,10 +19,10 @@ function upload(allowed, buffer, claimedType) {
   return { error, file: req.uploadedFile };
 }
 
-test('dokumen: PDF dan JPG diterima, PNG ditolak', () => {
+test('dokumen: PDF, JPG, dan PNG diterima', () => {
   assert.equal(upload(UPLOAD.documentMimeTypes, PDF, 'application/pdf').file.extension, '.pdf');
   assert.equal(upload(UPLOAD.documentMimeTypes, JPG, 'image/jpeg').file.extension, '.jpg');
-  assert.equal(upload(UPLOAD.documentMimeTypes, PNG, 'image/png').error.code, 'FILE_TYPE_UNSUPPORTED');
+  assert.equal(upload(UPLOAD.documentMimeTypes, PNG, 'image/png').file.extension, '.png');
 });
 
 test('foto listing: JPG dan PNG diterima, PDF ditolak', () => {
@@ -46,15 +37,15 @@ test('jenis ditentukan dari isi berkas, bukan dari header klien', () => {
 });
 
 test('foto properti: URL di response bisa dibuka tanpa login', async (t) => {
-  const container = buildContainer();
+  const container = await buildContainer();
   const image = { propertyImagesId: 9, propertiesId: 3, url: 'property-3-abc.png', isPrimary: true };
-  const { useCases } = container;
-  useCases.listPropertyImages.execute = async () => [image];
-  useCases.searchProperties.execute = async () => ({
+  const { propertyService, propertyImageService } = container.services;
+  propertyImageService.listPropertyImages = async () => [image];
+  propertyService.searchProperties = async () => ({
     items: [{ propertiesId: 3, primaryImageId: 9 }, { propertiesId: 4, primaryImageId: null }],
     total: 2,
   });
-  Object.assign(useCases.getPropertyImageFile, {
+  Object.assign(propertyImageService, {
     propertyImages: { findById: async () => image },
     fileStorage: { readStream: async () => Readable.from([PNG]) },
   });

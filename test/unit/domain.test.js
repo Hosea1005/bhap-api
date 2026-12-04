@@ -1,16 +1,14 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-
-const annuity = require('../../src/domain/services/annuity');
-const statusMachine = require('../../src/domain/services/statusMachine');
-const {
+import * as annuity from '../../src/rules/annuity.js';
+import * as statusMachine from '../../src/rules/statusMachine.js';
+import {
   scoreApplication,
   maxInstallmentWithinDsr,
   debtServiceRatio,
-} = require('../../src/domain/services/creditScoring');
-const Application = require('../../src/domain/entities/Application');
+} from '../../src/rules/creditScoring.js';
+import Application from '../../src/models/Application.js';
 
 /**
  * Test lapisan domain.

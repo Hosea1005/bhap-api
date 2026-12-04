@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-'use strict';
-
-const bcrypt = require('bcryptjs');
+import bcrypt from 'bcryptjs';
 
 /**
  * Membangkitkan hash bcrypt dan perintah UPDATE untuk memasangnya.

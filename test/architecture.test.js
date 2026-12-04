@@ -1,28 +1,45 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
- * Penjaga aturan dependensi: `require` hanya boleh menunjuk ke lapisan yang
- * sama atau lebih ke dalam. main/ adalah composition root, jadi boleh menyebut
- * semuanya, dan tidak boleh disebut lapisan mana pun.
+ * Penjaga alur lapisan: routes -> controllers -> services -> repositories.
+ *
+ * Setiap folder di src/ hanya boleh meng-`import` folder yang tercantum di
+ * bawah. app.js, server.js, dan container.js adalah perakit, jadi boleh
+ * menyebut semuanya.
  */
 
-const SRC = path.resolve(__dirname, '../src');
+const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
+
+const SHARED = ['constants', 'errors', 'utils'];
 
 const ALLOWED_LAYERS = {
-  domain: ['domain'],
-  application: ['application', 'domain'],
-  infrastructure: ['infrastructure', 'application', 'domain'],
-  interfaces: ['interfaces', 'application', 'domain'],
-  main: ['main', 'interfaces', 'infrastructure', 'application', 'domain'],
+  // empat lapisan utama
+  routes: ['routes', 'controllers', 'middlewares', 'validators', 'config', ...SHARED],
+  controllers: ['controllers', 'presenters', 'config', ...SHARED],
+  services: ['services', 'rules', 'models', ...SHARED],
+  repositories: ['repositories', 'database', 'models', ...SHARED],
+  // pendukung
+  database: ['database', ...SHARED],
+  integrations: ['integrations', 'models', ...SHARED],
+  middlewares: ['middlewares', 'presenters', 'config', ...SHARED],
+  validators: ['validators', 'config', ...SHARED],
+  presenters: ['presenters', 'config', ...SHARED],
+  docs: ['docs', 'validators', 'middlewares', 'config', ...SHARED],
+  rules: ['rules', 'models', ...SHARED],
+  models: ['models', 'rules', ...SHARED],
+  config: ['config', ...SHARED],
+  utils: ['utils'],
+  errors: ['errors'],
+  constants: ['constants'],
 };
+const ASSEMBLERS = ['app', 'server', 'container'];
 
-// Lapisan dalam tidak boleh memakai paket npm sama sekali.
-const PURE_LAYERS = ['domain', 'application'];
+// Logika bisnis tidak boleh memakai paket npm sama sekali.
+const PURE_LAYERS = ['services', 'rules', 'models', 'errors', 'constants'];
 
 function listFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -32,29 +49,35 @@ function listFiles(dir) {
   });
 }
 
-const layerOf = (file) => path.relative(SRC, file).split(path.sep)[0];
+// 'services/x.js' -> 'services'; 'constants.js' -> 'constants'
+const layerOf = (file) => path.relative(SRC, file).split(path.sep)[0].replace(/\.js$/, '');
 
-// Komentar dibuang supaya JSDoc import('...') tidak ikut diperiksa.
-function requiresOf(file) {
+// import ... from '...', export ... from '...', dan import '...'. Komentar
+// dibuang supaya JSDoc import('...') tidak ikut diperiksa.
+function importsOf(file) {
   const code = fs
     .readFileSync(file, 'utf8')
     .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
-  return [...code.matchAll(/require\(\s*'([^']+)'\s*\)/g)].map((match) => match[1]);
+  const pattern = /(?:^|\n)\s*(?:import|export)\s[^'";]*?from\s*'([^']+)'|(?:^|\n)\s*import\s*'([^']+)'/g;
+  return [...code.matchAll(pattern)].map((match) => match[1] ?? match[2]);
 }
 
 const files = listFiles(SRC);
 
 test('setiap berkas di src/ berada di salah satu lapisan', () => {
-  const stray = files.filter((file) => !Object.hasOwn(ALLOWED_LAYERS, layerOf(file)));
+  const stray = files.filter(
+    (file) => !Object.hasOwn(ALLOWED_LAYERS, layerOf(file)) && !ASSEMBLERS.includes(layerOf(file))
+  );
   assert.deepEqual(stray.map((file) => path.relative(SRC, file)), []);
 });
 
-test('require hanya menunjuk ke lapisan yang sama atau lebih ke dalam', () => {
+test('import mengikuti alur routes -> controllers -> services -> repositories', () => {
   const violations = [];
 
   for (const file of files) {
     const layer = layerOf(file);
-    for (const spec of requiresOf(file)) {
+    if (ASSEMBLERS.includes(layer)) continue;
+    for (const spec of importsOf(file)) {
       if (!spec.startsWith('.')) continue;
       const target = layerOf(path.resolve(path.dirname(file), spec));
       if (!ALLOWED_LAYERS[layer]?.includes(target)) {
@@ -66,11 +89,11 @@ test('require hanya menunjuk ke lapisan yang sama atau lebih ke dalam', () => {
   assert.deepEqual(violations, []);
 });
 
-test('domain dan application tidak memakai paket npm', () => {
+test('services dan logika bisnis tidak memakai paket npm', () => {
   const violations = [];
 
   for (const file of files.filter((f) => PURE_LAYERS.includes(layerOf(f)))) {
-    for (const spec of requiresOf(file)) {
+    for (const spec of importsOf(file)) {
       if (!spec.startsWith('.') && !spec.startsWith('node:')) {
         violations.push(`${path.relative(SRC, file)} -> ${spec}`);
       }
@@ -80,20 +103,29 @@ test('domain dan application tidak memakai paket npm', () => {
   assert.deepEqual(violations, []);
 });
 
-// Menangkap path require yang salah ketik tanpa perlu database menyala.
-test('semua require relatif menunjuk ke berkas yang ada', () => {
+// ES Modules tidak menebak ekstensi atau index.js: spesifier harus menunjuk
+// berkas yang benar-benar ada. Menangkap salah ketik tanpa database menyala.
+test('semua import relatif menunjuk ke berkas yang ada', () => {
   const broken = [];
 
   for (const file of files) {
-    for (const spec of requiresOf(file)) {
+    for (const spec of importsOf(file)) {
       if (!spec.startsWith('.')) continue;
-      try {
-        require.resolve(path.resolve(path.dirname(file), spec));
-      } catch {
+      const target = path.resolve(path.dirname(file), spec);
+      if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
         broken.push(`${path.relative(SRC, file)} -> ${spec}`);
       }
     }
   }
 
   assert.deepEqual(broken, []);
+});
+
+test('tidak ada sisa CommonJS di src/', () => {
+  const leftovers = files.filter((file) =>
+    /\brequire\(|\bmodule\.exports\b/.test(
+      fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+    )
+  );
+  assert.deepEqual(leftovers.map((file) => path.relative(SRC, file)), []);
 });

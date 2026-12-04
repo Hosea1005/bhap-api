@@ -14,7 +14,7 @@ DROP VIEW IF EXISTS gry_query_utama;
 DROP VIEW IF EXISTS gry_cek_validasi;
 DROP VIEW IF EXISTS gry_lap_tanpa_pasangan;
 DROP VIEW IF EXISTS gry_lap_ringkasan;
-
+SELECT documents_id, file_url FROM gry_documents;
 
 -- tabel child lebih dulu
 DROP TABLE IF EXISTS gry_approvals PURGE;

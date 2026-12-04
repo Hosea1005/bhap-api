@@ -1,10 +1,8 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-
-const { CreateUser, ChangeUserRole } = require('../../src/application/use-cases/users');
-const { GetDashboardSummary } = require('../../src/application/use-cases/dashboard');
+import UserService from '../../src/services/userService.js';
+import DashboardService from '../../src/services/dashboardService.js';
 
 function roleFakes({ role = 'STAFF', applications = 0 } = {}) {
   const changes = [];
@@ -19,7 +17,7 @@ function roleFakes({ role = 'STAFF', applications = 0 } = {}) {
 }
 
 const change = (deps, role, targetId = 5) =>
-  new ChangeUserRole(deps).execute({ actorId: 1, targetId, role });
+  new UserService(deps).changeUserRole({ actorId: 1, targetId, role });
 
 test('admin bisa mengubah peran staff', async () => {
   const deps = roleFakes();
@@ -45,11 +43,11 @@ test('nasabah yang punya pengajuan tidak bisa dinaikkan perannya', async () => {
 
 test('akun buatan admin menyimpan hash, bukan password asli', async () => {
   let saved;
-  const useCase = new CreateUser({
+  const service = new UserService({
     users: { findByEmail: async () => null, create: async (data) => (saved = data) },
     passwordHasher: { hash: async () => 'hash' },
   });
-  await useCase.execute({
+  await service.createUser({
     name: 'Staf Baru',
     email: ' Staf@Example.com ',
     password: 'rahasia123',
@@ -62,21 +60,21 @@ test('akun buatan admin menyimpan hash, bukan password asli', async () => {
 });
 
 test('akun buatan admin menolak email yang sudah dipakai', async () => {
-  const useCase = new CreateUser({
+  const service = new UserService({
     users: { findByEmail: async () => ({}) },
     passwordHasher: {},
   });
-  await assert.rejects(useCase.execute({ email: 'a@b.com' }), { code: 'DUPLICATE' });
+  await assert.rejects(service.createUser({ email: 'a@b.com' }), { code: 'DUPLICATE' });
 });
 
 test('ringkasan dashboard meneruskan periode dan menyebutkannya di hasil', async () => {
   const seen = [];
-  const useCase = new GetDashboardSummary({
+  const service = new DashboardService({
     dashboard: { summary: async (period) => (seen.push(period), { approved: 1 }) },
   });
 
-  const filtered = await useCase.execute({ from: '2026-12-01', to: '2026-12-31' });
+  const filtered = await service.getDashboardSummary({ from: '2026-12-01', to: '2026-12-31' });
   assert.deepEqual(filtered.period, { from: '2026-12-01', to: '2026-12-31' });
-  assert.deepEqual((await useCase.execute()).period, { from: null, to: null });
+  assert.deepEqual((await service.getDashboardSummary()).period, { from: null, to: null });
   assert.deepEqual(seen[0], { from: '2026-12-01', to: '2026-12-31' });
 });

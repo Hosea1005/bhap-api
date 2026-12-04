@@ -1,0 +1,257 @@
+import env from './config/env.js';
+
+// Database & repository
+import UnitOfWork from './database/UnitOfWork.js';
+import UserRepository from './repositories/userRepository.js';
+import DeveloperRepository from './repositories/developerRepository.js';
+import RateRepository from './repositories/rateRepository.js';
+import PropertyRepository from './repositories/propertyRepository.js';
+import PropertyImageRepository from './repositories/propertyImageRepository.js';
+import ApplicationRepository from './repositories/applicationRepository.js';
+import DocumentRepository from './repositories/documentRepository.js';
+import ScoreRepository from './repositories/scoreRepository.js';
+import StatusHistoryRepository from './repositories/statusHistoryRepository.js';
+import ApprovalRepository from './repositories/approvalRepository.js';
+import SimulationRepository from './repositories/simulationRepository.js';
+import DashboardRepository from './repositories/dashboardRepository.js';
+
+// Layanan teknis (integrasi luar)
+import JwtTokenService from './integrations/security/JwtTokenService.js';
+import BcryptPasswordHasher from './integrations/security/BcryptPasswordHasher.js';
+import LocalFileStorage from './integrations/storage/LocalFileStorage.js';
+import HttpIdentityVerificationService from './integrations/identity/HttpIdentityVerificationService.js';
+import MockIdentityVerificationService from './integrations/identity/MockIdentityVerificationService.js';
+import HttpCreditBureauService from './integrations/creditbureau/HttpCreditBureauService.js';
+import MockCreditBureauService from './integrations/creditbureau/MockCreditBureauService.js';
+
+// Service
+import AuthService from './services/authService.js';
+import UserService from './services/userService.js';
+import DeveloperService from './services/developerService.js';
+import RateService from './services/rateService.js';
+import PropertyService from './services/propertyService.js';
+import PropertyImageService from './services/propertyImageService.js';
+import SimulationService from './services/simulationService.js';
+import ApplicationService from './services/applicationService.js';
+import DocumentService from './services/documentService.js';
+import ScoringService from './services/scoringService.js';
+import DecisionService from './services/decisionService.js';
+import DashboardService from './services/dashboardService.js';
+import HealthService from './services/healthService.js';
+import ComplianceService from './services/complianceService.js';
+
+/**
+ * Satu-satunya tempat repository, integrasi, dan service dirakit.
+ *
+ * Service tidak meng-`import` repository secara langsung; ia menerimanya lewat
+ * constructor. Itu yang membuat service bisa diuji dengan objek tiruan, tanpa
+ * database menyala. Menambah dependensi baru berarti mengubah dua tempat:
+ * constructor service-nya dan baris perakitannya di bawah.
+ */
+async function buildContainer() {
+  // --------------------------------------------------------------- repository
+  const unitOfWork = new UnitOfWork();
+
+  const users = new UserRepository();
+  const developers = new DeveloperRepository();
+  const rates = new RateRepository();
+  const properties = new PropertyRepository();
+  const propertyImages = new PropertyImageRepository();
+  const applications = new ApplicationRepository({
+    numberPrefix: env.business.applicationNumberPrefix,
+  });
+  const documents = new DocumentRepository();
+  const scores = new ScoreRepository();
+  const statusHistory = new StatusHistoryRepository();
+  const approvals = new ApprovalRepository();
+  const simulations = new SimulationRepository();
+  const dashboard = new DashboardRepository();
+
+  // ---------------------------------------------------------------- integrasi
+  const tokenService = new JwtTokenService(env.jwt);
+  const passwordHasher = new BcryptPasswordHasher();
+
+  // Provider dipilih lewat STORAGE_PROVIDER (lihat env.js dan README bagian
+  // "Penyimpanan berkas"). 'local' adalah default -- tidak butuh paket atau
+  // kredensial apa pun, jadi npm install/npm test tetap jalan tanpa setup
+  // Supabase. @supabase/supabase-js diimpor dinamis supaya hanya dibutuhkan
+  // saat provider memang 'supabase'. Beda dengan asisten AI, storage bukan
+  // fitur opsional -- kalau provider di-set ke 'supabase' tapi gagal dimuat,
+  // itu sengaja dibiarkan melempar error dan menghentikan start (sama seperti
+  // required() lain di env.js), bukan diam-diam jatuh ke local.
+  const fileStorage =
+    env.storage.provider === 'supabase'
+      ? await (async () => {
+          const { default: SupabaseFileStorage } = await import(
+            './integrations/storage/SupabaseFileStorage.js'
+          );
+          return new SupabaseFileStorage(env.storage.supabase);
+        })()
+      : new LocalFileStorage({ directory: env.storage.directory });
+
+  // Opsional: hanya dimuat kalau GEMINI_API_KEY diisi. Paket
+  // @google/genai juga baru dibutuhkan saat itu -- import dinamis supaya
+  // instalasi tanpa paket ini, atau tanpa API key, tetap bisa boot normal dan
+  // tetap lulus seluruh test. Kegagalan di sini (paket belum terpasang, API
+  // key tidak valid, dst) tidak pernah menjatuhkan aplikasi: fitur asisten
+  // cuma akan menjawab 503 AI_UNAVAILABLE lewat DocumentService.
+  let documentExtractionService = null;
+  if (env.ai.geminiApiKey) {
+    try {
+      const { default: GeminiDocumentExtractionService } = await import(
+        './integrations/ai/GeminiDocumentExtractionService.js'
+      );
+      documentExtractionService = new GeminiDocumentExtractionService({
+        apiKey: env.ai.geminiApiKey,
+        model: env.ai.model,
+      });
+    } catch (error) {
+      console.error(
+        '[ai] GEMINI_API_KEY diisi tapi @google/genai gagal dimuat -- asisten dokumen AI dimatikan:',
+        error.message
+      );
+    }
+  }
+
+  // Sama-sama opsional dan sama-sama di belakang GEMINI_API_KEY, tapi
+  // dirangkai terpisah dari documentExtractionService di atas (kontrak beda,
+  // try/catch sendiri) supaya satu fitur yang gagal dimuat tidak ikut
+  // mematikan fitur lain. Tidak pernah menghitung skor -- hanya
+  // menerjemahkan skor yang sudah dihitung scoreApplication() jadi teks,
+  // lihat komentar di integrations/ai/CreditInsightService.js.
+  let creditInsightService = null;
+  if (env.ai.geminiApiKey) {
+    try {
+      const { default: GeminiCreditInsightService } = await import(
+        './integrations/ai/GeminiCreditInsightService.js'
+      );
+      creditInsightService = new GeminiCreditInsightService({
+        apiKey: env.ai.geminiApiKey,
+        model: env.ai.model,
+      });
+    } catch (error) {
+      console.error(
+        '[ai] GEMINI_API_KEY diisi tapi GeminiCreditInsightService gagal dimuat -- ' +
+          'penjelasan skor & draft catatan AI dimatikan:',
+        error.message
+      );
+    }
+  }
+
+  // Opsional dengan sengaja, sama seperti documentExtractionService di atas:
+  // aplikasi tetap boot dan verifikasi dokumen manual tetap jalan tanpa ini
+  // diisi. Adapter fetch() generik (bukan SDK vendor tertentu), jadi tidak
+  // perlu import dinamis seperti @google/genai -- tidak ada paket npm
+  // tambahan yang bisa gagal dimuat. Lihat README bagian "Verifikasi
+  // identitas (Dukcapil)" dan integrations/identity/IdentityVerificationService.js
+  // untuk kenapa ini baru berupa template, bukan integrasi vendor nyata.
+  //
+  // EKYC_PROVIDER=mock memilih MockIdentityVerificationService -- dummy
+  // dengan delay ~3 detik, tidak butuh baseUrl/apiKey sama sekali, berguna
+  // untuk demo sebelum vendor e-KYC sungguhan dipasang.
+  let identityVerificationService = null;
+  if (env.ekyc.provider === 'mock') {
+    identityVerificationService = new MockIdentityVerificationService({
+      scenario: env.ekyc.mockScenario,
+    });
+  } else if (env.ekyc.apiKey) {
+    identityVerificationService = new HttpIdentityVerificationService(env.ekyc);
+  }
+
+  // Sama seperti identityVerificationService di atas, tapi untuk cek riwayat
+  // kredit. BUKAN akses langsung SLIK OJK -- lihat README bagian "Cek
+  // riwayat kredit (SLIK/biro kredit)" dan
+  // integrations/creditbureau/CreditBureauService.js.
+  let creditBureauService = null;
+  if (env.slikOjk.provider === 'mock') {
+    creditBureauService = new MockCreditBureauService({
+      scenario: env.slikOjk.mockScenario,
+    });
+  } else if (env.slikOjk.apiKey) {
+    creditBureauService = new HttpCreditBureauService(env.slikOjk);
+  }
+
+  // ------------------------------------------------------------------ service
+  const services = {
+    authService: new AuthService({ users, passwordHasher, tokenService }),
+    userService: new UserService({ users, passwordHasher, applications }),
+    developerService: new DeveloperService({ developers }),
+    rateService: new RateService({ rates }),
+    propertyService: new PropertyService({
+      properties,
+      propertyImages,
+      developers,
+      fileStorage,
+      unitOfWork,
+    }),
+    propertyImageService: new PropertyImageService({
+      properties,
+      propertyImages,
+      fileStorage,
+      unitOfWork,
+    }),
+    simulationService: new SimulationService({
+      rates,
+      dsrLimitPercent: env.business.dsrLimitPercent,
+      simulations,
+      properties,
+    }),
+    applicationService: new ApplicationService({
+      applications,
+      properties,
+      rates,
+      statusHistory,
+      unitOfWork,
+      documents,
+      scores,
+      simulations,
+    }),
+    documentService: new DocumentService({
+      applications,
+      documents,
+      statusHistory,
+      fileStorage,
+      unitOfWork,
+      scores,
+      dsrLimitPercent: env.business.dsrLimitPercent,
+      ruleVersion: env.business.scoringRuleVersion,
+      users,
+      documentExtractionService,
+    }),
+    scoringService: new ScoringService({
+      applications,
+      documents,
+      scores,
+      statusHistory,
+      unitOfWork,
+      dsrLimitPercent: env.business.dsrLimitPercent,
+      ruleVersion: env.business.scoringRuleVersion,
+      creditInsightService,
+    }),
+    decisionService: new DecisionService({
+      applications,
+      approvals,
+      documents,
+      scores,
+      statusHistory,
+      unitOfWork,
+    }),
+    dashboardService: new DashboardService({ dashboard }),
+    healthService: new HealthService({ dashboard }),
+    complianceService: new ComplianceService({
+      applications,
+      users,
+      identityVerificationService,
+      creditBureauService,
+    }),
+  };
+
+  return {
+    env,
+    services,
+    integrations: { tokenService, passwordHasher, fileStorage },
+    repositories: { users },
+  };
+}
+
+export { buildContainer };

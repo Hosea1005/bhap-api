@@ -1,18 +1,18 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
+import DecisionService from '../../src/services/decisionService.js';
+import ScoringService from '../../src/services/scoringService.js';
+import DocumentService from '../../src/services/documentService.js';
+import PropertyService from '../../src/services/propertyService.js';
+import PropertyImageService from '../../src/services/propertyImageService.js';
+import ApplicationService from '../../src/services/applicationService.js';
+import Application from '../../src/models/Application.js';
+import {
+  translateOracleError,
+} from '../../src/database/oracleErrors.js';
 
-const { DecideApplication } = require('../../src/application/use-cases/decisions');
-const { RunCreditScoring } = require('../../src/application/use-cases/scoring');
-const { VerifyDocument } = require('../../src/application/use-cases/documents');
-const { DeleteProperty, SetPropertyStatus } = require('../../src/application/use-cases/properties');
-const { GetPropertyImageFile } = require('../../src/application/use-cases/property-images');
-const { GetApplicationDetail } = require('../../src/application/use-cases/applications');
-const Application = require('../../src/domain/entities/Application');
-const { translateOracleError } = require('../../src/infrastructure/database/oracle/oracleErrors');
-
-/** Use case diuji dengan repository tiruan, tanpa database. */
+/** Service diuji dengan repository tiruan, tanpa database. */
 
 const unitOfWork = { run: (work) => work({}) };
 const actor = { appUsersId: 2 };
@@ -67,7 +67,7 @@ function fakes({ status, riskTier = 'LOW', verified = ALL_DOCS, moved = 1 } = {}
 }
 
 const decide = (deps, action, notes) =>
-  new DecideApplication(deps).execute({ actor, applicationsId: 1, action, notes });
+  new DecisionService(deps).decideApplication({ actor, applicationsId: 1, action, notes });
 
 test('approve risiko HIGH tanpa catatan ditolak sebelum menulis apa pun', async () => {
   for (const notes of [undefined, '', '   ']) {
@@ -93,7 +93,7 @@ test('permintaan revisi mengulang verifikasi dokumen, keputusan lain tidak', asy
   assert.ok(!approval.log.includes('reset dokumen'));
 });
 
-const score = (deps) => new RunCreditScoring(deps).execute({ actor, applicationsId: 1 });
+const score = (deps) => new ScoringService(deps).runCreditScoring({ actor, applicationsId: 1 });
 
 test('skor tidak bisa dihitung di luar CREDIT_SCORING dan UNDER_REVIEW', async () => {
   for (const status of ['APPROVED', 'REJECTED', 'DOCUMENT_VERIFICATION']) {
@@ -120,7 +120,7 @@ test('scoring dibatalkan bila status sudah diubah request lain', async () => {
 });
 
 const verify = (deps) =>
-  new VerifyDocument(deps).execute({
+  new DocumentService(deps).verifyDocument({
     actor,
     applicationsId: 1,
     documentsId: 5,
@@ -177,7 +177,7 @@ function propertyFakes(usage) {
 
 test('hapus properti ditolak selama ada pengajuan aktif', async () => {
   const deps = propertyFakes({ activeApplications: 1, applications: 1 });
-  await assert.rejects(new DeleteProperty(deps).execute({ id: 3 }), {
+  await assert.rejects(new PropertyService(deps).deleteProperty({ id: 3 }), {
     code: 'BUSINESS_RULE_VIOLATED',
   });
   assert.deepEqual(deps.log, []);
@@ -186,7 +186,7 @@ test('hapus properti ditolak selama ada pengajuan aktif', async () => {
 test('properti yang punya riwayat dinonaktifkan, bukan dihapus', async () => {
   for (const usage of [{ applications: 2 }, { simulations: 1 }]) {
     const deps = propertyFakes(usage);
-    const result = await new DeleteProperty(deps).execute({ id: 3 });
+    const result = await new PropertyService(deps).deleteProperty({ id: 3 });
     assert.equal(result.deleted, false);
     assert.deepEqual(deps.log, ['status INACTIVE']);
   }
@@ -194,33 +194,33 @@ test('properti yang punya riwayat dinonaktifkan, bukan dihapus', async () => {
 
 test('properti yang belum pernah dipakai dihapus, berkas gagal tidak menggagalkan', async () => {
   const deps = propertyFakes({});
-  const result = await new DeleteProperty(deps).execute({ id: 3 });
+  const result = await new PropertyService(deps).deleteProperty({ id: 3 });
   assert.equal(result.deleted, true);
   assert.deepEqual(deps.log, ['hapus baris foto', 'hapus properti', 'hapus berkas a.jpg']);
 });
 
 test('INACTIVE ditolak selama ada pengajuan aktif, SOLD tetap boleh', async () => {
   const deps = propertyFakes({ activeApplications: 1 });
-  const useCase = new SetPropertyStatus(deps);
-  await assert.rejects(useCase.execute({ id: 3, status: 'INACTIVE' }), {
+  const service = new PropertyService(deps);
+  await assert.rejects(service.setPropertyStatus({ id: 3, status: 'INACTIVE' }), {
     code: 'BUSINESS_RULE_VIOLATED',
   });
-  await useCase.execute({ id: 3, status: 'SOLD' });
+  await service.setPropertyStatus({ id: 3, status: 'SOLD' });
   assert.deepEqual(deps.log, ['status SOLD']);
 });
 
 test('foto hanya bisa diambil lewat properti pemiliknya', async () => {
-  const useCase = new GetPropertyImageFile({
+  const service = new PropertyImageService({
     propertyImages: { findById: async () => ({ propertiesId: 3, url: 'a.jpg' }) },
     fileStorage: { readStream: async () => 'stream' },
   });
-  await assert.rejects(useCase.execute({ propertiesId: 4, imageId: 1 }), { code: 'NOT_FOUND' });
-  assert.equal((await useCase.execute({ propertiesId: 3, imageId: 1 })).stream, 'stream');
+  await assert.rejects(service.getPropertyImageFile({ propertiesId: 4, imageId: 1 }), { code: 'NOT_FOUND' });
+  assert.equal((await service.getPropertyImageFile({ propertiesId: 3, imageId: 1 })).stream, 'stream');
 });
 
 test('detail pengajuan memuat simulasi milik pemohon untuk properti terkait', async () => {
   let query;
-  const result = await new GetApplicationDetail({
+  const result = await new ApplicationService({
     applications: { findDetailById: async () => ({ application: fakeApplication('UNDER_REVIEW') }) },
     documents: { listByApplication: async () => [] },
     scores: { findLatestByApplication: async () => null },
@@ -230,7 +230,7 @@ test('detail pengajuan memuat simulasi milik pemohon untuk properti terkait', as
         return { items: ['simulasi'] };
       },
     },
-  }).execute({ actor: { canSeeAllApplications: () => true }, id: 1 });
+  }).getApplicationDetail({ actor: { canSeeAllApplications: () => true }, id: 1 });
 
   assert.deepEqual(query.slice(0, 2), [7, { relatedPropertiesId: 3 }]);
   assert.deepEqual(result.simulations, ['simulasi']);
