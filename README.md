@@ -293,9 +293,19 @@ keluar berkas tetap endpoint ber-autentikasi seperti sebelumnya.
 membaca KTP/slip gaji/NPWP yang diunggah nasabah, lalu membandingkan hasilnya
 dengan data yang diisi nasabah sendiri di pengajuan. Hasilnya cuma **saran** --
 daftar `findings` beserta `suggestion` (`MATCH`/`REVIEW_NEEDED`) untuk dibaca
-staf sebelum dia memutuskan. Endpoint ini tidak pernah menulis ke database;
-satu-satunya jalan mengubah `verification_status` tetap
-`PATCH .../verify` seperti sebelumnya.
+staf sebelum dia memutuskan. Satu-satunya jalan mengubah `verification_status`
+tetap `PATCH .../verify` seperti sebelumnya.
+
+Untuk KTP dan NPWP, **setiap ekstraksi disimpan ke profil pemohon** di
+`gry_app_users`, tanpa menunggu verifikasi staf. Jalankan
+`sql/08-identitas-user.sql` sekali untuk menambah kolomnya. Field yang tidak
+terbaca atau formatnya salah tidak menimpa nilai lama, dan nama akun tidak
+diubah. Response menyertakan `savedToProfile`. Datanya hasil bacaan AI yang
+belum tentu benar.
+
+STAFF melihatnya di `GET /applications/:id` pada `applicant.identity`
+(`ktp` dan `npwp`, `null` bila belum diekstrak). Pemilik pengajuan dan ADMIN
+tidak menerima field tersebut.
 
 Gemini dipilih karena API-nya gratis lewat Google AI Studio
 (https://aistudio.google.com/apikey, tanpa kartu kredit). Isi `GEMINI_API_KEY`

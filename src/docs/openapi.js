@@ -23,6 +23,7 @@ function listRoutes(router) {
         method: Object.keys(route.methods)[0],
         path: route.path,
         requiresAuth: handlers.some((fn) => fn.name === 'authenticateMiddleware'),
+        optionalAuth: handlers.some((fn) => fn.optionalAuth),
         roles: handlers.find((fn) => fn.roles)?.roles,
         schemas: handlers.find((fn) => fn.schemas)?.schemas ?? {},
         uploadTypes: handlers.find((fn) => fn.allowedMimeTypes)?.allowedMimeTypes,
@@ -49,7 +50,7 @@ function parametersFor({ path, schemas }) {
   ];
 }
 
-function requestBodyFor({ schemas, uploadTypes }, maxUploadBytes) {
+function requestBodyFor({ path, schemas, uploadTypes }, maxUploadBytes) {
   if (uploadTypes) {
     const fields = schemas.body ? toJsonSchema(schemas.body) : { properties: {} };
     return {
@@ -73,7 +74,9 @@ function requestBodyFor({ schemas, uploadTypes }, maxUploadBytes) {
     };
   }
   if (!schemas.body) return undefined;
-  return { required: true, content: { 'application/json': { schema: toJsonSchema(schemas.body) } } };
+  const schema = toJsonSchema(schemas.body);
+  // Refresh boleh hanya memakai cookie, tanpa body sama sekali.
+  return { required: path !== '/auth/refresh', content: { 'application/json': { schema } } };
 }
 
 function responsesFor(route, status) {
@@ -110,7 +113,12 @@ function buildOpenApiSpec(router, { maxUploadBytes }) {
       tags: [route.path.split('/')[1]],
       summary,
       description: access,
-      security: route.requiresAuth ? [{ bearerAuth: [] }] : [],
+      // {} = tanpa token juga sah.
+      security: route.requiresAuth
+        ? [{ bearerAuth: [] }]
+        : route.optionalAuth
+          ? [{}, { bearerAuth: [] }]
+          : [],
       parameters: parametersFor(route),
       requestBody: requestBodyFor(route, maxUploadBytes),
       responses: responsesFor(route, status),

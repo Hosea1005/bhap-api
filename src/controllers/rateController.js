@@ -11,6 +11,7 @@ function createRateController({ rateService }) {
       const page = readPagination(req.query);
       const result = await rateService.listRates({
         includeInactive: req.query.includeInactive,
+        actor: req.user,
         page,
       });
       return paginated(res, result, page);

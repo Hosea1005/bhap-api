@@ -27,12 +27,12 @@ export default Object.freeze({
   'POST /developers': ['Tambah developer', 201],
   'PATCH /developers/:id': ['Ubah developer'],
 
-  'GET /rates': ['Daftar produk bunga'],
+  'GET /rates': ['Daftar produk bunga aktif; includeInactive=true hanya berlaku dengan token ADMIN'],
   'GET /rates/:id': ['Detail produk bunga'],
   'POST /rates': ['Tambah produk bunga', 201],
   'PATCH /rates/:id': ['Ubah produk bunga'],
 
-  'GET /properties': ['Showcase properti dengan filter'],
+  'GET /properties': ['Showcase properti; status=ALL atau INACTIVE hanya berlaku dengan token ADMIN'],
   'GET /properties/:id': ['Detail properti, developer, dan galeri foto'],
   'POST /properties': ['Tambah properti', 201],
   'PATCH /properties/:id': ['Ubah data properti'],
@@ -55,21 +55,21 @@ export default Object.freeze({
 
   'POST /applications': ['Buat pengajuan KPR', 201],
   'GET /applications': ['Daftar pengajuan; nasabah hanya melihat miliknya'],
-  'GET /applications/:id': ['Detail pengajuan, dokumen, skor, dan simulasi terkait'],
-  'GET /applications/:id/timeline': ['Linimasa status'],
+  'GET /applications/:id': ['Detail pengajuan, dokumen, skor, dan simulasi terkait (pemilik, STAFF, ADMIN); STAFF juga menerima applicant.identity'],
+  'GET /applications/:id/timeline': ['Linimasa status (pemilik, STAFF, ADMIN)'],
 
   'POST /applications/:id/documents': ['Unggah dokumen (pemilik)', 201],
-  'GET /applications/:id/documents': ['Daftar dokumen'],
-  'GET /applications/:id/documents/:docId/file': ['Unduh dokumen'],
+  'GET /applications/:id/documents': ['Daftar dokumen (pemilik, STAFF, ADMIN)'],
+  'GET /applications/:id/documents/:docId/file': ['Unduh dokumen (pemilik, STAFF, ADMIN)'],
   'PATCH /applications/:id/documents/:docId/verify': [
     'Verifikasi dokumen; dokumen terakhir memicu scoring otomatis',
   ],
   'POST /applications/:id/documents/:docId/assist': [
-    'Saran AI: ekstrak data dokumen & bandingkan dengan data pengajuan (tidak mengubah status, butuh GEMINI_API_KEY)',
+    'Saran AI: ekstrak data dokumen & bandingkan dengan data pengajuan; data KTP/NPWP disimpan ke profil pemohon (tidak mengubah status, butuh GEMINI_API_KEY)',
   ],
 
   'POST /applications/:id/score': ['Hitung ulang skor sebelum keputusan', 201],
-  'GET /applications/:id/score': ['Skor terbaru beserta rinciannya'],
+  'GET /applications/:id/score': ['Skor terbaru beserta rinciannya (pemilik, STAFF, ADMIN)'],
   'GET /applications/:id/score/explain': [
     'Narasi AI dari skor terakhir, tidak mengubah angka (butuh GEMINI_API_KEY)',
   ],

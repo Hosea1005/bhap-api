@@ -1,4 +1,5 @@
 import { getPool } from './connection.js';
+import logger from '../utils/logger.js';
 
 /**
  * Satu transaksi Oracle untuk satu proses bisnis.
@@ -34,7 +35,7 @@ class UnitOfWork {
       } catch (rollbackError) {
         // Kegagalan rollback tidak boleh menutupi error aslinya, yang hampir
         // selalu lebih informatif. Dicatat, lalu error asli yang dilempar.
-        console.error('[unit-of-work] rollback gagal:', rollbackError);
+        logger.error({ err: rollbackError }, 'unit-of-work rollback gagal');
       }
       throw error;
     } finally {

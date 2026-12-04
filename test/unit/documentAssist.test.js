@@ -186,8 +186,7 @@ test('AssistDocumentVerification: dokumen bukan milik pengajuan -> NotFoundError
   );
 });
 
-test('AssistDocumentVerification: jalur sukses mengembalikan saran tanpa menulis apa pun', async () => {
-  const writes = [];
+test('AssistDocumentVerification: jalur sukses tidak menyentuh dokumen', async () => {
   const deps = fakeDeps({
     documents: {
       findById: async () => fakeDocument(),
@@ -201,7 +200,57 @@ test('AssistDocumentVerification: jalur sukses mengembalikan saran tanpa menulis
   assert.equal(result.documentsId, 5);
   assert.equal(result.docType, 'KTP');
   assert.equal(result.suggestion, 'MATCH');
-  assert.deepEqual(writes, []);
+});
+
+async function assist({ docType, fields, confidence = 'high', updateIdentity }) {
+  const saved = [];
+  const service = new DocumentService(
+    fakeDeps({
+      documents: { findById: async () => fakeDocument({ docType }) },
+      users: {
+        findById: async () => ({ appUsersId: 7, name: 'Andi Wijaya' }),
+        updateIdentity: updateIdentity ?? (async (...args) => saved.push(args)),
+      },
+      documentExtractionService: { extract: async () => ({ fields, confidence, warnings: [] }) },
+    })
+  );
+  const result = await service.assistDocumentVerification({ applicationsId: 1, documentsId: 5 });
+  return { result, saved };
+}
+
+test('ekstraksi KTP disimpan ke profil pemohon, juga saat confidence low', async () => {
+  const { result, saved } = await assist({
+    docType: 'KTP',
+    confidence: 'low',
+    fields: { nik: '3171 2345 6789 0001', name: 'Andi W', birthDate: '1992-02-30', rtRw: '001/002' },
+  });
+  assert.equal(result.savedToProfile, true);
+  // Tanggal mustahil dibuang; nama dokumen tidak menimpa nama akun.
+  assert.deepEqual(saved, [[7, 'KTP', { ktpName: 'Andi W', rtRw: '001/002', nik: '3171234567890001' }]]);
+});
+
+test('ekstraksi NPWP disimpan; slip gaji dan hasil kosong tidak', async () => {
+  const npwp = await assist({ docType: 'NPWP', fields: { npwp: '09.254.294.3-407.000', name: 'ANDI' } });
+  assert.deepEqual(npwp.saved, [[7, 'NPWP', { npwpName: 'ANDI', npwpNumber: '09.254.294.3-407.000' }]]);
+
+  for (const [docType, fields] of [['SLIP_GAJI', { name: 'Andi', monthlyIncome: 1 }], ['KTP', { nik: '12' }]]) {
+    const { result, saved } = await assist({ docType, fields });
+    assert.equal(result.savedToProfile, false);
+    assert.deepEqual(saved, []);
+  }
+});
+
+test('gagal menyimpan tidak menggagalkan saran, tetapi dilaporkan', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { result } = await assist({
+    docType: 'KTP',
+    fields: { name: 'Andi Wijaya' },
+    updateIdentity: async () => {
+      throw new Error('ORA-00904');
+    },
+  });
+  assert.equal(result.savedToProfile, false);
+  assert.ok(result.findings);
 });
 
 test('AssistDocumentVerification: confidence low dari AI tetap diteruskan ke evaluateExtraction -> REVIEW_NEEDED', async () => {

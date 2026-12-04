@@ -230,7 +230,10 @@ test('detail pengajuan memuat simulasi milik pemohon untuk properti terkait', as
         return { items: ['simulasi'] };
       },
     },
-  }).getApplicationDetail({ actor: { canSeeAllApplications: () => true }, id: 1 });
+  }).getApplicationDetail({
+    actor: { canSeeAllApplications: () => true, isStaff: () => false },
+    id: 1,
+  });
 
   assert.deepEqual(query.slice(0, 2), [7, { relatedPropertiesId: 3 }]);
   assert.deepEqual(result.simulations, ['simulasi']);

@@ -1,3 +1,4 @@
+import { toIdentityProfile } from '../rules/identityProfile.js';
 import * as statusMachine from '../rules/statusMachine.js';
 import {
   NotFoundError,
@@ -9,6 +10,7 @@ import { APPLICATION_STATUS, DOCUMENT_STATUS, DOKUMEN_WAJIB } from '../constants
 import { recordCreditScore } from './shared/recordCreditScore.js';
 import { evaluateExtraction } from '../rules/documentMatch.js';
 import { streamToBuffer } from './shared/streamToBuffer.js';
+import logger from '../utils/logger.js';
 
 /**
  * Alur peninjauan: unggah dan verifikasi dokumen, credit scoring, keputusan.
@@ -249,14 +251,15 @@ class DocumentService {
  *
  * Mengekstrak field dari berkas (NIK/nama/tanggal lahir di KTP, nominal gaji
  * di slip gaji, nomor di NPWP) lalu mencocokkannya dengan data yang sudah
- * diisi nasabah sendiri saat mengajukan. Hasilnya adalah SARAN -- service
- * ini sama sekali tidak menulis ke database. PATCH
+ * diisi nasabah sendiri saat mengajukan. Temuannya adalah SARAN. Satu-satunya
+ * yang ditulis ke database adalah data identitas hasil ekstraksi KTP/NPWP
+ * ke profil pemohon. PATCH
  * /applications/:id/documents/:docId/verify tetap satu-satunya jalan
  * mengubah verification_status, dan tetap keputusan staf.
  *
  * Tidak dibatasi pada status pengajuan tertentu (beda dari VerifyDocument):
- * ini murni pembacaan dan analisis, jadi aman dipanggil kapan saja staf ingin
- * meninjau ulang, termasuk pada pengajuan yang sudah diputuskan.
+ * staf boleh meninjau ulang kapan saja, termasuk pada pengajuan yang sudah
+ * diputuskan.
  */
   async assistDocumentVerification({ applicationsId, documentsId }) {
     // Diperiksa sebelum query apa pun: tidak ada gunanya membaca dokumen dari
@@ -292,6 +295,12 @@ class DocumentService {
       confidence: extraction.confidence,
     });
 
+    const savedToProfile = await this.#saveIdentity(
+      application.appUsersId,
+      document.docType,
+      extraction.fields
+    );
+
     return {
       documentsId: document.documentsId,
       docType: document.docType,
@@ -300,7 +309,31 @@ class DocumentService {
       extractionWarnings: extraction.warnings,
       findings,
       suggestion,
+      savedToProfile,
     };
+  }
+
+  /**
+   * Setiap ekstraksi KTP/NPWP disimpan ke profil pemohon, apa pun hasil
+   * pencocokannya; ekstraksi terbaru menimpa field yang terbaca.
+   *
+   * Gagal menyimpan tidak menggagalkan saran untuk staf, tetapi terlihat di
+   * log dan di savedToProfile: false.
+   */
+  async #saveIdentity(appUsersId, docType, fields) {
+    const profile = toIdentityProfile(docType, fields);
+    if (!profile) return false;
+
+    try {
+      await this.users.updateIdentity(appUsersId, docType, profile);
+      return true;
+    } catch (error) {
+      logger.error(
+        { err: error },
+        'gagal menyimpan hasil ekstraksi (sql/08-identitas-user.sql sudah dijalankan?)'
+      );
+      return false;
+    }
   }
 }
 

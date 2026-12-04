@@ -64,4 +64,24 @@ function authorize(...allowed) {
   return authorizeMiddleware;
 }
 
-export { authenticate, authorize };
+/**
+ * Untuk route publik yang punya parameter khusus ADMIN. Token hanya diperiksa
+ * kalau parameter itu diminta DAN header Authorization dikirim, sehingga
+ * permintaan publik biasa tidak berubah perilakunya. Token yang rusak atau
+ * kedaluwarsa tetap 401 supaya klien ADMIN tahu harus refresh.
+ *
+ * @param {import('express').RequestHandler} requireAuth
+ * @param {(query: Record<string, unknown>) => boolean} isNeeded
+ */
+function authenticateWhen(requireAuth, isNeeded) {
+  function optionalAuthMiddleware(req, res, next) {
+    if (!req.headers.authorization || !isNeeded(req.query)) return next();
+    return requireAuth(req, res, next);
+  }
+
+  // Dibaca penyusun dokumen OpenAPI.
+  optionalAuthMiddleware.optionalAuth = true;
+  return optionalAuthMiddleware;
+}
+
+export { authenticate, authorize, authenticateWhen };

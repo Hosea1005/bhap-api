@@ -261,7 +261,7 @@ curl -X PATCH "$BASE/developers/1" \
 
 ### 17. `GET /rates`
 
-Peran: publik. Default hanya yang aktif.
+Peran: publik. Default hanya yang aktif; includeInactive=true butuh token ADMIN.
 
 ```bash
 curl "$BASE/rates?includeInactive=false&page=1"
@@ -302,7 +302,7 @@ curl -X PATCH "$BASE/rates/1" \
 
 ### 21. `GET /properties`
 
-Peran: publik. status=ALL untuk ADMIN.
+Peran: publik. status=ALL atau INACTIVE butuh token ADMIN.
 
 ```bash
 curl "$BASE/properties?city=Bekasi&minPrice=300000000&maxPrice=800000000&status=AVAILABLE&q=harmoni&page=1&pageSize=20"
@@ -488,7 +488,8 @@ curl "$BASE/applications?status=UNDER_REVIEW&city=Bekasi&from=2026-01-01&to=2026
 
 ### 39. `GET /applications/:id`
 
-Peran: pemilik, STAFF, ADMIN. Bukan milik sendiri -> 404, bukan 403.
+Peran: pemilik, STAFF, ADMIN. Bukan milik sendiri -> 404, bukan 403. Dengan token STAFF, response
+memuat data KTP/NPWP pemohon di `applicant.identity`.
 
 ```bash
 curl "$BASE/applications/1" \
@@ -552,7 +553,8 @@ curl -X PATCH "$BASE/applications/1/documents/1/verify" \
 ### 45. `POST /applications/:id/documents/:docId/assist` (opsional, pasca-Sprint 1)
 
 Peran: STAFF. Saran AI: ekstrak field dokumen & bandingkan dengan data
-pengajuan. Tidak pernah mengubah verification_status -- itu tetap lewat
+pengajuan. Data KTP/NPWP yang terbaca disimpan ke profil pemohon (butuh
+sql/08-identitas-user.sql). Tidak pernah mengubah verification_status -- itu tetap lewat
 endpoint verify di atas. Butuh `GEMINI_API_KEY` di `.env`; tanpa itu membalas
 `503 AI_UNAVAILABLE` dan alur verifikasi manual tetap jalan seperti biasa.
 

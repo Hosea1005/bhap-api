@@ -10,7 +10,11 @@ function createPropertyController({ propertyService }) {
   return {
     async searchProperties(req, res) {
       const page = readPagination(req.query);
-      const result = await propertyService.searchProperties({ ...req.query, page });
+      const result = await propertyService.searchProperties({
+        ...req.query,
+        page,
+        actor: req.user,
+      });
       const items = result.items.map((item) => presentListItem(req.baseUrl, item));
       return paginated(res, { ...result, items }, page);
     },

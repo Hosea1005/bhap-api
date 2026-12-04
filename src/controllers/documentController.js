@@ -1,4 +1,5 @@
 import { ok, created } from '../presenters/response.js';
+import { presentDocument } from '../presenters/document.js';
 
 /**
  * @param {{
@@ -14,7 +15,7 @@ function createDocumentController({ documentService }) {
         docType: req.body.docType,
         file: req.uploadedFile,
       });
-      return created(res, document);
+      return created(res, presentDocument(document));
     },
 
     async listDocuments(req, res) {
@@ -49,11 +50,12 @@ function createDocumentController({ documentService }) {
         documentsId: req.params.docId,
         ...req.body,
       });
-      return ok(res, document);
+      return ok(res, presentDocument(document));
     },
 
     async assistVerification(req, res) {
-      // Hanya saran untuk staf -- tidak pernah menulis status verifikasi.
+      // Saran untuk staf; data KTP/NPWP yang terbaca disimpan ke profil pemohon.
+      // Status verifikasi tidak pernah ditulis dari sini.
       // Staf tetap memakai verifyDocument (PATCH .../verify) di atas untuk itu.
       const result = await documentService.assistDocumentVerification({
         applicationsId: req.params.id,

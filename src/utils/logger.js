@@ -1,0 +1,93 @@
+import pino from 'pino';
+
+import env from '../config/env.js';
+
+/**
+ * Logger terpusat berbasis Pino.
+ *
+ * - Development: dicetak berwarna & mudah dibaca lewat pino-pretty.
+ * - Production: JSON satu baris per log ke stdout.
+ * - Kalau LOKI_HOST diisi (lihat .env.example): log JUGA dikirim ke Grafana
+ *   Cloud Loki lewat pino-loki, di development maupun production -- jadi
+ *   bisa dites dari laptop sendiri dulu sebelum di-deploy. Tanpa LOKI_HOST,
+ *   bagian ini otomatis tidak aktif; aplikasi tidak pernah gagal start
+ *   gara-gara Loki tidak terisi atau tidak bisa dihubungi.
+ *
+ * redact WAJIB ada, bukan sekadar praktik baik: ini aplikasi KPR yang
+ * memegang data pribadi (NIK, dsb) dan kredensial (password, token).
+ * Menulisnya ke log melanggar UU PDP dan membuat log itu sendiri jadi
+ * aset yang harus dijaga seperti database. Kalau menambah field baru ke
+ * body request yang sensitif, tambahkan juga pola redaksinya di sini --
+ * jangan andalkan "nanti juga keingat".
+ */
+const redactPaths = [
+  // Header yang membawa kredensial / sesi.
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'res.headers["set-cookie"]',
+
+  // Payload login, registrasi, ganti password, refresh token.
+  'req.body.password',
+  'req.body.oldPassword',
+  'req.body.newPassword',
+  'req.body.confirmPassword',
+  'req.body.token',
+  'req.body.refreshToken',
+  'req.body.accessToken',
+
+  // Data pribadi yang diatur UU PDP.
+  'req.body.nik',
+  'req.body.npwp',
+];
+
+const targets = [];
+
+if (env.isProduction) {
+  // fd 1 = stdout. JSON polos -- inilah yang nantinya diambil agent
+  // Promtail/Grafana Alloy kalau log dikumpulkan dari file/container log,
+  // bukan lewat pino-loki langsung.
+  targets.push({
+    target: 'pino/file',
+    options: { destination: 1 },
+    level: env.log.level,
+  });
+} else {
+  targets.push({
+    target: 'pino-pretty',
+    options: {
+      colorize: true,
+      translateTime: 'SYS:HH:MM:ss',
+      ignore: 'pid,hostname',
+    },
+    level: env.log.level,
+  });
+}
+
+if (env.log.loki) {
+  targets.push({
+    target: 'pino-loki',
+    options: {
+      host: env.log.loki.host,
+      basicAuth: {
+        username: env.log.loki.username,
+        password: env.log.loki.password,
+      },
+      // Label Loki dipakai untuk filter di Grafana (mis. {app="bhap-api"}).
+      // Sengaja sedikit -- banyak label unik (seperti request id) membuat
+      // Loki lambat, karena tiap kombinasi label jadi "stream" terpisah.
+      labels: { app: 'bhap-api', env: env.nodeEnv },
+    },
+    level: env.log.level,
+  });
+}
+
+const logger = pino({
+  level: env.log.level,
+  redact: {
+    paths: redactPaths,
+    censor: '[REDACTED]',
+  },
+  transport: { targets },
+});
+
+export default logger;

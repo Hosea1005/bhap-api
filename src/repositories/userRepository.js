@@ -2,6 +2,7 @@ import BaseRepository from '../database/BaseRepository.js';
 import {
   toCamel,
   toBoolean,
+  toDateOnly,
   fromBoolean,
   outNumber,
   paginationClause,
@@ -10,6 +11,45 @@ import {
 import User from '../models/User.js';
 
 const COLUMNS = `app_users_id, name, email, role, phone, is_active, created_at, updated_at`;
+
+// properti -> kolom. Nama kolom berasal dari sini, tidak pernah dari input.
+const IDENTITY_COLUMNS = Object.freeze({
+  KTP: {
+    nik: 'nik',
+    ktpName: 'ktp_name',
+    placeOfBirth: 'place_of_birth',
+    birthDate: 'birth_date',
+    gender: 'gender',
+    bloodType: 'blood_type',
+    address: 'address',
+    rtRw: 'rt_rw',
+    village: 'village',
+    district: 'district',
+    religion: 'religion',
+    maritalStatus: 'marital_status',
+    occupation: 'occupation',
+    nationality: 'nationality',
+    ktpValidUntil: 'ktp_valid_until',
+  },
+  NPWP: {
+    npwpNumber: 'npwp_number',
+    npwpName: 'npwp_name',
+  },
+});
+
+function toIdentity(row) {
+  const r = toCamel(row);
+  const section = (docType, extractedAt) => {
+    if (!extractedAt) return null;
+    const entries = Object.keys(IDENTITY_COLUMNS[docType]).map((key) => [key, r[key] ?? null]);
+    return { ...Object.fromEntries(entries), extractedAt };
+  };
+
+  const ktp = section('KTP', r.ktpExtractedAt);
+  // birth_date bertipe DATE: dikirim tanpa jam supaya tidak bergeser sehari.
+  if (ktp?.birthDate) ktp.birthDate = toDateOnly(r.birthDate);
+  return { ktp, npwp: section('NPWP', r.npwpExtractedAt) };
+}
 
 function toUser(row, { withHash = false } = {}) {
   const r = toCamel(row);
@@ -99,6 +139,50 @@ class UserRepository {
       { id, passwordHash },
       tx
     );
+  }
+
+  /**
+   * Menyimpan data identitas hasil ekstraksi KTP/NPWP (kolom dari
+   * sql/08-identitas-user.sql). Field yang tidak dikirim mempertahankan nilai
+   * lama. name milik akun tidak disentuh; nama di dokumen disimpan terpisah.
+   *
+   * Kolom-kolom ini sengaja tidak masuk COLUMNS: login dan profil tetap jalan
+   * pada database yang belum menjalankan skrip 08, dan data identitas tidak
+   * ikut terbawa ke response mana pun.
+   */
+  async updateIdentity(id, docType, profile, tx) {
+    const columns = IDENTITY_COLUMNS[docType];
+    const assignments = Object.entries(columns).map(([key, column]) =>
+      key === 'birthDate'
+        ? `${column} = COALESCE(TO_DATE(:${key}, 'YYYY-MM-DD'), ${column})`
+        : `${column} = COALESCE(:${key}, ${column})`
+    );
+    const binds = Object.fromEntries(Object.keys(columns).map((key) => [key, profile[key] ?? null]));
+
+    await this.#db.write(
+      `UPDATE gry_app_users
+          SET ${assignments.join(',\n              ')},
+              ${docType.toLowerCase()}_extracted_at = SYSTIMESTAMP,
+              updated_at = SYSTIMESTAMP
+        WHERE app_users_id = :id`,
+      { id, ...binds },
+      tx
+    );
+  }
+
+  /**
+   * Data identitas tersimpan. Bagian yang belum pernah diekstrak bernilai null.
+   *
+   * @returns {Promise<{ktp: object|null, npwp: object|null}>}
+   */
+  async findIdentity(id) {
+    const columns = Object.values(IDENTITY_COLUMNS).flatMap((group) => Object.values(group));
+    const result = await this.#db.read(
+      `SELECT ${columns.join(', ')}, ktp_extracted_at, npwp_extracted_at
+         FROM gry_app_users WHERE app_users_id = :id`,
+      { id }
+    );
+    return BaseRepository.first(result, toIdentity) ?? { ktp: null, npwp: null };
   }
 
   async updateRole(id, role, tx) {

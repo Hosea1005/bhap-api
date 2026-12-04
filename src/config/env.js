@@ -56,9 +56,11 @@ if (jwtSecret.length < 32) {
   throw new Error('JWT_SECRET minimal 32 karakter.');
 }
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || 'development',
-  isProduction: process.env.NODE_ENV === 'production',
+  isProduction,
 
   http: Object.freeze({
     port: number('PORT', 3000),
@@ -160,6 +162,32 @@ const env = Object.freeze({
       ['clean', 'bad_debt'],
       'clean'
     ),
+  }),
+
+  // Level default: 'debug' di development (semua log kelihatan saat ngoding),
+  // 'info' di production (debug/trace terlalu berisik & bisa menurunkan
+  // throughput). Override eksplisit lewat LOG_LEVEL kalau perlu.
+  log: Object.freeze({
+    level: oneOf(
+      'LOG_LEVEL',
+      ['fatal', 'error', 'warn', 'info', 'debug', 'trace'],
+      isProduction ? 'info' : 'debug'
+    ),
+
+    // Opsional dengan sengaja, sama seperti `ai`/`ekyc`/`slikOjk` di atas:
+    // tanpa LOKI_HOST, aplikasi tetap boot normal dan log hanya tertulis ke
+    // stdout (console di development, JSON di production). Isi ketiganya
+    // untuk mulai mengirim log ke Grafana Cloud Loki -- lihat README bagian
+    // "Logging" / .env.example untuk cara mendapatkan nilainya dari Grafana
+    // Cloud Portal (Connections > Loki > Details).
+    loki:
+      process.env.LOKI_HOST
+        ? Object.freeze({
+            host: process.env.LOKI_HOST,
+            username: required('LOKI_USERNAME'),
+            password: required('LOKI_PASSWORD'),
+          })
+        : null,
   }),
 });
 

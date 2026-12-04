@@ -1,4 +1,5 @@
 import env from './config/env.js';
+import logger from './utils/logger.js';
 
 // Database & repository
 import UnitOfWork from './database/UnitOfWork.js';
@@ -106,9 +107,9 @@ async function buildContainer() {
         model: env.ai.model,
       });
     } catch (error) {
-      console.error(
-        '[ai] GEMINI_API_KEY diisi tapi @google/genai gagal dimuat -- asisten dokumen AI dimatikan:',
-        error.message
+      logger.error(
+        { err: error },
+        'GEMINI_API_KEY diisi tapi @google/genai gagal dimuat -- asisten dokumen AI dimatikan'
       );
     }
   }
@@ -130,10 +131,10 @@ async function buildContainer() {
         model: env.ai.model,
       });
     } catch (error) {
-      console.error(
-        '[ai] GEMINI_API_KEY diisi tapi GeminiCreditInsightService gagal dimuat -- ' +
-          'penjelasan skor & draft catatan AI dimatikan:',
-        error.message
+      logger.error(
+        { err: error },
+        'GEMINI_API_KEY diisi tapi GeminiCreditInsightService gagal dimuat -- ' +
+          'penjelasan skor & draft catatan AI dimatikan'
       );
     }
   }
@@ -205,6 +206,7 @@ async function buildContainer() {
       documents,
       scores,
       simulations,
+      users,
     }),
     documentService: new DocumentService({
       applications,

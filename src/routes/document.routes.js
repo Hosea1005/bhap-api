@@ -46,8 +46,8 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     validate({ params: S.documentParams, body: S.verifyDocument }),
     h(document.verifyDocument)
   );
-  // Asisten AI: hanya mengekstrak & membandingkan, tidak pernah menulis ke
-  // database. Keputusan verifikasi tetap lewat endpoint verify di atas.
+  // Asisten AI: mengekstrak, membandingkan, dan menyimpan data KTP/NPWP ke
+  // profil pemohon. Keputusan verifikasi tetap lewat endpoint verify di atas.
   router.post(
     '/applications/:id/documents/:docId/assist',
     requireAuth,

@@ -37,7 +37,9 @@ test('peran, input, dan unggahan diturunkan dari route', async (t) => {
     ['ADMIN', 'STAFF', 'NASABAH']
   );
 
-  assert.deepEqual(paths['/properties'].get.security, []);
+  // Publik, tetapi token ADMIN boleh dikirim untuk filter status khusus.
+  assert.deepEqual(paths['/properties'].get.security, [{}, { bearerAuth: [] }]);
+  assert.equal(paths['/auth/refresh'].post.requestBody.required, false);
   const query = paths['/properties'].get.parameters.map((p) => p.name);
   assert.ok(query.includes('city') && query.includes('minPrice'));
 

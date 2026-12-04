@@ -13,17 +13,15 @@ class DashboardRepository {
   #db = new BaseRepository();
 
   /**
-   * Angka seluruh platform. Tanpa periode, dijumlahkan dari gry_lap_ringkasan.
-   *
-   * persen_disetujui tidak boleh dirata-rata antar kota -- kota dengan satu
-   * pengajuan akan menimbang sama berat dengan kota berisi seratus. Jadi
-   * dihitung ulang dari totalnya, tetap dengan NULLIF supaya hasilnya NULL
-   * ketika belum ada satu pun keputusan.
+   * Angka seluruh platform, dihitung per pengajuan dari tabel, dengan maupun
+   * tanpa periode. Menjumlahkan gry_lap_ringkasan tidak bisa dipakai untuk
+   * rata-rata: rata-rata dari rata-rata per kota menimbang kota berisi satu
+   * pengajuan sama berat dengan kota berisi seratus.
    *
    * @param {{from?: string, to?: string}} [period]
    */
   async summary({ from, to } = {}) {
-    const result = from || to ? await this.#summaryForPeriod(from, to) : await this.#summaryAll();
+    const result = await this.#aggregate(from, to);
 
     const row = toCamel(result.rows?.[0] ?? {});
     return {
@@ -43,29 +41,11 @@ class DashboardRepository {
     };
   }
 
-  async #summaryAll() {
-    return this.#db.read(
-      `SELECT SUM(jumlah_pengajuan)        AS total_applications,
-              SUM(submitted)               AS submitted,
-              SUM(verifikasi_dokumen)      AS document_verification,
-              SUM(credit_scoring)          AS credit_scoring,
-              SUM(under_review)            AS under_review,
-              SUM(approved)                AS approved,
-              SUM(rejected)                AS rejected,
-              ROUND(100 * SUM(approved)
-                    / NULLIF(SUM(approved) + SUM(rejected), 0), 1) AS approval_rate,
-              ROUND(AVG(rata_hari_proses), 1) AS avg_processing_days,
-              SUM(pinjaman_disetujui)      AS total_approved_loan
-         FROM gry_lap_ringkasan`
-    );
-  }
-
   /**
-   * View-nya tidak menyimpan tanggal, jadi periode dihitung dari tabel. Kedua
-   * penjagaan view dipertahankan: data UJI disaring dan pembagian memakai
+   * Kedua penjagaan view dipertahankan: data UJI disaring dan pembagian memakai
    * NULLIF. Periode mengacu pada tanggal pengajuan dikirim.
    */
-  async #summaryForPeriod(from, to) {
+  async #aggregate(from, to) {
     const where = ["application_number NOT LIKE 'UJI-%'"];
     const binds = {};
     if (from) {

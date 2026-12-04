@@ -4,6 +4,7 @@ import Application from '../models/Application.js';
 import { NotFoundError, BusinessRuleError } from '../errors/index.js';
 import { PROPERTY_STATUS, APPLICANT_MIN_AGE_YEARS } from '../constants.js';
 import { loadActiveRate } from './shared/loadActiveRate.js';
+import logger from '../utils/logger.js';
 
 const RELATED_SIMULATION_LIMIT = 10;
 
@@ -22,7 +23,8 @@ class ApplicationService {
    *   unitOfWork: import('../database/UnitOfWork.js').default,
    *   documents: import('../repositories/documentRepository.js').default,
    *   scores: import('../repositories/scoreRepository.js').default,
-   *   simulations: import('../repositories/simulationRepository.js').default
+   *   simulations: import('../repositories/simulationRepository.js').default,
+   *   users: import('../repositories/userRepository.js').default
    * }} deps
    */
   constructor({
@@ -34,6 +36,7 @@ class ApplicationService {
     documents,
     scores,
     simulations,
+    users,
   }) {
     this.applications = applications;
     this.properties = properties;
@@ -43,6 +46,7 @@ class ApplicationService {
     this.documents = documents;
     this.scores = scores;
     this.simulations = simulations;
+    this.users = users;
   }
 
   async createApplication({ appUsersId, propertiesId, ratesId, tenorMonths, dpPercentage, ...applicant }) {
@@ -162,7 +166,28 @@ class ApplicationService {
       ),
     ]);
 
-    return { ...detail, documents, score, simulations: simulations.items };
+    const result = { ...detail, documents, score, simulations: simulations.items };
+
+    // Data identitas hasil ekstraksi KTP/NPWP hanya untuk STAFF. Untuk peran
+    // lain field-nya tidak ada sama sekali, dan kolomnya tidak dibaca.
+    if (actor.isStaff()) {
+      result.applicant = { ...detail.applicant, identity: await this.#readIdentity(appUsersId) };
+    }
+
+    return result;
+  }
+
+  /** Gagal membaca identitas tidak boleh membuat detail pengajuan tidak terbuka. */
+  async #readIdentity(appUsersId) {
+    try {
+      return await this.users.findIdentity(appUsersId);
+    } catch (error) {
+      logger.error(
+        { err: error },
+        'gagal membaca data identitas (sql/08-identitas-user.sql sudah dijalankan?)'
+      );
+      return null;
+    }
   }
 
   async getApplicationTimeline({ actor, id }) {

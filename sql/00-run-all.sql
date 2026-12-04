@@ -6,6 +6,7 @@
 -- mengukur plan di atas data hasil 04.
 
 @@01-ddl.sql
+@@08-identitas-user.sql
 @@02-seed.sql
 @@04-test-data.sql
 @@05-laporan.sql

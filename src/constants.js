@@ -36,6 +36,9 @@ const PROPERTY_STATUS = Object.freeze({
   INACTIVE: 'INACTIVE',
 });
 
+// Nilai filter status yang hanya berlaku untuk ADMIN di daftar properti.
+const ADMIN_ONLY_PROPERTY_STATUSES = Object.freeze(['ALL', PROPERTY_STATUS.INACTIVE]);
+
 // ck_gry_documents_type. Hanya tiga. Menambah jenis keempat berarti juga
 // mengubah angka 3 pada aturan 4 di gry_cek_validasi (05-laporan.sql).
 const DOCUMENT_TYPE = Object.freeze({
@@ -100,6 +103,7 @@ export {
   APPLICATION_STATUS,
   DECIDED_STATUSES,
   PROPERTY_STATUS,
+  ADMIN_ONLY_PROPERTY_STATUSES,
   DOCUMENT_TYPE,
   DOCUMENT_STATUS,
   EMPLOYMENT_STATUS,

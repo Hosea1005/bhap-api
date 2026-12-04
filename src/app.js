@@ -3,6 +3,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 
+import requestLogger from './middlewares/requestLogger.js';
+
 import { createRoutes } from './routes/index.js';
 import { authenticate } from './middlewares/auth.js';
 import { createUpload } from './middlewares/upload.js';
@@ -33,6 +35,11 @@ function createApp(container) {
   app.disable('x-powered-by');
 
   app.use(helmet());
+
+  // Sebelum semua middleware lain supaya req.log terisi sepanjang siklus
+  // request -- termasuk di errorHandler.js, yang sudah menunggu req.log
+  // sejak awal (lihat middlewares/errorHandler.js).
+  app.use(requestLogger);
 
   // Origin disebut eksplisit, bukan '*'. Wildcard tidak bisa dipakai bersama
   // credentials: true, dan cookie refresh token untuk web memerlukannya.

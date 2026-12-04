@@ -1,5 +1,5 @@
 import { NotFoundError, BusinessRuleError } from '../errors/index.js';
-import { PROPERTY_STATUS } from '../constants.js';
+import { PROPERTY_STATUS, ADMIN_ONLY_PROPERTY_STATUSES } from '../constants.js';
 
 class PropertyService {
   /**
@@ -19,7 +19,14 @@ class PropertyService {
     this.unitOfWork = unitOfWork;
   }
 
-  async searchProperties({ page, ...filter }) { return this.properties.search(filter, page); }
+  async searchProperties({ page, actor, ...filter }) {
+    // Selain ADMIN, filter ini diabaikan (bukan ditolak) sehingga hasilnya
+    // kembali ke default AVAILABLE.
+    if (!actor?.isAdmin() && ADMIN_ONLY_PROPERTY_STATUSES.includes(filter.status)) {
+      delete filter.status;
+    }
+    return this.properties.search(filter, page);
+  }
 
   async getPropertyDetail({ id }) {
     const detail = await this.properties.findDetailById(id);

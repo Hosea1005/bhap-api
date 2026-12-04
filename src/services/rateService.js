@@ -11,8 +11,12 @@ class RateService {
     this.rates = rates;
   }
 
-  async listRates({ includeInactive, page }) {
-    return this.rates.list({ includeInactive }, page);
+  async listRates({ includeInactive, actor, page }) {
+    // Produk yang sudah dicabut hanya boleh dilihat ADMIN.
+    return this.rates.list(
+      { includeInactive: Boolean(actor?.isAdmin()) && Boolean(includeInactive) },
+      page
+    );
   }
 
   async getRate({ id }) {

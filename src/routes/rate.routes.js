@@ -1,6 +1,6 @@
 import { asyncHandler as h } from '../middlewares/asyncHandler.js';
 import { validate } from '../middlewares/validate.js';
-import { authorize } from '../middlewares/auth.js';
+import { authorize, authenticateWhen } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
@@ -14,7 +14,12 @@ function registerRateRoutes(router, { controllers, middlewares }) {
   const { rate } = controllers;
   const { requireAuth } = middlewares;
 
-  router.get('/rates', validate({ query: S.listRates }), h(rate.listRates));
+  router.get(
+    '/rates',
+    authenticateWhen(requireAuth, (query) => query.includeInactive === 'true'),
+    validate({ query: S.listRates }),
+    h(rate.listRates)
+  );
   router.get('/rates/:id', validate({ params: S.idParam }), h(rate.getRate));
   router.post(
     '/rates',

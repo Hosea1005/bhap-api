@@ -2,6 +2,7 @@ import env from './config/env.js';
 import { createPool, closePool } from './database/connection.js';
 import { buildContainer } from './container.js';
 import { createApp } from './app.js';
+import logger from './utils/logger.js';
 
 /**
  * Titik masuk aplikasi.
@@ -13,7 +14,7 @@ import { createApp } from './app.js';
  */
 async function main() {
   await createPool(env.database);
-  console.log(`[db] pool siap -> ${env.database.connectString}`);
+  logger.info({ connectString: env.database.connectString }, 'pool database siap');
 
   const container = await buildContainer();
 
@@ -24,10 +25,14 @@ async function main() {
   const app = createApp(container);
 
   const server = app.listen(env.http.port, env.http.host, () => {
-    console.log(`[http] http://${env.http.host}:${env.http.port}/api/v1`);
-    console.log(`[http] health: http://${env.http.host}:${env.http.port}/api/v1/health`);
+    logger.info(
+      { url: `http://${env.http.host}:${env.http.port}/api/v1` },
+      'server listening'
+    );
     if (env.http.host === '0.0.0.0') {
-      console.log('[http] host 0.0.0.0: bisa diakses dari HP di jaringan yang sama lewat IP lokal');
+      logger.info(
+        'host 0.0.0.0: bisa diakses dari HP di jaringan yang sama lewat IP lokal'
+      );
     }
   });
 
@@ -47,15 +52,15 @@ function setupGracefulShutdown(server) {
   const shutdown = async (signal) => {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log(`\n[shutdown] ${signal} diterima, menutup...`);
+    logger.info({ signal }, 'shutdown dimulai');
 
     server.close(async () => {
       try {
         await closePool();
-        console.log('[shutdown] selesai');
+        logger.info('shutdown selesai');
         process.exit(0);
       } catch (error) {
-        console.error('[shutdown] gagal menutup pool:', error);
+        logger.error({ err: error }, 'shutdown gagal menutup pool');
         process.exit(1);
       }
     });
@@ -63,7 +68,7 @@ function setupGracefulShutdown(server) {
     // Jaring pengaman: kalau ada koneksi yang tidak mau tutup, proses tetap
     // berhenti setelah 10 detik alih-alih menggantung selamanya.
     setTimeout(() => {
-      console.error('[shutdown] dipaksa berhenti setelah 10 detik');
+      logger.error('shutdown dipaksa berhenti setelah 10 detik');
       process.exit(1);
     }, 10_000).unref();
   };
@@ -73,6 +78,6 @@ function setupGracefulShutdown(server) {
 }
 
 main().catch((error) => {
-  console.error('[fatal] aplikasi gagal start:', error);
+  logger.fatal({ err: error }, 'aplikasi gagal start');
   process.exit(1);
 });
