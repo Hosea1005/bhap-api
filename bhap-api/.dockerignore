@@ -1,0 +1,10 @@
+.env
+.env.*
+*.pem
+node_modules
+storage
+oradata
+.git
+test
+docs
+*.log

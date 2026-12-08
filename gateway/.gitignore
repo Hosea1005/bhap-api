@@ -1,0 +1,5 @@
+# Nginx Windows (biner, konfigurasi hasil generate, log, temp) -- lihat gateway.ps1
+.nginx/
+
+# Kredensial Loki
+.env

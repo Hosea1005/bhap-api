@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging auth service.
+
+  Console: tetap pakai konfigurasi default Spring Boot biar pengalaman baca
+  log di terminal/IDE tidak berubah.
+
+  Loki: URL & kredensial dibaca dari app.loki.* di application.yaml.
+
+  Sengaja TIDAK memakai <if>: <springProperty> baru diisi setelah logback
+  mengevaluasi <if>, jadi kondisi apa pun di <if> selalu melihat lokiHost
+  sebagai "tidak ada" dan Loki tidak pernah aktif.
+
+  Label env default "development", sama dengan NODE_ENV default di bhap-api,
+  supaya query {env="development"} menampilkan log kedua service. Kalau
+  memakai profile production, beri nama "production" (bukan "prod").
+
+  Label Loki sengaja sedikit (app, env): banyak label unik bikin tiap
+  kombinasi jadi stream terpisah dan Loki jadi lambat.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml" />
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
+
+    <springProperty scope="context" name="lokiHost" source="app.loki.host" />
+    <springProperty scope="context" name="lokiUsername" source="app.loki.username" />
+    <springProperty scope="context" name="lokiPassword" source="app.loki.password" />
+    <springProperty scope="context" name="activeProfile" source="spring.profiles.active" defaultValue="development" />
+
+    <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+        <http>
+            <url>${lokiHost}/loki/api/v1/push</url>
+            <auth>
+                <username>${lokiUsername}</username>
+                <password>${lokiPassword}</password>
+            </auth>
+            <requestTimeoutMs>15000</requestTimeoutMs>
+        </http>
+        <batch>
+            <maxBytes>65536</maxBytes>
+        </batch>
+        <!-- Sintaks loki4j 2.x: <labels> & <message> langsung di appender (tanpa <format>) -->
+        <labels>
+            app = bhap-auth
+            env = ${activeProfile}
+        </labels>
+        <message class="ch.qos.logback.classic.PatternLayout">
+            <pattern>%d{ISO8601} %-5level [%thread] %replace([traceId=%X{traceId}] ){'^.traceId=. $', ''}%logger{36} - %msg%n</pattern>
+        </message>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="LOKI" />
+    </root>
+</configuration>

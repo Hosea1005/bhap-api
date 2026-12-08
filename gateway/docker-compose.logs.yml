@@ -1,0 +1,32 @@
+# Pengirim log gateway ke Grafana (untuk gateway Windows: gateway.cmd).
+# Isi LOKI_HOST, LOKI_USERNAME, LOKI_PASSWORD di .env folder ini (lihat .env.example).
+#
+#   docker compose -f docker-compose.logs.yml up -d
+#   docker compose -f docker-compose.logs.yml logs -f
+#   docker compose -f docker-compose.logs.yml down
+name: bhap-gateway-logs
+
+services:
+  alloy:
+    image: grafana/alloy:latest
+    container_name: bhap-gateway-alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      LOKI_HOST: ${LOKI_HOST:?isi LOKI_HOST di gateway/.env}
+      LOKI_USERNAME: ${LOKI_USERNAME:?isi LOKI_USERNAME di gateway/.env}
+      LOKI_PASSWORD: ${LOKI_PASSWORD:?isi LOKI_PASSWORD di gateway/.env}
+      GATEWAY_ENV: ${GATEWAY_ENV:-development}
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./.nginx/logs:/logs:ro
+      - alloy-data:/var/lib/alloy/data
+    ports:
+      - "127.0.0.1:12345:12345"
+    restart: unless-stopped
+
+volumes:
+  alloy-data:

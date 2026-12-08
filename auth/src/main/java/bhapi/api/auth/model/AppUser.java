@@ -1,0 +1,65 @@
+package bhapi.api.auth.model;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.Instant;
+
+/**
+ * Mapping ke tabel gry_app_users yang sudah ada (lihat sql/01-ddl.sql di
+ * project bhap-api). Kolom-kolom identitas KTP/NPWP yang ditambahkan lewat
+ * sql/08-identitas-user.sql SENGAJA tidak dipetakan di sini -- itu tetap
+ * urusan Business service (hasil ekstraksi dokumen), bukan Auth service.
+ */
+@Entity
+@Table(name = "gry_app_users")
+@Getter
+@Setter
+public class AppUser {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "app_users_id")
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    /** ADMIN | STAFF | NASABAH -- lihat ck_gry_app_users_role di DDL. */
+    @Column(nullable = false)
+    private String role;
+
+    private String phone;
+
+    /** Oracle NUMBER(1): 1 = aktif, 0 = nonaktif. Bukan boolean asli. */
+    @Column(name = "is_active", nullable = false)
+    private Integer isActive;
+
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    /**
+     * Satu-satunya cara menormalkan email -- sama dengan User.normalizeEmail()
+     * di bhap-api: trim + huruf kecil. Dipakai saat menyimpan DAN mencari,
+     * supaya "Andi@Mail.com" dan "andi@mail.com" adalah akun yang sama, dan
+     * bhap-api (yang selalu mencari dalam huruf kecil) menemukan user yang
+     * didaftarkan lewat service ini.
+     */
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public boolean isActiveUser() {
+        return isActive != null && isActive == 1;
+    }
+}

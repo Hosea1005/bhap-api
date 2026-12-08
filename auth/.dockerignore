@@ -1,0 +1,9 @@
+# Rahasia: jangan pernah masuk image.
+.env
+.env.*
+secrets.yaml
+**/private.pem
+
+target
+.idea
+*.log

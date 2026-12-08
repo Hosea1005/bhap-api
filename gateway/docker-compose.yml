@@ -1,0 +1,36 @@
+# API Gateway BHAP -- lihat README.md di folder ini.
+#
+# Dev lokal: auth (Java, :3001) dan bhap-api (Node, :3000) tetap dijalankan
+# di laptop (VS Code / npm run dev). Gateway di container meneruskan ke
+# laptop lewat host.docker.internal.
+#
+#   docker compose up -d        # start
+#   docker compose logs -f      # lihat log akses (JSON, ada traceId)
+#   docker compose down         # stop
+services:
+  gateway:
+    image: nginx:1.27.5-alpine
+    container_name: bhap-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    environment:
+      AUTH_UPSTREAM: ${AUTH_UPSTREAM:-host.docker.internal:3001}
+      API_UPSTREAM: ${API_UPSTREAM:-host.docker.internal:3000}
+      # Regex origin frontend, untuk header CORS pada error buatan gateway
+      # (429/503/404). Samakan dengan CORS_ORIGINS bhap-api & app.cors-origins auth.
+      GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-^http://localhost:5173$$}
+      # Hanya variabel di atas yang disubstitusi ke template; variabel Nginx
+      # seperti $host dan $request_id dibiarkan utuh.
+      NGINX_ENVSUBST_FILTER: "^(AUTH_UPSTREAM|API_UPSTREAM|GATEWAY_CORS_ORIGINS_REGEX)$$"
+    volumes:
+      - ./templates:/etc/nginx/templates:ro
+    extra_hosts:
+      # Docker Desktop (Windows/Mac) sudah mengenal host.docker.internal;
+      # baris ini membuatnya juga jalan di Docker Linux.
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/gateway/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped

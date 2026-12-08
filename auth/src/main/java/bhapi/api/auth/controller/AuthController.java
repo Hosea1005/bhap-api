@@ -1,0 +1,127 @@
+package bhapi.api.auth.controller;
+
+import bhapi.api.auth.service.AuthService;
+import bhapi.api.auth.dto.LoginRequest;
+import bhapi.api.auth.dto.RegisterRequest;
+import bhapi.api.auth.dto.RefreshRequest;
+import bhapi.api.auth.dto.UserResponse;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+/**
+ * Prefix /api/v1/auth/** -- inilah yang nanti dirutekan API Gateway (Nginx)
+ * ke service ini, sisanya (/api/v1/**) ke Business service (Node).
+ */
+@RestController
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+
+    private static final String REFRESH_COOKIE_NAME = "refreshToken";
+    private static final int REFRESH_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 hari
+
+    private final AuthService authService;
+
+    @Value("${app.cookie-secure:true}")
+    private boolean cookieSecure;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
+        // Sama dengan register lama di bhap-api: 201 + data user yang baru dibuat.
+        return ResponseEntity.status(201).body(Map.of("data", UserResponse.from(authService.register(request))));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, Object>> login(
+        @Valid @RequestBody LoginRequest request,
+        HttpServletResponse response
+    ) {
+        AuthService.LoginResult result = authService.login(request);
+        setRefreshCookie(response, result.rawRefreshToken());
+        // refreshToken sengaja juga dikirim di body: cookie httpOnly dipakai
+        // klien web (browser), body dipakai klien mobile yang tidak punya
+        // cookie jar otomatis -- sama seperti pola di Node (lihat
+        // authController.js: 'Cookie didahulukan untuk web; body dipakai
+        // mobile yang tidak punya cookie jar.').
+        // Bentuk sama dengan login lama di bhap-api: user disertakan supaya klien
+        // tidak perlu memanggil /users/me segera setelah login.
+        return ResponseEntity.ok(Map.of("data", Map.of(
+            "accessToken", result.accessToken(),
+            "refreshToken", result.rawRefreshToken(),
+            "expiresIn", result.expiresIn(),
+            "user", UserResponse.from(result.user())
+        )));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<Map<String, Object>> refresh(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        @RequestBody(required = false) RefreshRequest body
+    ) {
+        // Cookie didahulukan untuk web; body dipakai mobile yang tidak punya
+        // cookie jar (sama seperti pola di Node).
+        String rawRefreshToken = readCookie(request, REFRESH_COOKIE_NAME);
+        if (rawRefreshToken == null && body != null) {
+            rawRefreshToken = body.refreshToken();
+        }
+        AuthService.LoginResult result = authService.refresh(rawRefreshToken);
+        setRefreshCookie(response, result.rawRefreshToken());
+        return ResponseEntity.ok(Map.of("data", Map.of(
+            "accessToken", result.accessToken(),
+            "refreshToken", result.rawRefreshToken(),
+            "expiresIn", result.expiresIn()
+        )));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, Object>> logout(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        @RequestBody(required = false) RefreshRequest body
+    ) {
+        String rawRefreshToken = readCookie(request, REFRESH_COOKIE_NAME);
+        if (rawRefreshToken == null && body != null) {
+            rawRefreshToken = body.refreshToken();
+        }
+        authService.logout(rawRefreshToken);
+        clearRefreshCookie(response);
+        return ResponseEntity.ok(Map.of("data", Map.of("message", "Logout berhasil.")));
+    }
+
+    private void setRefreshCookie(HttpServletResponse response, String rawRefreshToken) {
+        Cookie cookie = new Cookie(REFRESH_COOKIE_NAME, rawRefreshToken);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(cookieSecure); // true di production (HTTPS); set app.cookie-secure=false di application.yaml untuk dev lokal lewat HTTP
+        cookie.setPath("/api/v1/auth");
+        cookie.setMaxAge(REFRESH_COOKIE_MAX_AGE_SECONDS);
+        cookie.setAttribute("SameSite", "Lax");
+        response.addCookie(cookie);
+    }
+
+    private void clearRefreshCookie(HttpServletResponse response) {
+        Cookie cookie = new Cookie(REFRESH_COOKIE_NAME, "");
+        cookie.setHttpOnly(true);
+        cookie.setPath("/api/v1/auth");
+        cookie.setMaxAge(0);
+        response.addCookie(cookie);
+    }
+
+    private String readCookie(HttpServletRequest request, String name) {
+        if (request.getCookies() == null) return null;
+        for (Cookie cookie : request.getCookies()) {
+            if (cookie.getName().equals(name)) return cookie.getValue();
+        }
+        return null;
+    }
+}

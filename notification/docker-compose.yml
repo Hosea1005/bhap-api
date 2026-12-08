@@ -1,0 +1,39 @@
+# Infrastruktur dev untuk event & notifikasi.
+#   RabbitMQ  : amqp://localhost:5672   dashboard http://localhost:15672
+#               (port bisa diganti lewat RABBITMQ_PORT / RABBITMQ_MANAGEMENT_PORT di .env,
+#               mis. kalau 5672 sudah dipakai RabbitMQ lain)
+#   Mailpit   : SMTP localhost:1025     kotak masuk  http://localhost:8025
+# Jalankan:  docker compose up -d     (dari folder notification)
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: bhap-rabbitmq
+    hostname: bhap-rabbitmq   # data RabbitMQ terikat ke hostname; jangan diubah
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    environment:
+      # Harus sama dengan user/password di RABBITMQ_URL (bhap-api & notification).
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bhap}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-bhap-dev-password}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Server SMTP palsu: semua email "terkirim" ditangkap dan bisa dilihat di
+  # http://localhost:8025. Tidak ada email yang keluar ke internet.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: bhap-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+
+volumes:
+  rabbitmq-data:

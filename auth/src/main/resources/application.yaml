@@ -1,0 +1,57 @@
+spring:
+  # Password TIDAK disimpan di sini (file ini ikut masuk JAR/image). Isinya di
+  # auth/secrets.yaml (lihat secrets.example.yaml); di Docker lewat environment.
+  # Dua lokasi supaya jalan baik dari folder auth maupun dari folder backend.
+  config:
+    import: optional:file:./secrets.yaml,optional:file:./auth/secrets.yaml
+  application:
+    name: auth
+
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521/FREEPDB1
+    driver-class-name: oracle.jdbc.OracleDriver
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  jpa:
+    hibernate:
+      ddl-auto: none # tabel gry_app_users sudah ada, jangan biarkan Hibernate migrasi sendiri
+    open-in-view: false
+    properties:
+      # Tanpa ini, Hibernate 6 memetakan java.time.Instant sebagai
+      # TIMESTAMP WITH TIME ZONE secara default, padahal kolom created_at/
+      # updated_at di Oracle cuma TIMESTAMP biasa -- ojdbc17 yang ketat
+      # menolaknya dengan ORA-18716 ("not in any time zone").
+      hibernate.type.preferred_instant_jdbc_type: TIMESTAMP
+
+logging:
+  level:
+    root: info
+  pattern:
+    # Tampilkan traceId (diisi RequestLoggingFilter) di setiap baris log console;
+    # baris di luar request (startup dsb) tidak menampilkan "[traceId=]" kosong.
+    correlation: "%replace([traceId=%X{traceId}] ){'^.traceId=. $', ''}"
+
+server:
+  port: 3001
+  # Di belakang API Gateway (Nginx): baca IP/scheme asli klien dari header
+  # X-Forwarded-*. Tomcat hanya mempercayai header ini dari IP internal
+  # (127.x, 10.x, 172.16-31.x, 192.168.x), jadi klien luar tidak bisa memalsukannya.
+  forward-headers-strategy: native
+
+app:
+  loki:
+    host: https://logs-prod-032.grafana.net
+  jwt:
+    private-key-path: classpath:keys/private.pem
+    issuer: bhap-auth
+    audience: bhap-business
+    access-token-ttl-minutes: 15
+  # Origin frontend yang boleh memanggil service ini dari browser (pisahkan
+  # dengan koma). Samakan dengan CORS_ORIGINS di bhap-api.
+  cors-origins: http://localhost:5173
+  # false untuk dev lokal (HTTP biasa). Ubah ke true saat production (HTTPS).
+  cookie-secure: false

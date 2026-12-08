@@ -1,0 +1,31 @@
+{
+  "name": "bhap-notification",
+  "version": "1.0.0",
+  "description": "Konsumen event bhap-api dari RabbitMQ: mengirim email notifikasi pengajuan KPR",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "test": "node --test test/**/*.test.js"
+  },
+  "dependencies": {
+    "amqplib": "^2.4.3",
+    "dotenv": "^16.6.1",
+    "nodemailer": "^10.6.4",
+    "oracledb": "^6.10.0",
+    "pino": "^10.4.0",
+    "pino-loki": "^2.6.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "pino-pretty": "^13.2.0"
+  }
+}

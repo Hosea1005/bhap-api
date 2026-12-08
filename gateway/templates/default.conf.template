@@ -1,0 +1,211 @@
+# =============================================================================
+# BHAP API Gateway (Nginx)
+#
+# Satu pintu masuk untuk klien (web & mobile):
+#   /api/v1/auth/**  -> service auth (Java/Spring)   : login, register, refresh, logout
+#   /api/v1/**       -> bhap-api (Node/Express)      : semua fitur bisnis
+#
+# Nama berkas sengaja default.conf.template: hasilnya MENIMPA default.conf
+# bawaan image (server "Welcome to nginx" di port 80 yang sama).
+#
+# File ini adalah TEMPLATE: AUTH_UPSTREAM, API_UPSTREAM, dan
+# GATEWAY_CORS_ORIGINS_REGEX diisi dari environment saat container start
+# (lihat docker-compose.yml). Variabel Nginx biasa ($host, $request_id, ...)
+# tidak disentuh karena NGINX_ENVSUBST_FILTER hanya mengizinkan nama-nama itu.
+#
+# Yang TIDAK dilakukan gateway (sengaja):
+# - Verifikasi JWT: bhap-api memverifikasinya sendiri dengan public key dan
+#   membaca ulang user dari database. Verifikasi di dua tempat hanya
+#   menambah tempat untuk salah konfigurasi.
+# - CORS: tetap ditangani masing-masing service (aturannya sudah sama).
+#   Menambah header CORS di sini akan menggandakan header dan ditolak browser.
+# =============================================================================
+
+upstream auth_service {
+    server ${AUTH_UPSTREAM};
+    keepalive 16;
+}
+
+upstream api_service {
+    server ${API_UPSTREAM};
+    keepalive 32;
+}
+
+# ---- traceId ------------------------------------------------------------------
+# Pakai x-trace-id dari klien kalau formatnya wajar (aturan yang sama dengan
+# RequestLoggingFilter.java dan requestLogger.js); kalau tidak ada/aneh, pakai
+# $request_id buatan Nginx. Nilai ini diteruskan ke service, jadi baris log
+# gateway, auth, dan bhap-api untuk satu request memakai traceId yang SAMA.
+map $http_x_trace_id $trace_id {
+    "~^[A-Za-z0-9._-]{1,64}$" $http_x_trace_id;
+    default                   $request_id;
+}
+
+# ---- Rate limit per IP ----------------------------------------------------------
+# Lapisan PERTAMA. Service auth sudah membatasi 5 percobaan gagal per email,
+# tapi itu tidak menahan satu IP yang mencoba satu password ke banyak email
+# (password spraying) atau membanjiri pendaftaran. Di sinilah tempatnya.
+#
+# Preflight CORS (OPTIONS) TIDAK dihitung: kunci kosong = tidak dibatasi.
+# Tanpa ini setiap login dari browser memakan 2 slot (preflight + POST), dan
+# preflight yang kena 429 muncul di browser sebagai "CORS error" yang membingungkan.
+map $request_method $limit_key {
+    OPTIONS "";
+    default $binary_remote_addr;
+}
+limit_req_zone $limit_key zone=auth_strict:10m rate=10r/m;   # login & register
+limit_req_zone $limit_key zone=auth_general:10m rate=60r/m;  # refresh & logout
+limit_req_zone $limit_key zone=api_general:10m rate=20r/s;   # seluruh API bisnis
+limit_req_status 429;
+limit_req_log_level warn;
+
+# ---- CORS khusus untuk error buatan gateway --------------------------------------
+# Respons normal membawa header CORS dari service masing-masing. Tapi 429/503/
+# 404 yang dibuat gateway sendiri tidak melewati service, jadi tanpa header ini
+# browser hanya menampilkan "CORS error" dan frontend tidak bisa membaca pesan
+# maupun traceId-nya. Origin yang diizinkan HARUS sama dengan CORS_ORIGINS
+# (bhap-api) dan app.cors-origins (auth). Header kosong = tidak dikirim Nginx.
+map $http_origin $gateway_cors_origin {
+    "~${GATEWAY_CORS_ORIGINS_REGEX}" $http_origin;
+    default                          "";
+}
+map $gateway_cors_origin $gateway_cors_credentials {
+    ""      "";
+    default "true";
+}
+
+# URI untuk log TANPA query string: pencarian (?q=...) bisa berisi nama/email.
+map $request_uri $log_uri {
+    "~^(?<uri_path>[^?]*)" $uri_path;
+    default                $request_uri;
+}
+
+# ---- Log akses: JSON satu baris, membawa traceId --------------------------------
+log_format gateway_json escape=json
+    '{"time":"$time_iso8601","traceId":"$trace_id","remoteAddr":"$remote_addr",'
+    '"method":"$request_method","uri":"$log_uri","status":$status,'
+    '"bytesSent":$body_bytes_sent,"requestTime":$request_time,'
+    '"upstream":"$upstream_addr","upstreamStatus":"$upstream_status",'
+    '"upstreamTime":"$upstream_response_time","userAgent":"$http_user_agent"}';
+
+server {
+    listen 80 default_server;
+    server_name _;
+
+    access_log /dev/stdout gateway_json;
+    error_log  /dev/stderr warn;
+
+    server_tokens off;
+
+    # Batas upload bhap-api 5 MB (MAX_UPLOAD_BYTES) + overhead multipart.
+    client_max_body_size 6m;
+
+    # Selalu kembalikan traceId, termasuk untuk error yang dibuat gateway sendiri.
+    add_header x-trace-id $trace_id always;
+
+    # ---- Header ke upstream ----------------------------------------------------
+    proxy_http_version 1.1;
+    proxy_set_header Connection        "";
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host  $host;
+    proxy_set_header X-Forwarded-Port  $server_port;
+    proxy_set_header x-trace-id        $trace_id;
+    # Service juga mengirim x-trace-id; buang supaya tidak dobel dengan add_header di atas.
+    proxy_hide_header x-trace-id;
+
+    proxy_connect_timeout 5s;
+    proxy_send_timeout    60s;
+    proxy_read_timeout    60s;
+
+    # ---- Error buatan gateway: bentuk JSON sama dengan kedua service ------------
+    proxy_intercept_errors off;   # error dari service (4xx/5xx JSON) diteruskan apa adanya
+    error_page 429 = @rate_limited;
+    error_page 502 503 504 = @service_unavailable;
+    error_page 413 = @payload_too_large;
+
+    # ---- Health gateway sendiri (tidak menyentuh service) -----------------------
+    location = /gateway/health {
+        default_type application/json;
+        return 200 '{"data":{"status":"ok","service":"gateway"}}';
+    }
+
+    # ---- Service auth (Java) --------------------------------------------------
+    location = /api/v1/auth/login {
+        limit_req zone=auth_strict burst=5 nodelay;
+        proxy_pass http://auth_service;
+    }
+
+    location = /api/v1/auth/register {
+        limit_req zone=auth_strict burst=5 nodelay;
+        proxy_pass http://auth_service;
+    }
+
+    location ^~ /api/v1/auth/ {
+        limit_req zone=auth_general burst=20 nodelay;
+        proxy_pass http://auth_service;
+    }
+
+    # Akun (profil, password, administrasi user) juga milik auth: hanya auth
+    # yang menulis gry_app_users. Zona limit-nya zona API biasa, bukan zona
+    # login, karena ini lalu lintas normal pengguna yang sudah login.
+    location = /api/v1/users {
+        limit_req zone=api_general burst=40 nodelay;
+        proxy_pass http://auth_service;
+    }
+
+    location ^~ /api/v1/users/ {
+        limit_req zone=api_general burst=40 nodelay;
+        proxy_pass http://auth_service;
+    }
+
+    # ---- bhap-api (Node) ------------------------------------------------------
+    location ^~ /api/v1/ {
+        limit_req zone=api_general burst=40 nodelay;
+        proxy_pass http://api_service;
+    }
+
+    # ---- Selain /api/v1 tidak ada apa-apa ---------------------------------------
+    location / {
+        default_type application/json;
+        add_header x-trace-id $trace_id always;
+        add_header Access-Control-Allow-Origin $gateway_cors_origin always;
+        add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
+        add_header Access-Control-Expose-Headers x-trace-id always;
+        add_header Vary Origin always;
+        return 404 '{"error":{"code":"NOT_FOUND","message":"Endpoint tidak ada.","traceId":"$trace_id"}}';
+    }
+
+    location @rate_limited {
+        default_type application/json;
+        add_header x-trace-id $trace_id always;
+        add_header Retry-After 60 always;
+        add_header Access-Control-Allow-Origin $gateway_cors_origin always;
+        add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
+        add_header Access-Control-Expose-Headers x-trace-id always;
+        add_header Vary Origin always;
+        return 429 '{"error":{"code":"RATE_LIMITED","message":"Terlalu banyak permintaan. Coba lagi sebentar lagi.","traceId":"$trace_id"}}';
+    }
+
+    location @service_unavailable {
+        default_type application/json;
+        add_header x-trace-id $trace_id always;
+        add_header Access-Control-Allow-Origin $gateway_cors_origin always;
+        add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
+        add_header Access-Control-Expose-Headers x-trace-id always;
+        add_header Vary Origin always;
+        return 503 '{"error":{"code":"SERVICE_UNAVAILABLE","message":"Layanan sedang tidak tersedia. Silakan coba lagi.","traceId":"$trace_id"}}';
+    }
+
+    location @payload_too_large {
+        default_type application/json;
+        add_header x-trace-id $trace_id always;
+        add_header Access-Control-Allow-Origin $gateway_cors_origin always;
+        add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
+        add_header Access-Control-Expose-Headers x-trace-id always;
+        add_header Vary Origin always;
+        return 413 '{"error":{"code":"FILE_TOO_LARGE","message":"Ukuran berkas melebihi batas yang diizinkan.","traceId":"$trace_id"}}';
+    }
+}

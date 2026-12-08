@@ -1,0 +1,26 @@
+services:
+  oracle:
+    image: container-registry.oracle.com/database/free:23.26.4.0-lite
+    container_name: bhap-oracle
+    ports:
+      - "1521:1521"
+    environment:
+      # Password untuk SYS dan SYSTEM. Dibaca dari .env.
+      ORACLE_PWD: ${ORACLE_PWD}
+      ORACLE_CHARACTERSET: AL32UTF8
+    volumes:
+      # Tanpa volume, seluruh data hilang begitu container dihapus.
+      - oradata:/opt/oracle/oradata
+    healthcheck:
+      # Container butuh beberapa menit saat pertama kali dijalankan karena
+      # database dibuat dari nol. start_period menahan status unhealthy
+      # selama proses itu, supaya tidak terbaca sebagai gagal.
+      test: ["CMD", "sh", "-c", "echo 'SELECT 1 FROM dual;' | sqlplus -s system/$${ORACLE_PWD}@localhost:1521/FREEPDB1"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 300s
+    restart: unless-stopped
+
+volumes:
+  oradata:

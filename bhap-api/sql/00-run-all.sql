@@ -1,0 +1,38 @@
+-- 00 Bangun ulang database group dari nol
+-- Buka file ini di VS Code, pasang koneksi ALP_DEV @ FREEPDB1, tekan F5 (Run Script).
+-- Harus aman dijalankan berkali-kali: 01-ddl.sql menghapus objek lama dulu.
+-- 03-test-invalid.sql dan 06-transaksi.sql tidak dipanggil di sini (sengaja memicu error); jalankan terpisah.
+-- Urutan tidak boleh ditukar: 05 membuat view di atas tabel hasil 01, dan 07
+-- mengukur plan di atas data hasil 04.
+
+@@01-ddl.sql
+-- 08-identitas-user.sql tidak lagi dipakai untuk database baru: identitas
+-- pemohon disimpan di gry_applicant_identities (09). 08 hanya relevan untuk
+-- database lama yang datanya dipindah oleh 09.
+@@09-identitas-pemohon.sql
+-- Outbox event untuk notification-service (RabbitMQ).
+@@11-outbox.sql
+@@02-seed.sql
+@@04-test-data.sql
+@@05-laporan.sql
+@@07-index.sql
+
+-- Ringkasan jumlah baris tiap tabel (SIM + UJI).
+-- Harapan sesudah 01 -> 02 -> 04: 510, 5, 7, 27, 8, 10, 50006, 17, 3, 20, 3.
+-- Rinciannya: data SIM (10, 4, 6, 7, 8, 10, 6, 17, 3, 20, 3) ditambah data UJI
+-- dari 04-test-data.sql (500 akun, 1 developer, 1 produk bunga, 20 properti,
+-- 50.000 pengajuan). Angka berbeda berarti ada file yang gagal di tengah jalan.
+SELECT * FROM GRY_APP_USERS
+gry_refresh_tokens
+
+SELECT 'GRY_APP_USERS' AS tabel, COUNT(*) AS jumlah FROM gry_app_users
+UNION ALL SELECT 'GRY_DEVELOPERS', COUNT(*) FROM gry_developers
+UNION ALL SELECT 'GRY_RATES', COUNT(*) FROM gry_rates
+UNION ALL SELECT 'GRY_PROPERTIES', COUNT(*) FROM gry_properties
+UNION ALL SELECT 'GRY_PROPERTY_IMAGES', COUNT(*) FROM gry_property_images
+UNION ALL SELECT 'GRY_SIMULATIONS', COUNT(*) FROM gry_simulations
+UNION ALL SELECT 'GRY_APPLICATIONS', COUNT(*) FROM gry_applications
+UNION ALL SELECT 'GRY_DOCUMENTS', COUNT(*) FROM gry_documents
+UNION ALL SELECT 'GRY_SCORES', COUNT(*) FROM gry_scores
+UNION ALL SELECT 'GRY_STATUS_HISTORY', COUNT(*) FROM gry_status_history
+UNION ALL SELECT 'GRY_APPROVALS', COUNT(*) FROM gry_approvals;

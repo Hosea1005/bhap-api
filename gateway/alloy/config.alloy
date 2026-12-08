@@ -1,0 +1,38 @@
+// Mengirim log Nginx gateway ke Grafana Loki. Label: app="bhap-gateway".
+// Lihat docker-compose.logs.yml.
+
+local.file_match "gateway" {
+  path_targets = [
+    {"__path__" = "/logs/access.log", "app" = "bhap-gateway", "env" = sys.env("GATEWAY_ENV"), "log" = "access"},
+    {"__path__" = "/logs/error.log", "app" = "bhap-gateway", "env" = sys.env("GATEWAY_ENV"), "log" = "error"},
+  ]
+}
+
+loki.source.file "gateway" {
+  targets    = local.file_match.gateway.targets
+  forward_to = [loki.process.gateway.receiver]
+  // Hanya baris baru: baris lama terlalu tua untuk diterima Loki.
+  tail_from_end = true
+}
+
+loki.process "gateway" {
+  forward_to = [loki.write.grafana.receiver]
+
+  // Error log Nginx menuliskan request apa adanya; buang query string
+  // (bisa berisi nama/email dari pencarian) sebelum keluar dari laptop.
+  stage.replace {
+    expression = "([?][^ \"]*)"
+    replace    = ""
+  }
+}
+
+loki.write "grafana" {
+  endpoint {
+    url = sys.env("LOKI_HOST") + "/loki/api/v1/push"
+
+    basic_auth {
+      username = sys.env("LOKI_USERNAME")
+      password = sys.env("LOKI_PASSWORD")
+    }
+  }
+}

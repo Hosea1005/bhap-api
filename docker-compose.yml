@@ -1,26 +1,135 @@
+# Seluruh backend BHAP dalam container: gateway, auth, bhap-api, notification,
+# Redis, RabbitMQ, dan Mailpit. Panduan: DOCKER.md.
+#
+# Oracle TIDAK ikut: memakai database yang sudah jalan di laptop/server
+# (DOCKER_DB_CONNECT_STRING).
+name: bhap-app
+
+x-host: &host
+  - "host.docker.internal:host-gateway"
+
+# Healthcheck Node sengaja hanya cek port, tidak menyentuh database, supaya
+# password yang salah tidak dicoba terus-menerus.
 services:
-  oracle:
-    image: container-registry.oracle.com/database/free:23.26.4.0-lite
-    container_name: bhap-oracle
+  gateway:
+    image: ${REGISTRY:-bhap}/bhap-gateway:${TAG:-1.0.0}
+    build: ./gateway
     ports:
-      - "1521:1521"
+      - "${GATEWAY_PORT:-8080}:80"
     environment:
-      # Password untuk SYS dan SYSTEM. Dibaca dari .env.
-      ORACLE_PWD: ${ORACLE_PWD}
-      ORACLE_CHARACTERSET: AL32UTF8
+      AUTH_UPSTREAM: auth:3001
+      API_UPSTREAM: bhap-api:3000
+      GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-^http://localhost:5173$$}
+    depends_on: [auth, bhap-api]
+    restart: unless-stopped
+
+  auth:
+    image: ${REGISTRY:-bhap}/bhap-auth:${TAG:-1.0.0}
+    build: ./auth
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:oracle:thin:@${DOCKER_DB_CONNECT_STRING:-host.docker.internal:1521/FREEPDB1}
+      SPRING_DATA_REDIS_HOST: redis
+      APP_JWT_PRIVATEKEYPATH: file:/run/keys/private.pem
     volumes:
-      # Tanpa volume, seluruh data hilang begitu container dihapus.
-      - oradata:/opt/oracle/oradata
+      # Password dan private key dipasang saat run, tidak ada di dalam image.
+      - ./auth/secrets.yaml:/app/secrets.yaml:ro
+      - ./auth/src/main/resources/keys/private.pem:/run/keys/private.pem:ro
+    extra_hosts: *host
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Dibatasi: kalau password database salah, restart tanpa henti akan
+    # mengunci akun Oracle.
+    restart: on-failure:3
+
+  bhap-api:
+    image: ${REGISTRY:-bhap}/bhap-api:${TAG:-1.0.0}
+    build: ./bhap-api
+    env_file: ./bhap-api/.env
+    environment:
+      # Menimpa nilai .env yang hanya berlaku di laptop.
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      DB_CONNECT_STRING: ${DOCKER_DB_CONNECT_STRING:-host.docker.internal:1521/FREEPDB1}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+      RABBITMQ_URL: amqp://bhap:${RABBITMQ_PASSWORD:-bhap-dev-password}@rabbitmq:5672
+      STORAGE_DIR: /app/storage
+    volumes:
+      - ./auth/src/main/resources/keys/public.pem:/run/keys/public.pem:ro
+      - uploads:/app/storage
+    extra_hosts: *host
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     healthcheck:
-      # Container butuh beberapa menit saat pertama kali dijalankan karena
-      # database dibuat dari nol. start_period menahan status unhealthy
-      # selama proses itu, supaya tidak terbaca sebagai gagal.
-      test: ["CMD", "sh", "-c", "echo 'SELECT 1 FROM dual;' | sqlplus -s system/$${ORACLE_PWD}@localhost:1521/FREEPDB1"]
-      interval: 20s
+      test: ["CMD", "nc", "-z", "127.0.0.1", "3000"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  notification:
+    image: ${REGISTRY:-bhap}/bhap-notification:${TAG:-1.0.0}
+    build: ./notification
+    env_file: ./notification/.env
+    environment:
+      NODE_ENV: production
+      HEALTH_PORT: "3002"
+      HEALTH_HOST: 0.0.0.0
+      DB_CONNECT_STRING: ${DOCKER_DB_CONNECT_STRING:-host.docker.internal:1521/FREEPDB1}
+      RABBITMQ_URL: amqp://bhap:${RABBITMQ_PASSWORD:-bhap-dev-password}@rabbitmq:5672
+      # Default ke Mailpit supaya tidak ada email sungguhan terkirim tanpa sengaja.
+      SMTP_HOST: ${DOCKER_SMTP_HOST:-mailpit}
+      SMTP_PORT: ${DOCKER_SMTP_PORT:-1025}
+      SMTP_USER: ${DOCKER_SMTP_USER:-}
+      SMTP_PASSWORD: ${DOCKER_SMTP_PASSWORD:-}
+    extra_hosts: *host
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "3002"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: bhap-app-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: bhap
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-bhap-dev-password}
+    ports:
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15674}:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
       timeout: 10s
-      retries: 30
-      start_period: 300s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
     restart: unless-stopped
 
 volumes:
-  oradata:
+  uploads:
+  redisdata:
+  rabbitmqdata:
