@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { ok, created, noContent } from '../presenters/response.js';
+import { ok, created } from '../presenters/response.js';
 import { presentImage } from '../presenters/propertyImage.js';
 
 /**
@@ -54,7 +54,7 @@ function createPropertyImageController({ propertyImageService }) {
         propertiesId: req.params.id,
         imageId: req.params.imageId,
       });
-      return noContent(res);
+      return ok(res, { message: 'Foto properti berhasil dihapus.' });
     },
   };
 }

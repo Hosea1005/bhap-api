@@ -102,8 +102,23 @@ function outNumber() {
   return { dir: oracledb.BIND_OUT, type: oracledb.NUMBER };
 }
 
+/*
+ * Bind yang boleh null untuk PATCH (COALESCE(:x, kolom)). Tipenya wajib disebut:
+ * null tanpa tipe dikirim sebagai teks, lalu Oracle menolak dengan ORA-00932
+ * kalau kolomnya NUMBER atau CLOB.
+ */
+function inNumber(value) {
+  return { val: value ?? null, type: oracledb.NUMBER };
+}
+
+function inClob(value) {
+  return { val: value ?? null, type: oracledb.CLOB };
+}
+
 export {
   outNumber,
+  inNumber,
+  inClob,
   toCamelKey,
   toSnakeKey,
   toCamel,

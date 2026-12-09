@@ -50,7 +50,14 @@ function clientError(error) {
   if (error?.name === 'MulterError') {
     return error.code === 'LIMIT_FILE_SIZE'
       ? [413, 'FILE_TOO_LARGE', 'Ukuran berkas melebihi batas yang diizinkan.']
-      : [400, 'VALIDATION_FAILED', 'Upload tidak valid: kirim satu berkas di field "file".'];
+      : [
+          400,
+          'VALIDATION_FAILED',
+          'Upload tidak valid: kirim satu berkas di field "file".',
+          // Tanpa ini nama field yang salah (mis. "file " berspasi) dan berkas
+          // ganda menghasilkan pesan yang sama persis.
+          [{ field: error.field ?? null, issue: error.code }],
+        ];
   }
   if (MALFORMED_MULTIPART.test(error?.message ?? '')) {
     return [400, 'VALIDATION_FAILED', 'Data upload (multipart) rusak atau terpotong.'];
@@ -70,6 +77,17 @@ function clientError(error) {
 // eslint-disable-next-line no-unused-vars -- Express mengenali error handler
 // dari jumlah argumennya; `next` harus tetap ada meski tidak dipakai.
 function errorHandler(error, req, res, next) {
+  // Upload yang ditolak (token, field, ukuran) biasanya belum habis dibaca.
+  // Menjawab saat itu juga membuat Node tetap memasang timer keep-alive, yang
+  // lalu memutus request BERIKUTNYA di koneksi yang sama setelah 6 detik
+  // (lewat gateway terlihat sebagai 503). Habiskan body-nya dulu.
+  if (req.is?.('multipart/form-data') && !req.readableEnded && !req.destroyed) {
+    req.unpipe();
+    req.once('end', () => errorHandler(error, req, res, next));
+    req.resume();
+    return undefined;
+  }
+
   if (error instanceof AppError) {
     const status = STATUS_BY_CODE[error.code] ?? 400;
     return fail(res, status, error.code, error.message, error.details);

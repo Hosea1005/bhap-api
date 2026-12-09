@@ -15,10 +15,6 @@ function created(res, data) {
   return ok(res, data, 201);
 }
 
-function noContent(res) {
-  return res.status(204).send();
-}
-
 /**
  * `meta` selalu ada pada daftar, termasuk ketika hasilnya kosong. Klien yang
  * membaca `meta.totalPages` tidak perlu memeriksa keberadaannya lebih dulu.
@@ -69,4 +65,4 @@ function toInt(value, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-export { ok, created, noContent, paginated, fail, readPagination };
+export { ok, created, paginated, fail, readPagination };

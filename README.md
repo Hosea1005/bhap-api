@@ -1,11 +1,11 @@
-# BHAP KPR — Backend
+# BHAP By BNI — API
 
-Backend platform pengajuan KPR (Kredit Pemilikan Rumah) **BHAP by BNI**: dari
+Backend platform pengajuan Griya **BHAP by BNI**: dari
 mencari properti dan menyimulasikan cicilan, mengajukan KPR, mengunggah dokumen,
 verifikasi dan credit scoring, sampai keputusan petugas dan email pemberitahuan.
 
 > `APPROVED` di sistem ini berarti **persetujuan awal**, bukan persetujuan kredit
-> final. Taksasi agunan, pemeriksaan legalitas, dan komite kredit belum ada.
+
 
 ## Daftar isi
 
@@ -69,7 +69,7 @@ Keputusan desain utama:
 | Data dan pesan | Oracle Database Free 23ai, Redis 7, RabbitMQ 4 |
 | Gateway | Nginx 1.27 |
 | Observability | Grafana Cloud Loki, Grafana Alloy |
-| Opsional | Google Gemini, Supabase Storage, SMTP (mis. Brevo) |
+| Third Partu | Google Gemini, Supabase Storage, SMTP (mis. Brevo) |
 
 ## Struktur repository
 
@@ -185,7 +185,7 @@ cd notification; npm install; npm run dev        # health :3002
 cd gateway; .\gateway.cmd start                  # :8080
 ```
 
-### 6. Periksa
+### 6. Check Health Service
 
 | Alamat | Yang diharapkan |
 | --- | --- |
@@ -260,7 +260,7 @@ Berbasis aturan dan deterministik; AI tidak pernah menghitung atau mengubah skor
 
 | Komponen | Bobot | Nilai penuh bila |
 | --- | --- | --- |
-| DSR (rasio cicilan terhadap penghasilan) | 35 | ≤ 70% dari batas DSR |
+| DSR | 35 | ≤ 70% dari batas DSR |
 | Status pekerjaan | 20 | karyawan tetap |
 | Uang muka | 20 | ≥ 30% |
 | Masa kerja | 15 | ≥ 36 bulan |
@@ -269,7 +269,7 @@ Berbasis aturan dan deterministik; AI tidak pernah menghitung atau mengubah skor
 Skor ≥ 80 = `LOW`, ≥ 60 = `MEDIUM`, selain itu `HIGH`. DSR di atas batas
 (default 35%) selalu `HIGH`.
 
-### Fitur bantuan (hanya saran untuk staf)
+### Creds Third Party
 
 | Fitur | Aktif bila | Catatan |
 | --- | --- | --- |
@@ -343,7 +343,9 @@ Invoke-RestMethod http://localhost:8080/api/v1/applications -Headers $headers
 | `GET /dashboard/summary` · `/by-city` · `/pipeline` | STAFF, ADMIN |
 
 Unggahan: dokumen PDF/JPG/PNG, foto properti JPG/PNG, maksimal 5 MB, jenis berkas
-diperiksa dari isinya. Contoh siap pakai ada di
+diperiksa dari isinya. Untuk Postman, impor
+[docs/bhap.postman_collection.json](docs/bhap.postman_collection.json) (semua
+service). Contoh lain ada di
 [bhap-api/docs/api.http](bhap-api/docs/api.http) dan
 [bhap-api/docs/curl.md](bhap-api/docs/curl.md).
 
@@ -415,39 +417,3 @@ diteruskan dari gateway sampai email terkirim. Untuk menelusurinya:
 ```logql
 {app=~"bhap-.*"} |= "<traceId>"
 ```
-
-## Testing
-
-```powershell
-cd bhap-api; npm test        # aturan bisnis, service, HTTP, arsitektur
-cd notification; npm test    # konsumen, idempotensi, template email
-```
-
-Kedua suite berjalan tanpa database dan broker. Karena repository dipalsukan,
-**SQL tidak ikut teruji**. `auth` baru memiliki satu test pemuatan aplikasi yang
-membutuhkan database dan Redis.
-
-## Keterbatasan yang diketahui
-
-Bug yang belum diperbaiki:
-
-- `PATCH /properties/:id` gagal (`500`, ORA-00932). `PATCH /rates/:id` dan
-  `PATCH /developers/:id` gagal dengan cara sama bila hanya sebagian field
-  dikirim.
-- `01-ddl.sql` dan `00-run-all.sql` berisi baris `SELECT` sisa, sehingga bisa
-  muncul error saat dijalankan.
-- `02-seed.sql` tidak mengosongkan `gry_applicant_identities`, jadi jangan
-  dijalankan sendirian pada database yang sudah berisi.
-
-Sebelum dipakai di produksi, minimal:
-
-- pasang HTTPS di depan gateway dan set `app.cookie-secure: true`
-- ganti semua password default dan pisahkan user database per service
-- tambahkan verifikasi email saat pendaftaran
-- cabut refresh token saat password diganti
-- perbarui dependensi yang ditandai `npm audit`
-- tambahkan test untuk auth dan test integrasi database
-- uji stack Docker penuh dari awal sampai akhir
-
-Yang memang belum ada: properti tidak otomatis menjadi `SOLD` setelah pengajuan
-disetujui, dan hasil cek identitas serta biro kredit tidak disimpan.

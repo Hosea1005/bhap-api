@@ -60,9 +60,10 @@ public class UserController {
     }
 
     @PatchMapping("/me/password")
-    public ResponseEntity<Void> changePassword(@CurrentUser AppUser me, @Valid @RequestBody ChangePasswordRequest body) {
+    public Map<String, Object> changePassword(@CurrentUser AppUser me, @Valid @RequestBody ChangePasswordRequest body) {
         userService.changePassword(me, body.currentPassword(), body.newPassword());
-        return ResponseEntity.noContent().build();
+        // 200 + pesan (bukan 204 seperti versi Node), bentuknya sama dengan response logout.
+        return Map.of("data", Map.of("message", "Password berhasil diubah."));
     }
 
     // ------------------------------------------------------------------ administrasi (ADMIN)

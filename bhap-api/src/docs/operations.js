@@ -32,13 +32,13 @@ export default Object.freeze({
   'GET /properties/:id/images/:imageId/file': ['Berkas foto'],
   'POST /properties/:id/images': ['Unggah foto properti', 201],
   'PATCH /properties/:id/images/:imageId/primary': ['Jadikan foto utama'],
-  'DELETE /properties/:id/images/:imageId': ['Hapus foto selain foto utama', 204],
+  'DELETE /properties/:id/images/:imageId': ['Hapus foto selain foto utama'],
 
   'POST /simulations/installment': ['Simulasi cicilan'],
   'POST /simulations/affordability': ['Cek kemampuan'],
   'POST /simulations': ['Simpan simulasi', 201],
   'GET /simulations': ['Simulasi tersimpan milik sendiri'],
-  'DELETE /simulations/:id': ['Hapus simulasi milik sendiri', 204],
+  'DELETE /simulations/:id': ['Hapus simulasi milik sendiri'],
 
   'POST /applications': ['Buat pengajuan KPR', 201],
   'GET /applications': ['Daftar pengajuan; nasabah hanya melihat miliknya'],

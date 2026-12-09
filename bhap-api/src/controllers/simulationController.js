@@ -1,7 +1,6 @@
 import {
   ok,
   created,
-  noContent,
   paginated,
   readPagination,
 } from '../presenters/response.js';
@@ -44,7 +43,7 @@ function createSimulationController({ simulationService }) {
         appUsersId: req.user.appUsersId,
         id: req.params.id,
       });
-      return noContent(res);
+      return ok(res, { message: 'Simulasi berhasil dihapus.' });
     },
   };
 }

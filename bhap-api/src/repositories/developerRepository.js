@@ -4,6 +4,7 @@ import {
   toBoolean,
   fromBoolean,
   outNumber,
+  inNumber,
   paginationClause,
   paginationBinds,
 } from '../database/mapper.js';
@@ -76,7 +77,7 @@ class DeveloperRepository {
         name: name ?? null,
         contactPerson: contactPerson ?? null,
         phone: phone ?? null,
-        isActive: isActive === undefined ? null : fromBoolean(isActive),
+        isActive: inNumber(fromBoolean(isActive)),
       },
       tx
     );

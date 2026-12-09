@@ -2,6 +2,8 @@ import BaseRepository from '../database/BaseRepository.js';
 import {
   toCamel,
   outNumber,
+  inNumber,
+  inClob,
   paginationClause,
   paginationBinds,
 } from '../database/mapper.js';
@@ -154,12 +156,12 @@ class PropertyRepository {
       {
         id,
         name: patch.name ?? null,
-        price: patch.price ?? null,
+        price: inNumber(patch.price),
         address: patch.address ?? null,
         city: patch.city ?? null,
         province: patch.province ?? null,
-        description: patch.description ?? null,
-        developersId: patch.developersId ?? null,
+        description: inClob(patch.description),
+        developersId: inNumber(patch.developersId),
       },
       tx
     );

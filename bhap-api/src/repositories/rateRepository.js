@@ -5,6 +5,7 @@ import {
   fromBoolean,
   toDateOnly,
   outNumber,
+  inNumber,
   paginationClause,
   paginationBinds,
 } from '../database/mapper.js';
@@ -107,10 +108,10 @@ class RateRepository {
       {
         id,
         rateName: rateName ?? null,
-        interestRate: interestRate ?? null,
-        minTenorMonths: minTenorMonths ?? null,
-        maxTenorMonths: maxTenorMonths ?? null,
-        isActive: isActive === undefined ? null : fromBoolean(isActive),
+        interestRate: inNumber(interestRate),
+        minTenorMonths: inNumber(minTenorMonths),
+        maxTenorMonths: inNumber(maxTenorMonths),
+        isActive: inNumber(fromBoolean(isActive)),
       },
       tx
     );
