@@ -4,29 +4,6 @@ import DocumentExtractionService from './DocumentExtractionService.js';
 import { DOCUMENT_TYPE } from '../../constants.js';
 import { AiUnavailableError } from '../../errors/index.js';
 
-/**
- * Ekstraksi field dari KTP/NPWP/slip gaji lewat Gemini (vision untuk gambar,
- * document understanding untuk PDF -- lihat UPLOAD.documentMimeTypes di
- * config/http.js: hanya image/jpeg, image/png, dan
- * application/pdf yang mungkin sampai ke sini).
- *
- * Dipilih di atas Claude karena Gemini API punya tier gratis lewat Google AI
- * Studio (lihat README bagian "Asisten dokumen AI"). Model diminta menjawab
- * JSON lewat instruksi teks, bukan dipaksa lewat responseSchema/tool-use --
- * cukup untuk tiga bentuk dokumen sederhana di sini.
- *
- * Tidak pernah melempar detail error Google ke pemanggil: semua kegagalan
- * diterjemahkan jadi AiUnavailableError, dan AssistDocumentVerification tetap
- * mengizinkan staf memverifikasi dokumen secara manual seperti biasa kalau
- * ini gagal.
- *
- * Slip gaji sengaja diberi instruksi paling panjang di antara ketiganya --
- * formatnya paling bervariasi antar perusahaan (ada yang pisah bruto/neto,
- * ada yang cuma satu angka, ada yang sama sekali bukan slip gaji tapi
- * terunggah ke sini). `isLikelyPayslip` dan `grossIncome` di bawah dipakai
- * documentMatch.js untuk menaikkan level kehati-hatian, bukan untuk
- * menggantikan pembacaan manual staf.
- */
 
 const PROMPT_BY_TYPE = Object.freeze({
   [DOCUMENT_TYPE.KTP]: {
