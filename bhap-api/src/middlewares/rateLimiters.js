@@ -15,7 +15,7 @@ function createRateLimiters() {
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res) =>
-      fail(res, 429, 'RATE_LIMITED', 'Terlalu banyak permintaan simulasi. Coba lagi sebentar lagi.'),
+      fail(res, 429, 'RATE_LIMITED', 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'),
   });
 
   return { simulationLimiter };

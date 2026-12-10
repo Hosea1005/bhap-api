@@ -1,24 +1,25 @@
 import { RISK_TIER, EMPLOYMENT_STATUS } from '../constants.js';
 
 /**
- * Credit scoring berbasis aturan. Fungsi murni: tidak menyentuh database,
- * tidak membaca env, tidak memakai jam. Dua pemanggilan dengan masukan yang
- * sama selalu menghasilkan skor yang sama -- syarat supaya skor bisa
- * dipertanggungjawabkan dan diuji.
+ * Credit scoring berbasis aturan, ruleVersion v1.0 (handoff §7.4). Fungsi
+ * murni: tidak menyentuh database, tidak membaca env, tidak memakai jam. Dua
+ * pemanggilan dengan masukan yang sama selalu menghasilkan skor yang sama.
  *
- * Lima komponen, total bobot 100.
+ * Komponen (bulat, total maks 100):
  *
- *   DSR               35
- *   Status pekerjaan  20
- *   Persentase DP     20
- *   Masa kerja        15
- *   Usia              10
+ *   DSR        35  dsr <= 0,7 x limit -> 35; dsr >= limit -> 0;
+ *                  di antaranya round(35 x (limit - dsr) / (0,3 x limit))
+ *   Pekerjaan  20  TETAP 20, PNS_BUMN 20, PROFESIONAL 16, WIRASWASTA 12, KONTRAK 8
+ *   DP         20  >= 30% -> 20; < 10% -> 0; di antaranya round(20 x (dp - 10) / 20)
+ *   Masa kerja 15  round(min(bulan / 36, 1) x 15)
+ *   Umur       10  25-45 tahun -> 10; selain itu 5
  *
- * Ambang DSR TIDAK ditulis sebagai angka tetap di sini. Semuanya diturunkan
- * dari satu dsrLimitPercent yang juga dipakai endpoint cek kemampuan. Kalau
- * cek kemampuan memakai 35% tapi scoring diam-diam memakai 40%, nasabah akan
- * melihat "Anda mampu" lalu ditolak oleh skor -- cara tercepat menghancurkan
- * kepercayaan pada platform seperti ini.
+ * Tier: DSR di atas batas -> selalu HIGH (overDsrLimit). Selain itu skor >= 80
+ * LOW, >= 60 MEDIUM, < 60 HIGH.
+ *
+ * Ambang DSR diturunkan dari satu dsrLimitPercent yang juga dipakai cek
+ * kemampuan (H2). Kalau keduanya berbeda, nasabah akan melihat "kamu mampu"
+ * lalu ditahan di HIGH oleh skor.
  */
 
 const WEIGHTS = Object.freeze({
@@ -29,15 +30,14 @@ const WEIGHTS = Object.freeze({
   age: 10,
 });
 
-// Nilai penuh untuk DSR diberikan sampai 70% dari batas. Di atas batas,
-// komponen ini bernilai nol dan tier ditahan di HIGH (lihat scoreApplication).
 const DSR_COMFORT_RATIO = 0.7;
 
-const EMPLOYMENT_FACTOR = Object.freeze({
-  [EMPLOYMENT_STATUS.KARYAWAN_TETAP]: 1.0,
-  [EMPLOYMENT_STATUS.PROFESIONAL]: 0.8,
-  [EMPLOYMENT_STATUS.WIRASWASTA]: 0.6,
-  [EMPLOYMENT_STATUS.KARYAWAN_KONTRAK]: 0.4,
+const EMPLOYMENT_POINTS = Object.freeze({
+  [EMPLOYMENT_STATUS.KARYAWAN_TETAP]: 20,
+  [EMPLOYMENT_STATUS.PNS_BUMN]: 20,
+  [EMPLOYMENT_STATUS.PROFESIONAL]: 16,
+  [EMPLOYMENT_STATUS.WIRASWASTA]: 12,
+  [EMPLOYMENT_STATUS.KARYAWAN_KONTRAK]: 8,
 });
 
 const DP_FULL_PERCENT = 30;
@@ -45,69 +45,57 @@ const DP_MIN_PERCENT = 10;
 const TENURE_FULL_MONTHS = 36;
 const AGE_PRIME_MIN = 25;
 const AGE_PRIME_MAX = 45;
-const AGE_FALLOFF_YEARS = 10;
 
-/** Rasio cicilan terhadap penghasilan, dalam persen. */
+/** Dibulatkan satu desimal, seperti round1 di shared/finance.ts. */
+function round1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+/** DSR dalam persen, satu desimal (§7.2). */
 function debtServiceRatio({ monthlyInstallment, existingInstallment = 0, monthlyIncome }) {
   if (!(monthlyIncome > 0)) {
     throw new TypeError('monthlyIncome harus lebih besar dari nol.');
   }
-  return ((monthlyInstallment + existingInstallment) / monthlyIncome) * 100;
+  return round1(((monthlyInstallment + existingInstallment) / monthlyIncome) * 100);
 }
 
-/** Cicilan maksimum yang masih di dalam batas DSR. Nol kalau sudah terlampaui. */
+/** Cicilan maksimum yang masih di dalam batas DSR (§7.3 langkah 1-2). Nol bila terlampaui. */
 function maxInstallmentWithinDsr({ monthlyIncome, existingInstallment = 0, dsrLimitPercent }) {
   const ceiling = (monthlyIncome * dsrLimitPercent) / 100;
   // Tanpa penjagaan ini, cicilan lain yang sudah melampaui batas menghasilkan
   // angka negatif, lalu tampil sebagai harga rumah minus di antarmuka.
-  return Math.max(0, Math.round(ceiling - existingInstallment));
+  return Math.max(0, Math.floor(ceiling - existingInstallment));
 }
 
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
-/** Interpolasi linear: nilai penuh di `best`, nol di `worst`. */
-function gradeBetween(value, best, worst) {
-  if (best === worst) return value <= best ? 1 : 0;
-  const ratio = (worst - value) / (worst - best);
-  return clamp(ratio, 0, 1);
-}
-
-function scoreDsr(dsrPercent, dsrLimitPercent) {
-  const comfort = dsrLimitPercent * DSR_COMFORT_RATIO;
-  return WEIGHTS.dsr * gradeBetween(dsrPercent, comfort, dsrLimitPercent);
+function scoreDsr(dsrPercent, limit) {
+  if (dsrPercent <= DSR_COMFORT_RATIO * limit) return WEIGHTS.dsr;
+  if (dsrPercent >= limit) return 0;
+  return Math.round((WEIGHTS.dsr * (limit - dsrPercent)) / ((1 - DSR_COMFORT_RATIO) * limit));
 }
 
 function scoreEmployment(employmentStatus) {
-  const factor = EMPLOYMENT_FACTOR[employmentStatus] ?? 0;
-  return WEIGHTS.employment * factor;
+  return EMPLOYMENT_POINTS[employmentStatus] ?? 0;
 }
 
-function scoreDownPayment(dpPercentage) {
-  return WEIGHTS.dp * gradeBetween(dpPercentage, DP_FULL_PERCENT, DP_MIN_PERCENT);
+function scoreDownPayment(dp) {
+  if (dp >= DP_FULL_PERCENT) return WEIGHTS.dp;
+  if (dp < DP_MIN_PERCENT) return 0;
+  return Math.round((WEIGHTS.dp * (dp - DP_MIN_PERCENT)) / (DP_FULL_PERCENT - DP_MIN_PERCENT));
 }
 
-function scoreTenure(employmentDurationMonths) {
-  const months = Math.max(0, employmentDurationMonths ?? 0);
-  return WEIGHTS.tenure * clamp(months / TENURE_FULL_MONTHS, 0, 1);
+function scoreTenure(months) {
+  const value = Math.max(0, months ?? 0);
+  return Math.round(Math.min(value / TENURE_FULL_MONTHS, 1) * WEIGHTS.tenure);
 }
 
 function scoreAge(ageYears) {
-  if (ageYears >= AGE_PRIME_MIN && ageYears <= AGE_PRIME_MAX) return WEIGHTS.age;
-  const distance =
-    ageYears < AGE_PRIME_MIN ? AGE_PRIME_MIN - ageYears : ageYears - AGE_PRIME_MAX;
-  return WEIGHTS.age * clamp(1 - distance / AGE_FALLOFF_YEARS, 0, 1);
+  return ageYears >= AGE_PRIME_MIN && ageYears <= AGE_PRIME_MAX ? WEIGHTS.age : 5;
 }
 
 function tierFor(score) {
   if (score >= 80) return RISK_TIER.LOW;
   if (score >= 60) return RISK_TIER.MEDIUM;
   return RISK_TIER.HIGH;
-}
-
-function round2(value) {
-  return Math.round(value * 100) / 100;
 }
 
 /**
@@ -135,47 +123,38 @@ function scoreApplication(input) {
     ruleVersion,
   } = input;
 
-  const dsrPercent = debtServiceRatio({
-    monthlyInstallment,
-    existingInstallment,
-    monthlyIncome,
-  });
+  const dsrRatio = debtServiceRatio({ monthlyInstallment, existingInstallment, monthlyIncome });
 
-  const breakdown = {
-    dsr: round2(scoreDsr(dsrPercent, dsrLimitPercent)),
-    employment: round2(scoreEmployment(employmentStatus)),
-    dp: round2(scoreDownPayment(dpPercentage)),
-    tenure: round2(scoreTenure(employmentDurationMonths)),
-    age: round2(scoreAge(ageYears)),
+  const parts = {
+    dsr: scoreDsr(dsrRatio, dsrLimitPercent),
+    employment: scoreEmployment(employmentStatus),
+    dp: scoreDownPayment(dpPercentage),
+    tenure: scoreTenure(employmentDurationMonths),
+    age: scoreAge(ageYears),
   };
-
-  const total = round2(
-    breakdown.dsr + breakdown.employment + breakdown.dp + breakdown.tenure + breakdown.age
-  );
+  const score = parts.dsr + parts.employment + parts.dp + parts.tenure + parts.age;
 
   // DSR di atas batas adalah penolakan tersendiri, bukan sekadar kehilangan 35
-  // poin. Tanpa penahan ini, pemohon dengan DSR 50% masih bisa mencapai MEDIUM
-  // lewat empat komponen lainnya -- padahal cek kemampuan sudah menyatakan dia
-  // tidak sanggup.
-  const overLimit = dsrPercent > dsrLimitPercent;
-  const riskTier = overLimit ? RISK_TIER.HIGH : tierFor(total);
+  // poin: empat komponen lain bisa saja mengangkatnya ke MEDIUM.
+  const overDsrLimit = dsrRatio > dsrLimitPercent;
+  const riskTier = overDsrLimit ? RISK_TIER.HIGH : tierFor(score);
 
   return {
-    score: total,
+    score,
     riskTier,
     ruleVersion,
     breakdown: {
-      ...breakdown,
-      dsrRatio: round2(dsrPercent),
+      ...parts,
+      dsrRatio,
       dsrLimitPercent,
-      overDsrLimit: overLimit,
-      weights: WEIGHTS,
+      overDsrLimit,
     },
   };
 }
 
 export {
   WEIGHTS,
+  round1,
   debtServiceRatio,
   maxInstallmentWithinDsr,
   scoreApplication,

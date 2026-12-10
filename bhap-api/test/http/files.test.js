@@ -57,14 +57,16 @@ test('foto properti: URL di response bisa dibuka tanpa login', async (t) => {
 
   const expected = '/api/v1/properties/3/images/9/file';
   const [listed] = (await json('/api/v1/properties/3/images')).data;
-  assert.equal(listed.url, expected);
+  assert.equal(listed.imageUrl, expected);
+  assert.equal(listed.propertyImagesId, 9);
+  assert.equal(listed.isPrimary, true);
 
   const found = (await json('/api/v1/properties')).data;
   assert.equal(found[0].primaryImageUrl, expected);
   assert.equal(found[1].primaryImageUrl, null);
   assert.equal('primaryImageId' in found[0], false);
 
-  const response = await fetch(host + listed.url);
+  const response = await fetch(host + listed.imageUrl);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-type'), 'image/png');
   assert.equal(response.headers.get('cross-origin-resource-policy'), 'cross-origin');

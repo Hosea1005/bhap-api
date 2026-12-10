@@ -1,0 +1,8 @@
+saveOutputs: false
+cells:
+  - kind: 2
+    value: SELECT * FROM GRY_APP_USERS
+    languageId: oracle-sql
+  - kind: 2
+    value: ""
+    languageId: oracle-sql

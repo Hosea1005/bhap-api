@@ -1,18 +1,20 @@
 /**
- * Rumus anuitas. Fungsi murni, tanpa dependensi.
+ * Rumus anuitas (handoff §7.1 dan §7.3). Fungsi murni, tanpa dependensi.
  *
  *     M = P * i / (1 - (1+i)^-n)
  *
  * P pokok pinjaman, n tenor dalam bulan, i bunga per bulan.
  *
  * i = interestRate / 1200, bukan / 12, karena interestRate disimpan sebagai
- * persen (7.25), bukan desimal (0.0725). Pembagi 1200 adalah tempat yang paling
- * sering salah di seluruh proyek ini, dan salahnya tidak kelihatan: hasilnya
+ * persen (7.25), bukan desimal (0.0725). Salahnya tidak kelihatan: hasilnya
  * tetap angka yang masuk akal, hanya seratus kali lipat.
  *
- * Pembulatan memakai Math.round ke rupiah penuh, sama dengan ROUND di
- * 02-seed.sql. Kalau keduanya membulatkan berbeda, aturan 2 di gry_cek_validasi
- * akan melaporkan barisnya sebagai bermasalah pada toleransi Rp1.
+ * Pembulatan harus sama persis dengan shared/finance.ts di frontend, karena
+ * web dan mobile menampilkan pratinjau dari rumus yang sama:
+ *   - DP dibulatkan (round), pokok = harga - DP
+ *   - cicilan dibulatkan (round) ke rupiah penuh
+ *   - batas aman (cek kemampuan) dibulatkan ke bawah (floor), supaya angka
+ *     "maksimal" tidak pernah melewati batas yang sebenarnya.
  */
 
 /** @param {number} annualRatePercent misalnya 7.25 */
@@ -37,8 +39,7 @@ function monthlyInstallment({ principal, annualRatePercent, tenorMonths }) {
 
 /**
  * Kebalikannya: pokok pinjaman maksimum dari cicilan yang sanggup dibayar.
- * @param {{installment: number, annualRatePercent: number, tenorMonths: number}} input
- * @returns {number} rupiah penuh
+ * Dibulatkan ke bawah (§7.3 langkah 3).
  */
 function principalFromInstallment({ installment, annualRatePercent, tenorMonths }) {
   assertPositive(annualRatePercent, 'annualRatePercent');
@@ -47,23 +48,28 @@ function principalFromInstallment({ installment, annualRatePercent, tenorMonths 
 
   const i = monthlyRate(annualRatePercent);
   const raw = (installment * (1 - Math.pow(1 + i, -tenorMonths))) / i;
-  return Math.round(raw);
+  return Math.floor(raw);
+}
+
+/** Uang muka dalam rupiah: round(harga x dp / 100). */
+function dpAmountFromPrice({ propertyPrice, dpPercentage }) {
+  assertPositive(propertyPrice, 'propertyPrice');
+  return Math.round((propertyPrice * dpPercentage) / 100);
 }
 
 /**
- * Pokok pinjaman dari harga properti dan persentase DP.
- * Harus memakai rumus yang sama dengan aturan 1 di gry_cek_validasi.
+ * Pokok pinjaman = harga - DP (§7.1). Harus memakai rumus yang sama dengan
+ * aturan 1 di gry_cek_validasi.
  */
 function loanAmountFromPrice({ propertyPrice, dpPercentage }) {
-  assertPositive(propertyPrice, 'propertyPrice');
-  return Math.round(propertyPrice * (1 - dpPercentage / 100));
+  return propertyPrice - dpAmountFromPrice({ propertyPrice, dpPercentage });
 }
 
-/** Harga properti maksimum yang bisa dibeli dengan pokok pinjaman tertentu. */
+/** Harga properti maksimum dari pokok pinjaman. Dibulatkan ke bawah (§7.3 langkah 4). */
 function priceFromLoanAmount({ loanAmount, dpPercentage }) {
   const share = 1 - dpPercentage / 100;
-  if (share <= 0) return 0;
-  return Math.round(loanAmount / share);
+  if (share <= 0 || loanAmount <= 0) return 0;
+  return Math.floor(loanAmount / share);
 }
 
 /** Ringkasan total pembayaran selama tenor. */
@@ -72,6 +78,23 @@ function totals({ monthlyInstallment: installment, tenorMonths, principal }) {
   return {
     totalPayment,
     totalInterest: totalPayment - principal,
+  };
+}
+
+/**
+ * Seluruh angka simulasi cicilan sekaligus (H1, I1, F1 monthlyInstallmentFrom).
+ * @returns {{dpAmount:number, loanAmount:number, monthlyInstallment:number,
+ *            totalPayment:number, totalInterest:number}}
+ */
+function simulate({ propertyPrice, dpPercentage, tenorMonths, annualRatePercent }) {
+  const dpAmount = dpAmountFromPrice({ propertyPrice, dpPercentage });
+  const loanAmount = propertyPrice - dpAmount;
+  const installment = monthlyInstallment({ principal: loanAmount, annualRatePercent, tenorMonths });
+  return {
+    dpAmount,
+    loanAmount,
+    monthlyInstallment: installment,
+    ...totals({ monthlyInstallment: installment, tenorMonths, principal: loanAmount }),
   };
 }
 
@@ -85,7 +108,9 @@ export {
   monthlyRate,
   monthlyInstallment,
   principalFromInstallment,
+  dpAmountFromPrice,
   loanAmountFromPrice,
   priceFromLoanAmount,
   totals,
+  simulate,
 };

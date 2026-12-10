@@ -82,8 +82,11 @@ test('status machine hanya mengizinkan transisi yang sah', () => {
   assert.ok(statusMachine.canTransition('SUBMITTED', 'DOCUMENT_VERIFICATION'));
   assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'APPROVED'));
   assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'REJECTED'));
-  // Satu-satunya jalur mundur.
-  assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'DOCUMENT_VERIFICATION'));
+  // Jalur mundur lewat DOCUMENT_REVISION, lalu kembali ke verifikasi.
+  assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'DOCUMENT_REVISION'));
+  assert.ok(statusMachine.canTransition('DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION'));
+  assert.ok(statusMachine.canTransition('DOCUMENT_REVISION', 'DOCUMENT_VERIFICATION'));
+  assert.equal(statusMachine.canTransition('UNDER_REVIEW', 'DOCUMENT_VERIFICATION'), false);
 
   assert.equal(statusMachine.canTransition('SUBMITTED', 'APPROVED'), false);
   assert.equal(statusMachine.canTransition('CREDIT_SCORING', 'APPROVED'), false);
@@ -94,14 +97,14 @@ test('status machine hanya mengizinkan transisi yang sah', () => {
 });
 
 test('decided_at hanya diwajibkan untuk APPROVED dan REJECTED', () => {
-  // Selaras dengan ck_gry_applications_decided. REQUEST_REVISION mengembalikan
-  // status ke DOCUMENT_VERIFICATION, jadi decided_at harus dikosongkan lagi.
+  // Selaras dengan ck_gry_applications_decided. REQUEST_REVISION memindahkan
+  // status ke DOCUMENT_REVISION, jadi decided_at tetap kosong.
   assert.ok(statusMachine.requiresDecidedAt('APPROVED'));
   assert.ok(statusMachine.requiresDecidedAt('REJECTED'));
   assert.equal(statusMachine.requiresDecidedAt('DOCUMENT_VERIFICATION'), false);
   assert.equal(
     statusMachine.statusForAction('REQUEST_REVISION'),
-    'DOCUMENT_VERIFICATION'
+    'DOCUMENT_REVISION'
   );
 });
 

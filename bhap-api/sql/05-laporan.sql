@@ -13,6 +13,7 @@ SELECT p.city                                                           AS kota,
        COUNT(*)                                                         AS jumlah_pengajuan,
        COUNT(CASE WHEN a.status = 'SUBMITTED' THEN 1 END)               AS submitted,
        COUNT(CASE WHEN a.status = 'DOCUMENT_VERIFICATION' THEN 1 END)   AS verifikasi_dokumen,
+       COUNT(CASE WHEN a.status = 'DOCUMENT_REVISION' THEN 1 END)       AS perlu_perbaikan,
        COUNT(CASE WHEN a.status = 'CREDIT_SCORING' THEN 1 END)          AS credit_scoring,
        COUNT(CASE WHEN a.status = 'UNDER_REVIEW' THEN 1 END)            AS under_review,
        COUNT(CASE WHEN a.status = 'APPROVED' THEN 1 END)                AS approved,
@@ -89,12 +90,10 @@ FROM   gry_applications a
 JOIN   gry_rates r ON r.rates_id = a.rates_id
 WHERE  a.tenor_months NOT BETWEEN r.min_tenor_months AND r.max_tenor_months
 UNION ALL
--- 4. Lolos verifikasi hanya bila KTP, NPWP, dan slip gaji sudah VERIFIED.
---    Ketiga jenis itu disebut eksplisit di IN, dan angka 3 adalah jumlah anggota
---    daftar tersebut. Tanpa penyebutan eksplisit, aturan ini bergantung pada
---    kebetulan bahwa ck_gry_documents_type hanya mengizinkan 3 nilai: begitu
---    jenis keempat ditambahkan (misalnya SURAT_NIKAH), pengajuan yang hanya
---    mengunggah 3 dari 4 jenis akan lolos tanpa pesan apa pun.
+-- 4. Lolos verifikasi hanya bila keempat dokumen wajib (KTP, NPWP, slip gaji,
+--    rekening koran) versi terbaru sudah VERIFIED. Keempat jenis disebut
+--    eksplisit di IN, dan angka 4 adalah jumlah anggota daftar tersebut, supaya
+--    jenis kelima yang ditambahkan kelak tidak diam-diam ikut terhitung.
 SELECT 'dokumen wajib belum lengkap terverifikasi', a.application_number
 FROM   gry_applications a
 WHERE  a.status IN ('CREDIT_SCORING', 'UNDER_REVIEW', 'APPROVED')
@@ -102,8 +101,9 @@ AND    a.application_number NOT LIKE 'UJI-%'
 AND    (SELECT COUNT(DISTINCT d.doc_type)
         FROM   gry_documents d
         WHERE  d.applications_id = a.applications_id
-        AND    d.doc_type IN ('KTP', 'NPWP', 'SLIP_GAJI')
-        AND    d.verification_status = 'VERIFIED') < 3
+        AND    d.doc_type IN ('KTP', 'NPWP', 'SLIP_GAJI', 'REKENING_KORAN')
+        AND    d.is_latest = 1
+        AND    d.verification_status = 'VERIFIED') < 4
 UNION ALL
 -- 5. Sesudah tahap scoring, skor harus ada
 SELECT 'belum punya skor kredit', a.application_number

@@ -1,10 +1,14 @@
 import { z } from 'zod';
-import { phone } from './common.schemas.js';
+import { phone, email, dateOnly } from './common.schemas.js';
 
+// E2: name, contactPerson, phone, email, address wajib; pksValidUntil boleh null.
 const createDeveloper = z.object({
   name: z.string().trim().min(3).max(150),
-  contactPerson: z.string().trim().max(150).optional(),
+  contactPerson: z.string().trim().min(2).max(150),
   phone,
+  email,
+  address: z.string().trim().min(5).max(300),
+  pksValidUntil: dateOnly.nullable().optional(),
 });
 
 const updateDeveloper = createDeveloper.partial().extend({

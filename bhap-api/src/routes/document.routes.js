@@ -25,9 +25,11 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     validate({ params: S.idParam, body: S.uploadDocument }),
     h(document.uploadDocument)
   );
+  // J2/J3: pemilik (NASABAH) dan STAFF. ADMIN tidak membaca berkas KTP/slip gaji.
   router.get(
     '/applications/:id/documents',
     requireAuth,
+    authorize(NASABAH, STAFF),
     validate({ params: S.idParam }),
     h(document.listDocuments)
   );
@@ -36,6 +38,7 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
   router.get(
     '/applications/:id/documents/:docId/file',
     requireAuth,
+    authorize(NASABAH, STAFF),
     validate({ params: S.documentParams }),
     h(document.downloadDocument)
   );
@@ -45,6 +48,14 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     authorize(STAFF),
     validate({ params: S.documentParams, body: S.verifyDocument }),
     h(document.verifyDocument)
+  );
+  // J5: nasabah menyatakan perbaikan dokumen selesai.
+  router.post(
+    '/applications/:id/revision-submissions',
+    requireAuth,
+    authorize(NASABAH),
+    validate({ params: S.idParam }),
+    h(document.submitRevision)
   );
   // Asisten AI: mengekstrak, membandingkan, dan menyimpan data KTP/NPWP ke
   // profil pemohon. Keputusan verifikasi tetap lewat endpoint verify di atas.

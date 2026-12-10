@@ -12,6 +12,10 @@ import { registerDocumentRoutes } from './document.routes.js';
 import { registerReviewRoutes } from './review.routes.js';
 import { registerDashboardRoutes } from './dashboard.routes.js';
 import { registerComplianceRoutes } from './compliance.routes.js';
+import { registerBranchRoutes } from './branch.routes.js';
+import { registerNotificationRoutes } from './notification.routes.js';
+import { registerDeviceRoutes } from './device.routes.js';
+import { registerAuditLogRoutes } from './auditLog.routes.js';
 
 /**
  * Titik rakit seluruh route. Satu berkas per fitur (*.routes.js), dan daftar
@@ -40,6 +44,10 @@ function createRoutes({ controllers, middlewares }) {
   registerReviewRoutes(router, deps);
   registerDashboardRoutes(router, deps);
   registerComplianceRoutes(router, deps);
+  registerBranchRoutes(router, deps);
+  registerNotificationRoutes(router, deps);
+  registerDeviceRoutes(router, deps);
+  registerAuditLogRoutes(router, deps);
 
   return router;
 }

@@ -7,6 +7,8 @@ import {
 } from '../errors/index.js';
 import { APPLICATION_STATUS, DOKUMEN_WAJIB, APPROVAL_ACTION } from '../constants.js';
 import { recordCreditScore } from './shared/recordCreditScore.js';
+import { staticParameters } from './simulationParameterService.js';
+import { scoreView, nasabahScoreView } from './shared/views.js';
 
 const SCORABLE_STATUSES = Object.freeze([
   APPLICATION_STATUS.CREDIT_SCORING,
@@ -21,7 +23,8 @@ class ScoringService {
    *   scores: import('../repositories/scoreRepository.js').default,
    *   statusHistory: import('../repositories/statusHistoryRepository.js').default,
    *   unitOfWork: import('../database/UnitOfWork.js').default,
-   *   dsrLimitPercent: number,
+   *   parameters?: {get: () => Promise<object>},
+   *   dsrLimitPercent?: number,
    *   ruleVersion: string,
    *   creditInsightService: import('../integrations/ai/CreditInsightService.js').default | null
    * }} deps
@@ -32,6 +35,7 @@ class ScoringService {
     scores,
     statusHistory,
     unitOfWork,
+    parameters,
     dsrLimitPercent,
     ruleVersion,
     creditInsightService,
@@ -41,7 +45,7 @@ class ScoringService {
     this.scores = scores;
     this.statusHistory = statusHistory;
     this.unitOfWork = unitOfWork;
-    this.dsrLimitPercent = dsrLimitPercent;
+    this.parameters = parameters ?? staticParameters(dsrLimitPercent ? { dsrLimitPercent } : {});
     this.ruleVersion = ruleVersion;
     this.creditInsightService = creditInsightService;
   }
@@ -70,9 +74,14 @@ class ScoringService {
       throw new InvalidStateTransitionError(application.status, APPLICATION_STATUS.UNDER_REVIEW);
     }
 
-    return this.unitOfWork.run((tx) =>
-      recordCreditScore({ application, actorId: actor.appUsersId, tx }, this)
+    const { dsrLimitPercent } = await this.parameters.get();
+    const score = await this.unitOfWork.run((tx) =>
+      recordCreditScore(
+        { application, actorId: actor.appUsersId, actorRole: actor.role, tx },
+        { ...this, dsrLimitPercent }
+      )
     );
+    return scoreView(score);
   }
 
   async getLatestScore({ actor, applicationsId }) {
@@ -82,7 +91,8 @@ class ScoringService {
 
     const score = await this.scores.findLatestByApplication(applicationsId);
     if (!score) throw new NotFoundError('Pengajuan ini belum punya skor.');
-    return score;
+    // Nasabah hanya melihat tier risiko dan DSR-nya.
+    return actor.canSeeAllApplications() ? scoreView(score) : nasabahScoreView(score);
   }
 
   /**

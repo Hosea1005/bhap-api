@@ -45,7 +45,7 @@ class JwtTokenService {
       // refresh otomatis, rusak memaksa logout. Tanpa pembedaan ini, klien
       // akan mencoba refresh dengan token rusak berulang kali.
       if (error.name === 'TokenExpiredError') {
-        throw new UnauthorizedError('TOKEN_EXPIRED', 'Sesi Anda sudah berakhir.');
+        throw new UnauthorizedError('TOKEN_EXPIRED', 'Sesi kamu berakhir. Silakan masuk lagi.');
       }
       throw new UnauthorizedError('TOKEN_INVALID', 'Token tidak valid.');
     }

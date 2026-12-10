@@ -1,0 +1,617 @@
+# API BHAP — Referensi Kontrak v1
+
+Kontrak API backend BHAP (KPR) untuk klien web, mobile, dan dashboard, sesuai
+**API Handoff BHAP v1.0** (61 endpoint, A1–Q1). Dokumen ini menjelaskan apa
+yang **sudah berjalan** di backend, termasuk bagian yang berbeda dari handoff
+atau masih terbuka (lihat [§11](#11-catatan-implementasi-dan-hal-yang-masih-terbuka)).
+
+Untuk mencoba langsung: impor `BHAP API v1 (Handoff).postman_collection.json`
+di root repo (lihat [§13](#13-postman)).
+
+Daftar isi
+
+1. [Base URL dan layanan](#1-base-url-dan-layanan)
+2. [Konvensi](#2-konvensi)
+3. [Autentikasi](#3-autentikasi)
+4. [Peran](#4-peran)
+5. [Katalog endpoint](#5-katalog-endpoint)
+6. [Rincian per grup](#6-rincian-per-grup)
+7. [Alur status pengajuan](#7-alur-status-pengajuan)
+8. [Enum](#8-enum)
+9. [Kode error](#9-kode-error)
+10. [Waktu dan tanggal](#10-waktu-dan-tanggal)
+11. [Catatan implementasi dan hal yang masih terbuka](#11-catatan-implementasi-dan-hal-yang-masih-terbuka)
+12. [Endpoint di luar handoff](#12-endpoint-di-luar-handoff)
+13. [Postman](#13-postman)
+
+---
+
+## 1. Base URL dan layanan
+
+Semua klien memanggil **gateway**: `http://localhost:8080/api/v1` (dev).
+
+| Path | Diteruskan ke | Isi |
+|---|---|---|
+| `/api/v1/auth/**` | service **auth** (Spring Boot, :3001) | register, login, refresh, logout |
+| `/api/v1/users`, `/api/v1/users/**` | service **auth** | profil, persetujuan data, administrasi akun |
+| `/api/v1/**` lainnya | **bhap-api** (Node, :3000) | properti, simulasi, pengajuan, dokumen, dashboard, dll. |
+
+Gateway juga yang menjawab 429 (batas login per IP), 413 (body terlalu besar),
+dan 503 (service di belakangnya mati), dengan amplop error yang sama.
+
+Swagger bhap-api (dev): `http://localhost:3000/api/v1/docs/`.
+
+## 2. Konvensi
+
+**Respons sukses**
+
+| Bentuk | Kapan | Contoh |
+|---|---|---|
+| `{ "data": {…} }` | satu objek | detail, hasil buat/ubah |
+| `{ "data": […], "meta": {…} }` | daftar berpaginasi | I2, B4, N1, P1 |
+| `{ "data": […] }` | daftar tanpa paginasi | D1, G1, F3, F10, O2 |
+| `204 No Content` | tanpa body | A4, F9, N2, N3, hapus simulasi |
+
+`meta` paginasi: `{ "page": 1, "pageSize": 10, "total": 42, "totalPages": 5 }`.
+Query `page` mulai dari 1.
+
+**Respons gagal** (semua service dan gateway):
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "DP maksimal 100.",
+    "details": [
+      { "field": "dpPercentage", "issue": "too_big", "message": "DP maksimal 100." },
+      { "field": "propertyPrice", "issue": "custom", "message": "Pilih properti atau isi harga properti." }
+    ],
+    "traceId": "a9bd6022b9d0ec5eb71a21e0b5dea73a"
+  }
+}
+```
+
+- `details` hanya ada untuk error per field. `field` memakai camelCase sesuai body request.
+- `message` sudah berbahasa Indonesia dengan sapaan "kamu" dan aman ditampilkan ke nasabah.
+- Sertakan `traceId` saat melaporkan masalah; nilainya sama di log gateway dan service.
+
+**Tipe nilai**
+
+- ID: integer, bernama `<tabel>Id` (`applicationsId`, `propertiesId`, `ratesId`, …).
+- Uang: integer rupiah (`price`, `loanAmount`, `monthlyInstallment`).
+- Persen: number (`interestRate: 7.25`, `dpPercentage: 20`, `approvalRate: 66.7`).
+- Waktu: ISO-8601 UTC (`"2026-12-02T06:55:08.834Z"`). Tanggal saja: `"YYYY-MM-DD"`. Lihat [§10](#10-waktu-dan-tanggal).
+- Field yang tidak ada nilainya dikirim `null`, bukan dihilangkan.
+
+## 3. Autentikasi
+
+1. **Login (A2)** mengembalikan `accessToken` (JWT, berlaku 15 menit),
+   `refreshToken`, `expiresIn` (detik), dan `user`.
+   - Web: refresh token juga dikirim sebagai cookie `httpOnly` (path `/api/v1/auth`).
+   - Mobile: simpan `refreshToken` dari body.
+2. Kirim access token di setiap request: `Authorization: Bearer <accessToken>`.
+3. **401 TOKEN_EXPIRED** → panggil **A3 refresh** sekali, lalu ulangi request.
+   Refresh token **berotasi**: setiap refresh menghasilkan token baru dan yang lama langsung tidak berlaku.
+4. **401 TOKEN_INVALID / TOKEN_MISSING** → arahkan ke login.
+5. **Logout (A4)** **wajib** membawa access token. Refresh token (dari cookie atau
+   body) hanya dicabut bila milik akun yang sama. Respons 204.
+   Bila access token sudah kedaluwarsa, refresh dulu lalu logout.
+
+Peran (`role`) dan `appUsersId` selalu diambil dari token, tidak pernah dari body.
+Ganti password dan penonaktifan akun mencabut semua sesi user tersebut.
+
+## 4. Peran
+
+| Peran | Bisa |
+|---|---|
+| Publik | properti, developer ringkas, cabang, bunga, parameter & simulasi tanpa simpan, register, login |
+| **NASABAH** | profil, persetujuan data (C1), prefill wondr (B3), simulasi tersimpan, pengajuan & dokumen miliknya, konfirmasi wondr, notifikasi, perangkat |
+| **STAFF** | daftar & detail semua pengajuan, verifikasi dokumen, skor, **memutus pengajuan**, dashboard (kecuali O3) |
+| **ADMIN** | master data (cabang, developer, properti, bunga, parameter), akun, dashboard lengkap, audit log. **Tidak bisa memutus pengajuan** (L1 → 403) |
+
+Data milik nasabah lain dijawab **404** (bukan 403), supaya keberadaannya tidak bocor.
+
+## 5. Katalog endpoint
+
+Kolom *Sukses* adalah kode HTTP jika berhasil.
+
+| ID | Method & path | Peran | Sukses |
+|---|---|---|---|
+| A1 | `POST /auth/register` | Publik | 201 |
+| A2 | `POST /auth/login` | Publik | 200 |
+| A3 | `POST /auth/refresh` | Publik (refresh token) | 200 |
+| A4 | `POST /auth/logout` | Semua (access token wajib) | 204 |
+| B1 | `GET /users/me` | Semua | 200 |
+| B2 | `PATCH /users/me` | Semua | 200 |
+| B3 | `GET /users/me/wondr-profile` | NASABAH (sudah C1) | 200 |
+| B4 | `GET /users` | ADMIN | 200 |
+| B5 | `PATCH /users/{id}/status` | ADMIN | 200 |
+| B6 | `POST /users` | ADMIN | 201 |
+| B7 | `PATCH /users/{id}` | ADMIN | 200 |
+| C1 | `PATCH /users/me/consent` | NASABAH | 200 |
+| D1 | `GET /branches` | Publik | 200 |
+| D2 | `POST /branches` | ADMIN | 201 |
+| D3 | `PATCH /branches/{id}` | ADMIN | 200 |
+| E1 | `GET /developers` | Publik (ringkas) / STAFF, ADMIN (lengkap) | 200 |
+| E2 | `POST /developers` | ADMIN | 201 |
+| E3 | `PATCH /developers/{id}` | ADMIN | 200 |
+| F1 | `GET /properties` | Publik | 200 |
+| F2 | `GET /properties/{id}` | Publik | 200 |
+| F3 | `GET /properties/{id}/images` | Publik | 200 |
+| F4 | `POST /properties` | ADMIN | 201 |
+| F5 | `PATCH /properties/{id}` | ADMIN | 200 |
+| F6 | `PATCH /properties/{id}/status` | ADMIN | 200 |
+| F7 | `POST /properties/{id}/images` | ADMIN | 201 |
+| F8 | `PATCH /properties/{id}/images/{imageId}/primary` | ADMIN | 200 |
+| F9 | `DELETE /properties/{id}/images/{imageId}` | ADMIN | 204 |
+| F10 | `GET /properties/locations` | Publik | 200 |
+| G1 | `GET /rates` | Publik | 200 |
+| G2 | `POST /rates` | ADMIN | 201 |
+| G3 | `PATCH /rates/{id}` | ADMIN | 200 |
+| G4 | `GET /simulation-parameters` | Publik | 200 |
+| G5 | `PATCH /simulation-parameters` | ADMIN | 200 |
+| H1 | `POST /simulations/installment` | Publik | 200 |
+| H2 | `POST /simulations/affordability` | Publik | 200 |
+| H3 | `POST /simulations` | NASABAH | 201 |
+| I1 | `POST /applications` | NASABAH (sudah C1) | 201 |
+| I2 | `GET /applications` | NASABAH (miliknya), STAFF, ADMIN | 200 |
+| I3 | `GET /applications/{id}` | Pemilik, STAFF, ADMIN | 200 |
+| I4 | `POST /applications/{id}/confirmations` | Pemilik | 201 |
+| I5 | `GET /applications/{id}/confirmations/{confirmationId}` | Pemilik | 200 |
+| J1 | `POST /applications/{id}/documents` | Pemilik | 201 |
+| J2 | `GET /applications/{id}/documents` | Pemilik, STAFF | 200 |
+| J3 | `GET /applications/{id}/documents/{docId}/file` | Pemilik, STAFF | 200 (berkas) |
+| J4 | `PATCH /applications/{id}/documents/{docId}/verify` | STAFF | 200 |
+| J5 | `POST /applications/{id}/revision-submissions` | Pemilik | 200 |
+| K1 | `POST /applications/{id}/score` | STAFF | 201 |
+| K2 | `GET /applications/{id}/score` | Pemilik, STAFF, ADMIN | 200 |
+| L1 | `POST /applications/{id}/decision` | **STAFF saja** | 200 |
+| M1 | `GET /applications/{id}/timeline` | Pemilik, STAFF, ADMIN | 200 |
+| N1 | `GET /notifications` | NASABAH | 200 |
+| N2 | `PATCH /notifications/{id}/read` | NASABAH | 204 |
+| N3 | `PATCH /notifications/read-all` | NASABAH | 204 |
+| N4 | `GET /notifications/unread-count` | NASABAH | 200 |
+| N5 | `POST /devices` | NASABAH | 201 |
+| O1 | `GET /dashboard/summary` | STAFF, ADMIN | 200 |
+| O2 | `GET /dashboard/by-city` | STAFF, ADMIN | 200 |
+| O3 | `GET /dashboard/attention` | ADMIN | 200 |
+| O4 | `GET /dashboard/by-branch` | STAFF, ADMIN | 200 |
+| P1 | `GET /audit-logs` | ADMIN | 200 |
+| Q1 | `GET /health` | Publik | 200 / 503 |
+
+## 6. Rincian per grup
+
+Notasi field: **wajib** ditandai `*`; selain itu opsional.
+
+### A. Auth
+
+**A1 register** — `name*` (3–150), `email*`, `password*` (8–100), `phone` (8–15 digit).
+Akun selalu NASABAH. Respons: objek user (bentuk B1). 409 DUPLICATE bila email sudah dipakai.
+Bila berhasil, auth menulis event `user.registered` ke `gry_auth_outbox_events` (outbox milik auth)
+dalam transaksi yang sama; relay milik auth sendiri meneruskannya ke RabbitMQ (tidak bergantung pada bhap-api) dan service notification mengirim email "Registrasi akun
+BHAP KPR BNI berhasil" (template `USER_REGISTERED`). Email dikirim asinkron, jadi respons 201 tidak
+menunggu SMTP, dan kegagalan SMTP tidak membatalkan registrasi.
+
+**A2 login** — `email*`, `password*`. 401 CREDENTIALS_INVALID (juga untuk akun nonaktif), 429 RATE_LIMITED.
+
+**A3 refresh** — `refreshToken` di body (mobile) atau cookie (web). Respons: `accessToken`, `refreshToken`, `expiresIn`.
+
+**A4 logout** — header `Authorization` wajib; `refreshToken` di body (mobile) atau cookie (web). 204.
+
+### B–C. Pengguna dan profil
+
+**B1** contoh respons:
+
+```json
+{ "data": {
+  "appUsersId": 4, "name": "SIM Andi Pratama", "nickname": "Andi", "email": "andi@example.com",
+  "role": "NASABAH", "phone": "081200001111", "isActive": true,
+  "createdAt": "2026-12-02T02:05:34.205Z", "updatedAt": "2026-12-09T01:40:37.880Z",
+  "dataConsentAt": "2026-12-02T02:05:34.205Z",
+  "preferredBranch": { "branchesId": 1, "name": "KC Bekasi (dummy)" },
+  "lastLoginAt": "2026-12-10T02:12:08.622Z", "branch": null, "invitationStatus": null
+} }
+```
+
+`branch` terisi untuk STAFF (cabang tugas). `invitationStatus` hanya untuk akun undangan (`PENDING`/`ACCEPTED`).
+
+**B2** — `name`, `phone`, `preferredBranchesId` (minimal satu; `null` menghapus cabang pilihan).
+
+**C1** — `dataConsent*` (boolean). `true` mengisi `dataConsentAt`; `false` mencabut.
+
+**B3** — prefill form pengajuan, dari data nasabah yang login:
+
+```json
+{ "data": {
+  "nikMasked": "3171 •••• •••• 0123", "accountMasked": null, "birthDate": "1986-02-18",
+  "address": "JL. PASTI CEPAT A7/66, RT/RW 007/008, PEGADUNGAN, KALIDERES",
+  "maritalStatus": "MENIKAH", "companyName": null,
+  "phoneMasked": "0812 •••• 1111", "emailMasked": "and•••@example.com"
+} }
+```
+
+Sumber: pengajuan terakhir (didahulukan), lalu identitas hasil baca KTP, lalu akun.
+NIK utuh tidak pernah dikirim. Field tanpa sumber bernilai `null`. 403 CONSENT_REQUIRED bila C1 belum.
+
+**B4** — query `role`, `isActive`, `q` (nama/email), `page`, `pageSize`. Daftar berpaginasi berisi bentuk B1.
+
+**B6** — `name*`, `email*`, `role*` (`STAFF`|`ADMIN`), `branchesId` (wajib untuk STAFF), `phone`, `password`.
+Tanpa `password` → `invitationStatus: "PENDING"` (email undangan belum ada, lihat §11).
+
+**B7** — `role`, `branchesId` (minimal satu). **B5** — `isActive*`. Keduanya dicatat di audit log
+dan menonaktifkan akun mencabut semua sesinya.
+
+### D. Cabang
+
+**D1** — query `city`, `q`, `includeInactive` (berlaku hanya dengan token ADMIN). Contoh item:
+`{ "branchesId": 1, "name": "KC Bekasi (dummy)", "address": "…", "city": "Bekasi", "estimatedProcessingDays": 7, "isActive": true }`.
+
+**D2** — `name*`, `address*`, `city*`, `estimatedProcessingDays` (1–90), `isActive`. **D3** — field yang sama, semua opsional.
+
+### E. Developer
+
+**E1** publik: `[{ "developersId", "name", "propertyCount" }]` tanpa `meta`.
+STAFF/ADMIN: data lengkap (`contactPerson`, `phone`, `email`, `address`, `pksValidUntil`, `isActive`, …) + `meta`.
+
+**E2** — `name*` (unik), `contactPerson*`, `phone*`, `email*`, `address*`, `pksValidUntil` (`YYYY-MM-DD`).
+**E3** — sama, opsional, ditambah `isActive`; `pksValidUntil: null` mengosongkan. 409 DUPLICATE bila nama sudah ada.
+
+### F. Properti
+
+**F1** query:
+
+| Query | Isi |
+|---|---|
+| `q` | nama / area / kota |
+| `city`, `province`, `type` (`RUMAH`/`RUKO`), `developersId` | filter |
+| `minPrice`, `maxPrice`, `minBedrooms` | rentang |
+| `sort` | `price`, `-price`, `newest` |
+| `status` | default `AVAILABLE`; `ALL`/`SOLD`/`INACTIVE` hanya untuk ADMIN |
+
+Contoh item F1:
+
+```json
+{ "propertiesId": 247, "name": "SIM Bukit Cemara Tipe 60", "price": 890000000,
+  "city": "Depok", "area": "Cibubur", "province": "Jawa Barat",
+  "bedrooms": 3, "bathrooms": 2, "landArea": 110, "buildingArea": 60, "type": "RUMAH",
+  "status": "AVAILABLE", "developersId": 62, "developerName": "SIM PT Bumi Permata Indah",
+  "monthlyInstallmentFrom": 5631290, "primaryImageUrl": "/api/v1/properties/247/images/12/file",
+  "createdAt": "…", "updatedAt": null }
+```
+
+`monthlyInstallmentFrom` dihitung dari asumsi pratinjau G4 (`previewAssumption`: DP, tenor, produk bunga);
+`null` bila produk bunga pratinjau nonaktif.
+
+**F2** — bentuk F1 + `description`, `address`, `developer{developersId, name, propertyCount}`, `images[]`.
+Untuk STAFF/ADMIN `developer` juga berisi `phone` dan `email`.
+Properti INACTIVE → 404 untuk publik dan NASABAH, terbaca oleh STAFF/ADMIN.
+
+**F3** — `[{ "propertyImagesId", "imageUrl", "isPrimary", "displayOrder" }]`. `imageUrl` relatif terhadap host gateway.
+
+**F10** — `[{ "city", "province", "propertyCount" }]`, kota dengan properti AVAILABLE.
+
+**F4** — `name*`, `developersId*`, `price*`, `city*`, `province*`, `address*`, `bedrooms*`, `bathrooms*`,
+`landArea*`, `buildingArea*`, `type*`, `area`, `description`, `status`. **F5** — sama, opsional.
+**F6** — `status*`; INACTIVE ditolak 422 bila masih ada pengajuan aktif. Semua tercatat di audit log.
+
+**F7** — multipart, field berkas `file` (JPG/PNG ≤ 5 MB), `displayOrder`, `isPrimary`.
+Foto pertama otomatis utama. **F9** — bila foto utama dihapus, foto berikutnya jadi utama.
+
+### G. Bunga dan parameter simulasi
+
+**G1** — produk aktif, tanpa paginasi; `includeInactive=true` hanya untuk ADMIN. Item:
+`{ "ratesId", "rateName", "interestRate", "fixedPeriodMonths", "minTenorMonths", "maxTenorMonths", "isActive", "effectiveDate", "createdAt", "updatedAt" }`.
+
+**G2** — `rateName*`, `interestRate*` (0–100), `minTenorMonths*`, `maxTenorMonths*` (12–360),
+`fixedPeriodMonths`, `isActive`, `effectiveDate`. **G3** — sama, opsional. Perubahan tercatat di audit log.
+
+**G4** — satu-satunya sumber aturan simulasi dan pengajuan:
+
+```json
+{ "data": {
+  "dsrLimitPercent": 40, "dpMinPercent": 10, "dpMaxPercent": 90,
+  "tenorMinMonths": 12, "tenorMaxMonths": 360, "minAgeYears": 21, "maxFileSizeBytes": 5242880,
+  "previewAssumption": { "dpPercent": 20, "tenorMonths": 240, "ratesId": 3 },
+  "updatedAt": "2026-12-09T09:48:54.354Z"
+} }
+```
+
+**G5** — field G4 (opsional) + `reason`. Tercatat di audit log. Backend memuat ulang paling lambat 30 detik.
+
+### H. Simulasi
+
+**H1** — `ratesId*`, `dpPercentage*`, `tenorMonths*`, `propertiesId` **atau** `propertyPrice`,
+`monthlyIncome`, `existingInstallment`.
+
+```json
+{ "data": { "propertyPrice": 625000000, "tenorMonths": 240, "interestRate": 7.25,
+  "dpAmount": 125000000, "loanAmount": 500000000, "monthlyInstallment": 3951880,
+  "totalPayment": 948451200, "totalInterest": 448451200,
+  "dsrPercent": 15.8, "dsrLimitPercent": 40, "withinLimit": true } }
+```
+
+**H2** — `monthlyIncome*`, `tenorMonths*`, `ratesId*`, `dpPercentage*`, `existingInstallment`.
+
+```json
+{ "data": { "maxMonthlyInstallment": 8000000, "maxLoanAmount": 1012176502,
+  "maxPropertyPrice": 1265220627, "currentDsr": 8, "dsrLimit": 40, "eligible": true,
+  "tenorMonths": 240, "interestRate": 7.25 } }
+```
+
+**H3** — `simulationType*` (`INSTALLMENT`/`AFFORDABILITY`) + field H1/H2. Respons berisi `simulationsId`.
+
+### I. Pengajuan
+
+**I1** body:
+
+| Field | Isi |
+|---|---|
+| `propertiesId*`, `ratesId*`, `branchesId*` | properti AVAILABLE, produk aktif, cabang aktif |
+| `tenorMonths*`, `dpPercentage*`, `dpSource*` | dalam batas G4 |
+| `monthlyIncome*`, `existingInstallment` | rupiah |
+| `birthDate*` | `YYYY-MM-DD`, usia ≥ `minAgeYears` |
+| `maritalStatus*`, `address*` (≥ 10 karakter) | |
+| `employmentStatus*`, `companyName*`, `position`, `employmentDurationMonths*` | |
+| `statementsAccepted*` | harus `true` |
+| `previousApplicationsId`, `reuseDocumentIds` | ajukan ulang; dokumen KTP/NPWP boleh dipakai ulang |
+
+Urutan pemeriksaan: 403 CONSENT_REQUIRED → 409 ACTIVE_APPLICATION_EXISTS (`details.applicationsId`)
+→ 422 BUSINESS_RULE_VIOLATED. DSR di atas batas **tidak** menolak pengajuan; tier risiko menjadi HIGH dan STAFF yang memutuskan.
+
+**I2** query: `status` (CSV), `city`, `branchesId`, `appUsersId`, `from`, `to`, `q` (nomor/nama),
+`sort` (`submittedAt`, `-submittedAt`, `decidedAt`, `-decidedAt`), `page`, `pageSize`. NASABAH hanya melihat miliknya.
+
+```json
+{ "applicationsId": 21, "applicationNumber": "KPR-00007", "status": "UNDER_REVIEW",
+  "submittedAt": "2026-12-02T06:55:08.834Z", "decidedAt": null, "loanAmount": 500000000,
+  "tenorMonths": 180, "monthlyInstallment": 4564314, "applicantName": "SIM Andi Pratama",
+  "propertyName": "…", "propertyArea": "…", "city": "Depok", "branchName": "KC Bekasi (dummy)",
+  "hasRequestedDocs": false }
+```
+
+**I3** — objek gabungan: `application`, `property`, `rate`, `branch`, `applicant`, `documents`, `score`,
+`decision`, `requestedDocs`, `revisionDueDate`, `simulations`. STAFF juga menerima `applicant.identity`
+(hasil baca KTP/NPWP, NIK tersamar).
+
+**I4** — `channel*` (`WONDR_PUSH`/`WONDR_PIN`), `wondrConfirmationToken` (untuk PIN; PIN tidak pernah dikirim ke BHAP).
+**I5** — status konfirmasi. Keduanya mengembalikan:
+
+```json
+{ "data": { "confirmationId": "cf-21-1796867165604", "status": "PENDING",
+  "expiresAt": "2026-12-10T02:09:20.560Z", "decidedAt": null } }
+```
+
+Aturannya (semua status disimpan di database):
+
+- `WONDR_PUSH` → `PENDING`, kedaluwarsa 120 detik (`EXPIRED`).
+- `WONDR_PIN` + `wondrConfirmationToken` → langsung `APPROVED`, dan semua `PENDING` untuk pengajuan
+  yang sama ikut `APPROVED`. Inilah cara web (polling I5) menerima hasil konfirmasi dari aplikasi.
+- 409 INVALID_STATE_TRANSITION bila pengajuan sudah final.
+
+### J. Dokumen
+
+**J1** — multipart: `docType*` (`KTP`/`NPWP`/`SLIP_GAJI`/`REKENING_KORAN`) dan `file*`
+(PDF/JPG/PNG ≤ 5 MB). Hanya di status SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION.
+Unggah ulang jenis yang sama → versi lama `SUPERSEDED`. Unggahan pertama memindah SUBMITTED → DOCUMENT_VERIFICATION.
+
+**J2** item:
+
+```json
+{ "documentsId": 22, "applicationsId": 21, "docType": "KTP", "verificationStatus": "VERIFIED",
+  "mimeType": "image/png", "fileSize": 218320, "fileName": "…png",
+  "uploadedAt": "2026-12-02T07:09:42.270Z", "rejectionReason": null,
+  "verifiedAt": "2026-12-02T08:49:59.783Z", "verifiedByName": "SIM Hendra Wijaya", "isLatest": true }
+```
+
+**J3** — berkas asli (bukan JSON).
+
+**J4** — `verificationStatus*` (`VERIFIED`/`REJECTED`), `rejectionReason` (wajib bila REJECTED, ≥ 5 karakter).
+Hanya di DOCUMENT_VERIFICATION dan hanya versi terbaru.
+- REJECTED → pengajuan ke DOCUMENT_REVISION, dokumen masuk `requestedDocs`, tenggat = hari ini (WIB) + 7.
+- Keempat dokumen VERIFIED → CREDIT_SCORING, skor dihitung otomatis, lalu UNDER_REVIEW.
+
+**J5** — tanpa body. Hanya di DOCUMENT_REVISION setelah semua dokumen yang diminta diunggah ulang;
+kembali ke DOCUMENT_VERIFICATION. 409 DOCUMENTS_INCOMPLETE bila belum.
+
+### K–L. Skor dan keputusan
+
+**K2**:
+
+```json
+{ "data": { "scoresId": 22, "score": 70.24, "riskTier": "MEDIUM", "ruleVersion": "v1.0",
+  "calculatedAt": "2026-12-02T08:54:00.619Z",
+  "breakdown": { "dsr": 15.24, "dsrRatio": 30.43, "employment": 20, "dp": 10, "tenure": 15, "age": 10,
+                 "dsrLimitPercent": 35, "overDsrLimit": false },
+  "dsrLimit": 35 } }
+```
+
+`dsrLimit` adalah batas DSR yang berlaku saat skor dihitung. **K1** menghitung ulang (201, bentuk sama).
+
+**L1** — STAFF saja, di status UNDER_REVIEW:
+
+| Field | Isi |
+|---|---|
+| `action*` | `APPROVE`, `REJECT`, `REQUEST_REVISION` |
+| `notes` | wajib (≥ 5 karakter) untuk REJECT, REQUEST_REVISION, dan APPROVE dengan risiko HIGH |
+| `approvedAmount` | plafon disetujui (APPROVE) |
+| `requestedDocs` | wajib untuk REQUEST_REVISION: `[{ "docType", "reason" }]`, maks 4 |
+| `dueDate` | tenggat perbaikan `YYYY-MM-DD` (default hari ini WIB + 7) |
+| `suggestions` | saran untuk nasabah, maks 10 |
+
+### M. Linimasa
+
+**M1** — urut kronologis:
+`{ "fromStatus", "toStatus", "changedAt", "changedByName", "actorRole", "notes", "event", "docType" }`.
+Baris dengan `event` terisi bukan perpindahan status (misalnya dokumen diunggah ulang).
+
+### N. Notifikasi dan perangkat
+
+**N1** — query `unread`, `page`, `pageSize`. Item:
+`{ "notificationsId", "type", "title", "body", "applicationsId", "applicationNumber", "createdAt", "readAt" }`.
+**N4** — `{ "count": 3 }`. **N2/N3** — 204; notifikasi milik orang lain → 404.
+
+**N5** — `pushToken*`, `platform*` (`android`/`ios`). Respons 201:
+`{ "devicesId": 1, "platform": "android", "registeredAt": "…" }`.
+Token yang sama didaftarkan ulang memperbarui baris yang sama dan memindahkannya ke pengguna yang login.
+Pengiriman push belum ada (MVP cukup in-app).
+
+### O. Dashboard
+
+Query O1: `from`, `to` (`YYYY-MM-DD`, berdasarkan tanggal pengajuan), `branchesId`. O2, O3, O4 tanpa filter.
+
+**O1**:
+
+```json
+{ "data": { "totalApplications": 8, "submitted": 1, "documentVerification": 0, "documentRevision": 1,
+  "creditScoring": 1, "underReview": 2, "approved": 2, "rejected": 1,
+  "approvalRate": 66.7, "avgProcessingDays": 3, "totalApprovedLoan": 1072000000,
+  "period": { "from": null, "to": null } } }
+```
+
+`approvalRate` = `round1(approved / diputus × 100)`, `null` bila belum ada keputusan.
+
+**O2** — per kota: `city`, `totalApplications`, `activeApplications`, `approved`, `rejected`, `totalApprovedLoan`.
+**O3** (ADMIN) — hanya jenis dengan jumlah > 0: `[{ "type": "PROPERTY_NO_PHOTO", "count": 1, "link": "/admin/properti" }]`.
+**O4** — per cabang: field O2 + `branchesId`, `branchName`, `activeStaff`.
+
+### P. Audit
+
+**P1** — query `entityType` (CSV: `RATE`, `SIMULATION_PARAMETER`, `PROPERTY`, `USER`), `entityId`, `page`, `pageSize`.
+Satu baris per field yang berubah: `entityType`, `entityId`, `field`, `oldValue`, `newValue`, `changedByName`, `changedAt`, `reason`.
+
+### Q. Health
+
+**Q1** — `{ "status": "ok", "version": "1.0.0", "services": { "database": "up" }, "time": "…" }`; 503 bila database mati.
+
+## 7. Alur status pengajuan
+
+```text
+SUBMITTED ──(J1 unggahan pertama)──► DOCUMENT_VERIFICATION
+DOCUMENT_VERIFICATION ──(J4 REJECTED)──► DOCUMENT_REVISION ──(J5)──► DOCUMENT_VERIFICATION
+DOCUMENT_VERIFICATION ──(J4: 4 dokumen VERIFIED)──► CREDIT_SCORING ──(skor otomatis)──► UNDER_REVIEW
+UNDER_REVIEW ──(L1 APPROVE)──► APPROVED
+UNDER_REVIEW ──(L1 REJECT)──► REJECTED
+UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
+```
+
+- Status **aktif**: SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, CREDIT_SCORING, UNDER_REVIEW.
+  Selama ada satu yang aktif, nasabah tidak bisa membuat pengajuan baru.
+- Status **final**: APPROVED, REJECTED.
+- Aksi pada status yang tidak sesuai → 409 INVALID_STATE_TRANSITION
+  ("Status pengajuan sudah berubah. Muat ulang halaman…").
+
+## 8. Enum
+
+| Enum | Nilai |
+|---|---|
+| Peran | `NASABAH`, `STAFF`, `ADMIN` |
+| Status pengajuan | `SUBMITTED`, `DOCUMENT_VERIFICATION`, `DOCUMENT_REVISION`, `CREDIT_SCORING`, `UNDER_REVIEW`, `APPROVED`, `REJECTED` |
+| Jenis dokumen | `KTP`, `NPWP`, `SLIP_GAJI`, `REKENING_KORAN` |
+| Status dokumen | `PENDING`, `VERIFIED`, `REJECTED`, `SUPERSEDED` |
+| Status pekerjaan | `KARYAWAN_TETAP`, `KARYAWAN_KONTRAK`, `PNS_BUMN`, `WIRASWASTA`, `PROFESIONAL` |
+| Status pernikahan | `BELUM_MENIKAH`, `MENIKAH`, `CERAI` |
+| Sumber DP | `TABUNGAN`, `HIBAH_KELUARGA`, `PENJUALAN_ASET`, `LAINNYA` |
+| Tipe properti | `RUMAH`, `RUKO` |
+| Status properti | `AVAILABLE`, `SOLD`, `INACTIVE` |
+| Keputusan | `APPROVE`, `REJECT`, `REQUEST_REVISION` |
+| Tier risiko | `LOW`, `MEDIUM`, `HIGH` |
+| Jenis simulasi | `INSTALLMENT`, `AFFORDABILITY` |
+| Kanal konfirmasi | `WONDR_PUSH`, `WONDR_PIN` |
+| Status konfirmasi | `PENDING`, `APPROVED`, `EXPIRED`, `DECLINED` |
+| Platform perangkat | `android`, `ios` |
+| Status undangan | `PENDING`, `ACCEPTED` |
+| Jenis audit | `RATE`, `SIMULATION_PARAMETER`, `PROPERTY`, `USER` |
+
+## 9. Kode error
+
+★ = klien menampilkan `message` dari server.
+
+| Kode | HTTP | Kapan | Pesan |
+|---|---|---|---|
+| VALIDATION_FAILED ★ | 400 | field wajib kosong / format salah (`details[]`) | pesan per field |
+| TOKEN_MISSING | 401 | tanpa token | "Sesi kamu berakhir. Silakan masuk lagi." |
+| TOKEN_EXPIRED | 401 | access token kedaluwarsa → refresh sekali | sama |
+| TOKEN_INVALID | 401 | token rusak / dicabut / akun nonaktif | sama |
+| CREDENTIALS_INVALID | 401 | login gagal | "Email atau kata sandi salah." |
+| ROLE_FORBIDDEN | 403 | peran tidak berhak | "Peranmu tidak berhak melakukan aksi ini." |
+| CONSENT_REQUIRED | 403 | C1 belum disetujui | "Berikan persetujuan berbagi data wondr dulu sebelum mengajukan KPR." |
+| NOT_FOUND ★ | 404 | data tidak ada / bukan milik | pesan server |
+| DUPLICATE ★ | 409 | email / nama sudah ada | pesan server |
+| INVALID_STATE_TRANSITION | 409 | status sudah berubah | "Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru." |
+| DOCUMENTS_INCOMPLETE | 409 | dokumen yang diminta belum lengkap | "Dokumen yang diminta belum lengkap. Unggah semua dokumen dulu." |
+| ACTIVE_APPLICATION_EXISTS | 409 | masih ada pengajuan aktif | "Kamu masih punya pengajuan yang sedang berjalan. Selesaikan dulu sebelum mengajukan lagi." |
+| FILE_TOO_LARGE / PAYLOAD_TOO_LARGE | 413 | berkas > 5 MB | "Ukuran file maksimal 5 MB." |
+| FILE_TYPE_UNSUPPORTED | 415 | format salah | "Format file belum didukung. Pakai PDF, JPG, atau PNG." |
+| BUSINESS_RULE_VIOLATED ★ | 422 | aturan bisnis (usia, DP, tenor, …) | pesan server |
+| RATE_LIMITED | 429 | terlalu sering | "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi." |
+| INTERNAL_ERROR | 500 | galat server | "Terjadi kesalahan di server. Coba lagi beberapa saat lagi." |
+| SERVICE_UNAVAILABLE | 503 | service / database turun | "Layanan sedang tidak tersedia. Coba lagi beberapa saat lagi." |
+| AI_UNAVAILABLE, IDENTITY_VERIFICATION_UNAVAILABLE, CREDIT_BUREAU_UNAVAILABLE | 503 | integrasi tidak aktif (endpoint di luar handoff) | pesan server |
+
+## 10. Waktu dan tanggal
+
+- Semua waktu di JSON adalah **UTC** (akhiran `Z`). Klien mengonversi ke WIB untuk tampilan.
+- Tanggal tanpa jam (`birthDate`, `revisionDueDate`, `dueDate`, `pksValidUntil`, `effectiveDate`) dikirim
+  `YYYY-MM-DD` dan tidak dikonversi zona waktu.
+- Tenggat dan "hari ini" dalam aturan bisnis dihitung dalam WIB.
+- Di database, kolom `TIMESTAMP` menyimpan jam UTC. Server Oracle **harus** berjalan dengan zona waktu UTC;
+  bhap-api dan notification mengatur sesi ke UTC, service auth memakai `hibernate.jdbc.time_zone: UTC`.
+
+## 11. Catatan implementasi dan hal yang masih terbuka
+
+**Berbeda dari mock handoff, sudah disepakati di kode**
+
+- **B3** dari data nasabah yang login (pengajuan terakhir, KTP, akun); `accountMasked` selalu `null`
+  karena BHAP tidak menyimpan rekening. Integrasi wondr sungguhan masih terbuka.
+- **I4/I5** tanpa persetujuan otomatis: push menunggu PIN dari aplikasi, atau kedaluwarsa.
+- **O1** `approvalRate` 1 desimal (mengikuti §7.7; contoh `50` di handoff tetap valid sebagai number).
+- **A4** mewajibkan access token.
+- **F2** STAFF juga bisa membuka properti INACTIVE.
+
+**Masih terbuka (keputusan bank/tim)**
+
+| Topik | Kondisi sekarang |
+|---|---|
+| T1 — login mobile lewat wondr (token exchange) | belum ada; mobile memakai A2 |
+| T3 — tolak otomatis bila tenggat revisi lewat | belum ada job; tenggat hanya disimpan |
+| T4 — STAFF dibatasi per cabang | STAFF melihat semua cabang |
+| T12 — email undangan & set password | akun dibuat `PENDING` dengan password acak; belum ada email |
+| Integrasi wondr (B3, I4, I5) | dari data BHAP sendiri (lihat atas) |
+| N5 — pengiriman push | token tersimpan; pengiriman belum ada |
+
+## 12. Endpoint di luar handoff
+
+Tetap tersedia; tidak dipakai FE saat ini kecuali disebut.
+
+| Method & path | Peran | Isi |
+|---|---|---|
+| `PATCH /users/me/password` | Semua | ganti password (`currentPassword`, `newPassword`); mencabut sesi lain |
+| `PATCH /users/{id}/role` | ADMIN | ubah peran (pakai B7) |
+| `GET /developers/{id}` | STAFF, ADMIN | detail developer |
+| `DELETE /properties/{id}` | ADMIN | hapus properti; ditolak bila ada pengajuan aktif, menjadi INACTIVE bila punya riwayat |
+| `GET /properties/{id}/images/{imageId}/file` | Publik | berkas foto (nilai `imageUrl`) |
+| `GET /rates/{id}` | Publik | detail produk bunga |
+| `GET /simulations`, `DELETE /simulations/{id}` | NASABAH | simulasi tersimpan |
+| `POST /applications/{id}/documents/{docId}/assist` | STAFF | baca dokumen dengan AI |
+| `GET /applications/{id}/score/explain` | Pemilik, STAFF, ADMIN | penjelasan skor (AI) |
+| `POST /applications/{id}/decision/draft-notes` | STAFF | draf catatan keputusan (AI) |
+| `POST /applications/{id}/identity-check` | STAFF | cek Dukcapil (mock) |
+| `POST /applications/{id}/credit-bureau-check` | STAFF | cek biro kredit (mock) |
+| `GET /dashboard/pipeline` | STAFF, ADMIN | jumlah & umur pengajuan per status |
+
+## 13. Postman
+
+File: `BHAP API v1 (Handoff).postman_collection.json` (root repo). Nama request diawali ID handoff.
+
+1. Impor, lalu pastikan variabel `baseUrl` = `http://localhost:8080/api/v1`.
+2. Jalankan folder **A Auth**: login andi (NASABAH), STAFF, ADMIN, lalu register + login nasabah baru.
+   Token tersimpan otomatis. Password akun contoh: `rahasia123`.
+3. Folder **D** (cabang) dijalankan sebelum **B**, lalu **E, F, G** menyimpan ID developer, properti, dan bunga.
+4. Alur pengajuan memakai nasabah baru: **C1** (persetujuan) → **I1** → **I4/I5** → **J1** ×4 (pilih berkas di tab Body)
+   → **J4** tolak SLIP_GAJI → **J1** unggah ulang → **J5** → **J4** ×4 (STAFF) → **K1/K2** → **L1**.
+5. Folder **Z** logout semua sesi.
+
+Setiap request punya tes kode HTTP, jadi bisa dijalankan dengan Collection Runner.
+Request selain GET mengubah data: pakai hanya di database development.
+Setiap request punya satu contoh respons, hasil menjalankan collection dari atas ke bawah di BHAP Dev
+(token di contoh login/refresh diganti placeholder).

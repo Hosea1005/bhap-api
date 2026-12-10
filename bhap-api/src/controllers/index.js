@@ -8,6 +8,10 @@ import { createDocumentController } from './documentController.js';
 import { createReviewController } from './reviewController.js';
 import { createDashboardController } from './dashboardController.js';
 import { createComplianceController } from './complianceController.js';
+import { createBranchController } from './branchController.js';
+import { createNotificationController } from './notificationController.js';
+import { createDeviceController } from './deviceController.js';
+import { createAuditLogController } from './auditLogController.js';
 
 /**
  * @param {{
@@ -22,7 +26,11 @@ import { createComplianceController } from './complianceController.js';
  *   decisionService: import('../services/decisionService.js').default,
  *   dashboardService: import('../services/dashboardService.js').default,
  *   healthService: import('../services/healthService.js').default,
- *   complianceService: import('../services/complianceService.js').default
+ *   complianceService: import('../services/complianceService.js').default,
+ *   branchService: import('../services/branchService.js').default,
+ *   notificationService: import('../services/notificationService.js').default,
+ *   deviceService: import('../services/deviceService.js').default,
+ *   auditLogService: import('../services/auditLogService.js').default
  * }} services
  */
 function createControllers(services) {
@@ -37,6 +45,10 @@ function createControllers(services) {
     review: createReviewController(services),
     dashboard: createDashboardController(services),
     compliance: createComplianceController(services),
+    branch: createBranchController(services),
+    notification: createNotificationController(services),
+    device: createDeviceController(services),
+    auditLog: createAuditLogController(services),
   };
 }
 

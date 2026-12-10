@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import env from './config/env.js';
 import logger from './utils/logger.js';
 
@@ -17,6 +19,13 @@ import ApprovalRepository from './repositories/approvalRepository.js';
 import SimulationRepository from './repositories/simulationRepository.js';
 import DashboardRepository from './repositories/dashboardRepository.js';
 import OutboxRepository from './repositories/outboxRepository.js';
+import BranchRepository from './repositories/branchRepository.js';
+import RevisionRequestRepository from './repositories/revisionRequestRepository.js';
+import ConfirmationRepository from './repositories/confirmationRepository.js';
+import AuditLogRepository from './repositories/auditLogRepository.js';
+import SimulationParameterRepository from './repositories/simulationParameterRepository.js';
+import InboxNotificationRepository from './repositories/inboxNotificationRepository.js';
+import DeviceRepository from './repositories/deviceRepository.js';
 
 // Layanan teknis (integrasi luar)
 import JwtTokenService from './integrations/security/JwtTokenService.js';
@@ -41,6 +50,20 @@ import DashboardService from './services/dashboardService.js';
 import HealthService from './services/healthService.js';
 import ComplianceService from './services/complianceService.js';
 import OutboxRelayService from './services/outboxRelayService.js';
+import SimulationParameterService from './services/simulationParameterService.js';
+import BranchService from './services/branchService.js';
+import NotificationService from './services/notificationService.js';
+import DeviceService from './services/deviceService.js';
+import AuditLogService from './services/auditLogService.js';
+
+// Versi untuk /health (Q1), dibaca sekali saat start.
+const APP_VERSION = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  } catch {
+    return 'unknown';
+  }
+})();
 
 /**
  * Satu-satunya tempat repository, integrasi, dan service dirakit.
@@ -73,6 +96,23 @@ async function buildContainer() {
   const approvals = new ApprovalRepository();
   const simulations = new SimulationRepository();
   const dashboard = new DashboardRepository();
+  const branches = new BranchRepository();
+  const revisionRequests = new RevisionRequestRepository();
+  const confirmations = new ConfirmationRepository();
+  const auditLogs = new AuditLogRepository();
+  const simulationParameterRows = new SimulationParameterRepository();
+  const inboxNotifications = new InboxNotificationRepository();
+  const devices = new DeviceRepository();
+
+  // Satu sumber aturan simulasi (G4/G5) untuk simulasi, pengajuan, dokumen,
+  // scoring, keputusan, dan harga pratinjau katalog. Menggantikan
+  // DSR_LIMIT_PERCENT di env.
+  const parameters = new SimulationParameterService({
+    parameters: simulationParameterRows,
+    auditLogs,
+    rates,
+    unitOfWork,
+  });
 
   // ---------------------------------------------------------------- integrasi
   const tokenService = new JwtTokenService(env.jwt);
@@ -180,11 +220,14 @@ async function buildContainer() {
   // ------------------------------------------------------------------ service
   const services = {
     developerService: new DeveloperService({ developers }),
-    rateService: new RateService({ rates }),
+    rateService: new RateService({ rates, auditLogs, unitOfWork }),
     propertyService: new PropertyService({
       properties,
       propertyImages,
       developers,
+      rates,
+      parameters,
+      auditLogs,
       fileStorage,
       unitOfWork,
     }),
@@ -194,31 +237,38 @@ async function buildContainer() {
       fileStorage,
       unitOfWork,
     }),
+    simulationParameterService: parameters,
     simulationService: new SimulationService({
       rates,
-      dsrLimitPercent: env.business.dsrLimitPercent,
       simulations,
       properties,
+      parameters,
     }),
     applicationService: new ApplicationService({
       applications,
       properties,
       rates,
+      branches,
       statusHistory,
       unitOfWork,
       documents,
       scores,
+      approvals,
+      revisionRequests,
+      confirmations,
       simulations,
       identities,
+      parameters,
     }),
     documentService: new DocumentService({
       applications,
       documents,
       statusHistory,
+      revisionRequests,
       fileStorage,
       unitOfWork,
       scores,
-      dsrLimitPercent: env.business.dsrLimitPercent,
+      parameters,
       ruleVersion: env.business.scoringRuleVersion,
       users,
       identities,
@@ -230,20 +280,25 @@ async function buildContainer() {
       scores,
       statusHistory,
       unitOfWork,
-      dsrLimitPercent: env.business.dsrLimitPercent,
+      parameters,
       ruleVersion: env.business.scoringRuleVersion,
       creditInsightService,
     }),
     decisionService: new DecisionService({
       applications,
       approvals,
-      documents,
       scores,
       statusHistory,
+      revisionRequests,
       unitOfWork,
+      parameters,
     }),
     dashboardService: new DashboardService({ dashboard }),
-    healthService: new HealthService({ dashboard }),
+    healthService: new HealthService({ dashboard, version: APP_VERSION }),
+    branchService: new BranchService({ branches }),
+    notificationService: new NotificationService({ inboxNotifications }),
+    deviceService: new DeviceService({ devices }),
+    auditLogService: new AuditLogService({ auditLogs }),
     complianceService: new ComplianceService({
       applications,
       users,

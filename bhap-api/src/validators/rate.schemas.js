@@ -1,14 +1,26 @@
 import { z } from 'zod';
-import { pagination, booleanish, dateOnly } from './common.schemas.js';
+import { booleanish, dateOnly } from './common.schemas.js';
+
+const tenor = z.coerce.number().int().min(12).max(360);
+
+const rateFields = {
+  rateName: z.string().trim().min(3).max(100),
+  // ck_gry_rates_interest: lebih dari 0, kurang dari 100.
+  interestRate: z.coerce.number().gt(0).lt(100),
+  // Masa bunga tetap (bulan). null = bunga mengambang sejak awal.
+  fixedPeriodMonths: z.coerce.number().int().min(1).max(360).nullable(),
+  minTenorMonths: tenor,
+  maxTenorMonths: tenor,
+  isActive: z.boolean(),
+  effectiveDate: dateOnly,
+};
 
 const createRate = z
   .object({
-    rateName: z.string().trim().min(3).max(100),
-    // ck_gry_rates_interest: lebih dari 0, kurang dari 100.
-    interestRate: z.coerce.number().gt(0).lt(100),
-    minTenorMonths: z.coerce.number().int().min(12).max(360),
-    maxTenorMonths: z.coerce.number().int().min(12).max(360),
-    effectiveDate: dateOnly.optional(),
+    ...rateFields,
+    fixedPeriodMonths: rateFields.fixedPeriodMonths.optional(),
+    isActive: rateFields.isActive.optional(),
+    effectiveDate: rateFields.effectiveDate.optional(),
   })
   .refine((value) => value.maxTenorMonths >= value.minTenorMonths, {
     message: 'Tenor maksimum tidak boleh lebih kecil dari tenor minimum.',
@@ -16,14 +28,15 @@ const createRate = z
   });
 
 const updateRate = z.object({
-  rateName: z.string().trim().min(3).max(100).optional(),
-  interestRate: z.coerce.number().gt(0).lt(100).optional(),
-  minTenorMonths: z.coerce.number().int().min(12).max(360).optional(),
-  maxTenorMonths: z.coerce.number().int().min(12).max(360).optional(),
+  rateName: rateFields.rateName.optional(),
+  interestRate: rateFields.interestRate.optional(),
+  fixedPeriodMonths: rateFields.fixedPeriodMonths.optional(),
+  minTenorMonths: tenor.optional(),
+  maxTenorMonths: tenor.optional(),
   isActive: z.boolean().optional(),
 });
 
-const listRates = pagination.extend({ includeInactive: booleanish.optional() });
+const listRates = z.object({ includeInactive: booleanish.optional() });
 
 export {
   createRate,

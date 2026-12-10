@@ -14,8 +14,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /** Satu-satunya tempat exception diterjemahkan ke response -- sama prinsipnya dengan errorHandler.js di Node. */
 @RestControllerAdvice
@@ -30,16 +31,41 @@ public class GlobalExceptionHandler {
         if (ex.getRetryAfterSeconds() != null) {
             response.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
         }
+        if (ex.getField() != null) {
+            List<Map<String, String>> details = List.of(Map.of(
+                "field", ex.getField(), "issue", "invalid", "message", ex.getMessage()));
+            return response.body(Map.of("error", new ApiError(ex.getCode(), ex.getMessage(), details)));
+        }
         return response.body(Map.of("error", new ApiError(ex.getCode(), ex.getMessage())));
     }
 
+    /**
+     * Pesan utama = pesan isian pertama (handoff §6), details = semua isian.
+     * Error di level objek (mis. @AssertTrue "Tidak ada isian yang diubah.")
+     * tidak punya field; field-nya dikosongkan.
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, ApiError>> handleValidation(MethodArgumentNotValidException ex) {
-        String message = ex.getBindingResult().getFieldErrors().stream()
-            .map(FieldError::getDefaultMessage)
-            .collect(Collectors.joining("; "));
+        List<Map<String, String>> details = new ArrayList<>();
+        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+            String field = error.getField();
+            // @AssertTrue isAnyFieldPresent() muncul sebagai field "anyFieldPresent".
+            if (field.startsWith("anyFieldPresent")) field = "";
+            details.add(Map.of(
+                "field", field,
+                "issue", error.getCode() == null ? "invalid" : error.getCode(),
+                "message", String.valueOf(error.getDefaultMessage())));
+        }
+        ex.getBindingResult().getGlobalErrors().forEach(error -> details.add(Map.of(
+            "field", "",
+            "issue", error.getCode() == null ? "invalid" : error.getCode(),
+            "message", String.valueOf(error.getDefaultMessage()))));
+
+        String message = details.isEmpty()
+            ? "Ada isian yang belum sesuai. Periksa lagi lalu coba kirim."
+            : details.get(0).get("message");
         return ResponseEntity.badRequest()
-            .body(Map.of("error", new ApiError("VALIDATION_FAILED", message)));
+            .body(Map.of("error", new ApiError("VALIDATION_FAILED", message, details)));
     }
 
     /**
@@ -65,7 +91,7 @@ public class GlobalExceptionHandler {
             case "NOT_ACCEPTABLE" -> "Format response yang diminta tidak didukung.";
             case "UNSUPPORTED_MEDIA_TYPE" -> "Content-Type tidak didukung. Gunakan application/json.";
             case "VALIDATION_FAILED" -> "Request tidak valid.";
-            default -> "Terjadi kesalahan di server. Silakan coba lagi.";
+            default -> "Terjadi kesalahan di server. Coba lagi beberapa saat lagi.";
         };
 
         if (status.is5xxServerError()) {
@@ -82,7 +108,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, ApiError>> handleBadRequest(Exception ex) {
         log.warn("client error 400: {}", ex.getMessage());
         String message = ex instanceof HttpMessageNotReadableException
-            ? "Body request bukan JSON yang valid."
+            ? "Isian tidak terbaca. Periksa lagi lalu coba kirim."
             : "Parameter request tidak valid.";
         return ResponseEntity.badRequest()
             .body(Map.of("error", new ApiError("VALIDATION_FAILED", message)));
@@ -97,6 +123,6 @@ public class GlobalExceptionHandler {
         // pesan teknis/stack trace tidak pernah sampai ke klien).
         log.error("unhandled exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(Map.of("error", new ApiError("INTERNAL_ERROR", "Terjadi kesalahan di server. Silakan coba lagi.")));
+            .body(Map.of("error", new ApiError("INTERNAL_ERROR", "Terjadi kesalahan di server. Coba lagi beberapa saat lagi.")));
     }
 }

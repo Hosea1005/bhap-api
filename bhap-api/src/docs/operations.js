@@ -9,7 +9,11 @@
 export default Object.freeze({
   'GET /health': ['Status API dan koneksi database (503 bila database mati)'],
 
-  'GET /developers': ['Daftar developer'],
+  'GET /branches': ['Daftar cabang pemroses (publik); includeInactive=true hanya dengan token ADMIN'],
+  'POST /branches': ['Tambah cabang', 201],
+  'PATCH /branches/:id': ['Ubah / nonaktifkan cabang'],
+
+  'GET /developers': ['Daftar developer; publik {developersId, name, propertyCount}, STAFF/ADMIN lengkap + meta'],
   'GET /developers/:id': ['Detail developer'],
   'POST /developers': ['Tambah developer', 201],
   'PATCH /developers/:id': ['Ubah developer'],
@@ -17,9 +21,13 @@ export default Object.freeze({
   'GET /rates': ['Daftar produk bunga aktif; includeInactive=true hanya berlaku dengan token ADMIN'],
   'GET /rates/:id': ['Detail produk bunga'],
   'POST /rates': ['Tambah produk bunga', 201],
-  'PATCH /rates/:id': ['Ubah produk bunga'],
+  'PATCH /rates/:id': ['Ubah produk bunga (tercatat di audit)'],
 
-  'GET /properties': ['Showcase properti; status=ALL atau INACTIVE hanya berlaku dengan token ADMIN'],
+  'GET /simulation-parameters': ['Aturan simulasi: DSR, DP, tenor, umur, ukuran file, asumsi pratinjau'],
+  'PATCH /simulation-parameters': ['Ubah aturan simulasi (tercatat di audit)'],
+
+  'GET /properties': ['Showcase properti; status=ALL/SOLD/INACTIVE hanya berlaku dengan token ADMIN'],
+  'GET /properties/locations': ['Kota yang punya properti tersedia, beserta jumlahnya'],
   'GET /properties/:id': ['Detail properti, developer, dan galeri foto'],
   'POST /properties': ['Tambah properti', 201],
   'PATCH /properties/:id': ['Ubah data properti'],
@@ -32,18 +40,21 @@ export default Object.freeze({
   'GET /properties/:id/images/:imageId/file': ['Berkas foto'],
   'POST /properties/:id/images': ['Unggah foto properti', 201],
   'PATCH /properties/:id/images/:imageId/primary': ['Jadikan foto utama'],
-  'DELETE /properties/:id/images/:imageId': ['Hapus foto selain foto utama'],
+  'DELETE /properties/:id/images/:imageId': ['Hapus foto; foto berikutnya otomatis jadi utama', 204],
 
   'POST /simulations/installment': ['Simulasi cicilan'],
   'POST /simulations/affordability': ['Cek kemampuan'],
   'POST /simulations': ['Simpan simulasi', 201],
   'GET /simulations': ['Simulasi tersimpan milik sendiri'],
-  'DELETE /simulations/:id': ['Hapus simulasi milik sendiri'],
+  'DELETE /simulations/:id': ['Hapus simulasi milik sendiri', 204],
 
   'POST /applications': ['Buat pengajuan KPR', 201],
   'GET /applications': ['Daftar pengajuan; nasabah hanya melihat miliknya'],
   'GET /applications/:id': ['Detail pengajuan, dokumen, skor, dan simulasi terkait (pemilik, STAFF, ADMIN); STAFF juga menerima applicant.identity'],
   'GET /applications/:id/timeline': ['Linimasa status (pemilik, STAFF, ADMIN)'],
+  'POST /applications/:id/confirmations': ['Minta konfirmasi pengajuan lewat wondr', 201],
+  'GET /applications/:id/confirmations/:confirmationId': ['Status konfirmasi wondr'],
+  'POST /applications/:id/revision-submissions': ['Kirim perbaikan dokumen; kembali ke DOCUMENT_VERIFICATION'],
 
   'POST /applications/:id/documents': ['Unggah dokumen (pemilik)', 201],
   'GET /applications/:id/documents': ['Daftar dokumen (pemilik, STAFF, ADMIN)'],
@@ -70,6 +81,16 @@ export default Object.freeze({
   'GET /dashboard/summary': ['Ringkasan pengajuan; from/to berdasarkan tanggal pengajuan'],
   'GET /dashboard/by-city': ['Ringkasan per kota'],
   'GET /dashboard/pipeline': ['Jumlah dan umur pengajuan per status'],
+  'GET /dashboard/by-branch': ['Ringkasan per cabang + jumlah petugas aktif'],
+  'GET /dashboard/attention': ['Hal yang perlu ditindak admin (hanya jumlah > 0)'],
+
+  'GET /notifications': ['Notifikasi in-app milik sendiri'],
+  'GET /notifications/unread-count': ['Jumlah notifikasi belum dibaca'],
+  'PATCH /notifications/:id/read': ['Tandai satu notifikasi dibaca', 204],
+  'PATCH /notifications/read-all': ['Tandai semua notifikasi dibaca', 204],
+  'POST /devices': ['Daftarkan token push perangkat (nasabah)', 201],
+
+  'GET /audit-logs': ['Riwayat perubahan bunga, parameter, properti, pengguna'],
 
   'POST /applications/:id/identity-check': [
     'Verifikasi NIK ke Dukcapil & bandingkan dengan data pengajuan (saran saja; EKYC_PROVIDER=mock untuk dummy ~3 detik, atau EKYC_API_KEY untuk vendor asli)',

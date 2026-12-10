@@ -14,11 +14,16 @@ DROP VIEW IF EXISTS gry_query_utama;
 DROP VIEW IF EXISTS gry_cek_validasi;
 DROP VIEW IF EXISTS gry_lap_tanpa_pasangan;
 DROP VIEW IF EXISTS gry_lap_ringkasan;
-SELECT documents_id, file_url FROM gry_documents;
 
 -- tabel child lebih dulu
+-- Dibuat oleh 12-handoff.sql; semuanya child dari tabel di bawah.
+DROP TABLE IF EXISTS gry_inbox_notifications PURGE;
+DROP TABLE IF EXISTS gry_app_confirmations PURGE;
+DROP TABLE IF EXISTS gry_revision_requests PURGE;
+DROP TABLE IF EXISTS gry_audit_logs PURGE;
+DROP TABLE IF EXISTS gry_simulation_parameters PURGE;
+DROP TABLE IF EXISTS gry_application_counters PURGE;
 -- Dibuat oleh 09-identitas-pemohon.sql; harus dihapus sebelum gry_app_users (FK).
-SELECT * FROM gry_app_users
 DROP TABLE IF EXISTS gry_outbox_events PURGE;
 DROP TABLE IF EXISTS gry_applicant_identities PURGE;
 DROP TABLE IF EXISTS gry_approvals PURGE;
@@ -34,6 +39,8 @@ DROP TABLE IF EXISTS gry_properties PURGE;
 DROP TABLE IF EXISTS gry_rates PURGE;
 DROP TABLE IF EXISTS gry_developers PURGE;
 DROP TABLE IF EXISTS gry_app_users PURGE;
+-- Dibuat oleh 12-handoff.sql; parent dari gry_applications.
+DROP TABLE IF EXISTS gry_branches PURGE;
 
 DROP SEQUENCE IF EXISTS gry_seq_app_number;
 

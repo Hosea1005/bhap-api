@@ -34,7 +34,7 @@ if (env.log.loki) {
 const logger = pino({
   level: env.log.level,
   redact: {
-    paths: ['email', 'to', '*.email', '*.to', 'data.applicant.email', 'password', '*.password'],
+    paths: ['email', 'to', '*.email', '*.to', 'data.applicant.email', 'data.email', 'password', '*.password'],
     censor: '[REDACTED]',
   },
   transport: { targets },

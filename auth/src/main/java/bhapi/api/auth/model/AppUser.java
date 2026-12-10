@@ -48,6 +48,28 @@ public class AppUser {
     @Column(name = "updated_at")
     private Instant updatedAt;
 
+    // ---- Kolom API Handoff (auth/sql/01-users-handoff.sql)
+
+    /** C1: kapan nasabah setuju berbagi data wondr -> BHAP. null = belum/dicabut. */
+    @Column(name = "data_consent_at")
+    private Instant dataConsentAt;
+
+    /** B2: cabang pilihan nasabah. */
+    @Column(name = "preferred_branches_id")
+    private Long preferredBranchesId;
+
+    /** B6/B7: cabang tugas petugas. */
+    @Column(name = "branches_id")
+    private Long branchesId;
+
+    /** B4: login berhasil terakhir. */
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    /** B6: PENDING untuk akun undangan, ACCEPTED sesudah kata sandi ditetapkan. */
+    @Column(name = "invitation_status")
+    private String invitationStatus;
+
     /**
      * Satu-satunya cara menormalkan email -- sama dengan User.normalizeEmail()
      * di bhap-api: trim + huruf kecil. Dipakai saat menyimpan DAN mencari,

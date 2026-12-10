@@ -15,6 +15,16 @@ function created(res, data) {
   return ok(res, data, 201);
 }
 
+/** 204 tanpa body (hapus, tandai dibaca, logout). */
+function noContent(res) {
+  return res.status(204).end();
+}
+
+/** Daftar pendek tanpa meta paginasi (cabang, lokasi, rekap). */
+function list(res, items) {
+  return res.status(200).json({ data: items });
+}
+
 /**
  * `meta` selalu ada pada daftar, termasuk ketika hasilnya kosong. Klien yang
  * membaca `meta.totalPages` tidak perlu memeriksa keberadaannya lebih dulu.
@@ -65,4 +75,4 @@ function toInt(value, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-export { ok, created, paginated, fail, readPagination };
+export { ok, created, noContent, list, paginated, fail, readPagination };

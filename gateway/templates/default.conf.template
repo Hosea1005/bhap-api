@@ -186,7 +186,7 @@ server {
         add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
         add_header Access-Control-Expose-Headers x-trace-id always;
         add_header Vary Origin always;
-        return 429 '{"error":{"code":"RATE_LIMITED","message":"Terlalu banyak permintaan. Coba lagi sebentar lagi.","traceId":"$trace_id"}}';
+        return 429 '{"error":{"code":"RATE_LIMITED","message":"Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.","traceId":"$trace_id"}}';
     }
 
     location @service_unavailable {
@@ -196,7 +196,7 @@ server {
         add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
         add_header Access-Control-Expose-Headers x-trace-id always;
         add_header Vary Origin always;
-        return 503 '{"error":{"code":"SERVICE_UNAVAILABLE","message":"Layanan sedang tidak tersedia. Silakan coba lagi.","traceId":"$trace_id"}}';
+        return 503 '{"error":{"code":"SERVICE_UNAVAILABLE","message":"Layanan sedang tidak tersedia. Coba lagi beberapa saat lagi.","traceId":"$trace_id"}}';
     }
 
     location @payload_too_large {
@@ -206,6 +206,6 @@ server {
         add_header Access-Control-Allow-Credentials $gateway_cors_credentials always;
         add_header Access-Control-Expose-Headers x-trace-id always;
         add_header Vary Origin always;
-        return 413 '{"error":{"code":"FILE_TOO_LARGE","message":"Ukuran berkas melebihi batas yang diizinkan.","traceId":"$trace_id"}}';
+        return 413 '{"error":{"code":"FILE_TOO_LARGE","message":"Ukuran file maksimal 5 MB.","traceId":"$trace_id"}}';
     }
 }

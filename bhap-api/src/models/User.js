@@ -21,6 +21,8 @@ class User {
     isActive = true,
     createdAt = null,
     updatedAt = null,
+    dataConsentAt = null,
+    branchesId = null,
   }) {
     this.appUsersId = appUsersId;
     this.name = name;
@@ -30,6 +32,8 @@ class User {
     this.isActive = isActive;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
+    this.dataConsentAt = dataConsentAt;
+    this.branchesId = branchesId;
     this.#passwordHash = passwordHash ?? null;
   }
 
@@ -48,6 +52,11 @@ class User {
 
   isNasabah() {
     return this.role === ROLES.NASABAH;
+  }
+
+  /** Sudah memberi persetujuan berbagi data wondr (C1). */
+  hasDataConsent() {
+    return Boolean(this.dataConsentAt);
   }
 
   /** Bisa melihat seluruh pengajuan, bukan hanya miliknya sendiri. */

@@ -11,26 +11,28 @@ const user = (role) => new User({ appUsersId: 1, name: 'x', email: 'x@y.z', role
 
 async function statusSeen(actor, status) {
   let seen;
-  const service = new PropertyService({ properties: { search: async (f) => (seen = f.status) } });
+  const service = new PropertyService({
+    properties: { search: async (f) => ((seen = f.status), { items: [], total: 0 }) },
+  });
   await service.searchProperties({ status, actor, page: {} });
   return seen;
 }
 
-test('status ALL dan INACTIVE hanya berlaku untuk ADMIN', async () => {
-  for (const status of ['ALL', 'INACTIVE']) {
+test('status ALL, SOLD, dan INACTIVE hanya berlaku untuk ADMIN', async () => {
+  for (const status of ['ALL', 'SOLD', 'INACTIVE']) {
     assert.equal(await statusSeen(undefined, status), undefined);
     assert.equal(await statusSeen(user('STAFF'), status), undefined);
     assert.equal(await statusSeen(user('ADMIN'), status), status);
   }
-  assert.equal(await statusSeen(undefined, 'SOLD'), 'SOLD');
+  assert.equal(await statusSeen(undefined, 'AVAILABLE'), 'AVAILABLE');
 });
 
 test('includeInactive pada produk bunga hanya berlaku untuk ADMIN', async () => {
   const seen = [];
   const service = new RateService({ rates: { list: async (f) => seen.push(f.includeInactive) } });
-  await service.listRates({ includeInactive: true, page: {} });
-  await service.listRates({ includeInactive: true, actor: user('NASABAH'), page: {} });
-  await service.listRates({ includeInactive: true, actor: user('ADMIN'), page: {} });
+  await service.listRates({ includeInactive: true });
+  await service.listRates({ includeInactive: true, actor: user('NASABAH') });
+  await service.listRates({ includeInactive: true, actor: user('ADMIN') });
   assert.deepEqual(seen, [false, false, true]);
 });
 

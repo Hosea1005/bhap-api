@@ -22,6 +22,8 @@ function registerDashboardRoutes(router, { controllers, middlewares }) {
     h(dashboard.summary)
   );
   router.get('/dashboard/by-city', requireAuth, authorize(STAFF, ADMIN), h(dashboard.byCity));
+  router.get('/dashboard/by-branch', requireAuth, authorize(STAFF, ADMIN), h(dashboard.byBranch));
+  router.get('/dashboard/attention', requireAuth, authorize(ADMIN), h(dashboard.attention));
   router.get('/dashboard/pipeline', requireAuth, authorize(STAFF, ADMIN), h(dashboard.pipeline));
 }
 

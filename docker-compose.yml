@@ -30,6 +30,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:oracle:thin:@${DOCKER_DB_CONNECT_STRING:-host.docker.internal:1521/FREEPDB1}
       SPRING_DATA_REDIS_HOST: redis
       APP_JWT_PRIVATEKEYPATH: file:/run/keys/private.pem
+      # Auth publish event-nya sendiri (relay outbox auth), tidak lewat bhap-api.
+      # Env SPRING_* menang atas secrets.yaml (yang berisi alamat localhost laptop).
+      SPRING_RABBITMQ_ADDRESSES: amqp://bhap:${RABBITMQ_PASSWORD:-bhap-dev-password}@rabbitmq:5672
     volumes:
       # Password dan private key dipasang saat run, tidak ada di dalam image.
       - ./auth/secrets.yaml:/app/secrets.yaml:ro
@@ -37,6 +40,8 @@ services:
     extra_hosts: *host
     depends_on:
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     # Dibatasi: kalau password database salah, restart tanpa henti akan
     # mengunci akun Oracle.

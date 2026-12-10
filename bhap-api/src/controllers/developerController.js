@@ -1,4 +1,4 @@
-import { ok, created, paginated, readPagination } from '../presenters/response.js';
+import { ok, created, list, paginated, readPagination } from '../presenters/response.js';
 
 /**
  * @param {{
@@ -9,7 +9,9 @@ function createDeveloperController({ developerService }) {
   return {
     async listDevelopers(req, res) {
       const page = readPagination(req.query);
-      const result = await developerService.listDevelopers({ page });
+      const result = await developerService.listDevelopers({ page, actor: req.user });
+      // Varian publik: daftar pendek tanpa meta.
+      if (result.public) return list(res, result.items);
       return paginated(res, result, page);
     },
 

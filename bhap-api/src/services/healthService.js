@@ -1,35 +1,34 @@
-
+import { ServiceUnavailableError } from '../errors/index.js';
 
 class HealthService {
   /**
    * @param {{
-   *   dashboard: import('../repositories/dashboardRepository.js').default
+   *   dashboard: import('../repositories/dashboardRepository.js').default,
+   *   version?: string
    * }} deps
    */
-  constructor({ dashboard }) {
+  constructor({ dashboard, version = 'unknown' }) {
     this.dashboard = dashboard;
+    this.version = version;
   }
 
   /**
- * Membuktikan koneksi database benar-benar hidup, bukan hanya proses Node.
- *
- * Dipakai FE dan Mobile untuk membedakan "API mati" dari "endpoint saya salah"
- * -- pertanyaan yang akan muncul berkali-kali selama integrasi.
- */
+   * Membuktikan koneksi database benar-benar hidup, bukan hanya proses Node
+   * (Q1). Database turun -> 503 SERVICE_UNAVAILABLE. Pesan error Oracle tidak
+   * pernah dikirim: isinya menyebut host, user, dan nama service.
+   */
   async checkHealth() {
     try {
-      const { responseMs } = await this.dashboard.ping();
-      return { status: 'ok', database: 'up', responseMs, time: new Date().toISOString() };
-    } catch (error) {
-      // Tidak melempar: health check yang melempar akan tampil sebagai 500
-      // tanpa keterangan, padahal justru keterangan itu yang dicari.
-      return {
-        status: 'degraded',
-        database: 'down',
-        reason: error.message,
-        time: new Date().toISOString(),
-      };
+      await this.dashboard.ping();
+    } catch {
+      throw new ServiceUnavailableError('Database sedang tidak bisa diakses.');
     }
+    return {
+      status: 'ok',
+      version: this.version,
+      services: { database: 'up' },
+      time: new Date().toISOString(),
+    };
   }
 }
 

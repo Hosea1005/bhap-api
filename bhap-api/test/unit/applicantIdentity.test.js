@@ -32,7 +32,13 @@ async function detail(role, findIdentity) {
 
 test('detail pengajuan: STAFF menerima identitas pemohon', async () => {
   const { result, reads } = await detail('STAFF');
-  assert.deepEqual(result.applicant, { appUsersId: 7, name: 'Andi', identity });
+  // NIK selalu tersamar, termasuk di identitas untuk STAFF.
+  assert.deepEqual(result.applicant, {
+    appUsersId: 7,
+    name: 'Andi',
+    nikMasked: '3171 •••• •••• 0001',
+    identity: { ktp: { nik: '3171 •••• •••• 0001' }, npwp: null },
+  });
   assert.deepEqual(reads, [7]);
 });
 
@@ -40,7 +46,9 @@ test('detail pengajuan: pemilik dan ADMIN tidak menerima identitas', async () =>
   for (const role of ['NASABAH', 'ADMIN']) {
     const { result, reads } = await detail(role);
     assert.equal('identity' in result.applicant, false, role);
-    assert.deepEqual(reads, []);
+    // Dibaca sekali hanya untuk nikMasked.
+    assert.equal(result.applicant.nikMasked, '3171 •••• •••• 0001');
+    assert.deepEqual(reads, [7]);
   }
 });
 

@@ -110,3 +110,36 @@ test('kalah klaim tapi pemenangnya sudah selesai -> DUPLICATE, tanpa retry', asy
   assert.equal(await service.handle(event()), 'DUPLICATE');
   assert.equal(sent.length, 0);
 });
+
+const registered = (data = {}) => ({
+  eventId: '0b8a7c1d-1111-4222-8333-944455556666',
+  eventType: 'user.registered',
+  version: 1,
+  source: 'bhap-api',
+  occurredAt: '2026-12-10T02:46:00.000Z',
+  traceId: 'trace-reg',
+  data: { appUsersId: 15, name: 'Budi Santoso', email: 'budi@example.com', ...data },
+});
+
+test('registrasi berhasil: email selamat datang terkirim ke pengguna baru', async () => {
+  const { service, calls, sent } = setup();
+  assert.equal(await service.handle(registered()), 'SENT');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'budi@example.com');
+  assert.match(sent[0].subject, /Registrasi akun BHAP KPR BNI berhasil/);
+  assert.match(sent[0].text, /10 Desember 2026, 09\.46 WIB/);
+  const [, row] = calls.find(([kind]) => kind === 'create');
+  assert.equal(row.template, 'USER_REGISTERED');
+  assert.equal(row.eventType, 'user.registered');
+  assert.equal(row.recipientUserId, 15);
+  assert.equal(row.referenceId, null);
+  assert.deepEqual(calls.at(-1), ['sent', 1]);
+});
+
+test('event registrasi tanpa email atau eventType asing ditolak (DLQ)', async () => {
+  const { service } = setup();
+  const broken = registered();
+  delete broken.data.email;
+  await assert.rejects(service.handle(broken), InvalidEventError);
+  await assert.rejects(service.handle({ ...registered(), eventType: 'user.deleted' }), InvalidEventError);
+});

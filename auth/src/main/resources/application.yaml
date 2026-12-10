@@ -16,6 +16,15 @@ spring:
       host: localhost
       port: 6379
 
+  # RabbitMQ untuk publish event auth (relay outbox milik auth). URL berisi
+  # kredensial, jadi diisi di secrets.yaml (spring.rabbitmq.addresses) --
+  # terbaca baik auth dijalankan dari folder auth maupun backend. Docker:
+  # env SPRING_RABBITMQ_ADDRESSES (menang atas secrets.yaml).
+  rabbitmq:
+    addresses: ${RABBITMQ_URL:amqp://localhost:5672}
+    # Relay menunggu ack broker sebelum menandai event terkirim.
+    publisher-confirm-type: simple
+
   jpa:
     hibernate:
       ddl-auto: none # tabel gry_app_users sudah ada, jangan biarkan Hibernate migrasi sendiri
@@ -26,6 +35,10 @@ spring:
       # updated_at di Oracle cuma TIMESTAMP biasa -- ojdbc17 yang ketat
       # menolaknya dengan ORA-18716 ("not in any time zone").
       hibernate.type.preferred_instant_jdbc_type: TIMESTAMP
+      # Kolom TIMESTAMP menyimpan jam UTC (server Oracle UTC; bhap-api dan
+      # notification membaca sebagai UTC). Tanpa ini Instant ditulis memakai
+      # zona JVM (WIB di laptop dev) dan terbaca 7 jam terlalu maju.
+      hibernate.jdbc.time_zone: UTC
 
 logging:
   level:
@@ -43,6 +56,12 @@ server:
   forward-headers-strategy: native
 
 app:
+  messaging:
+    # false: event tetap dicatat di gry_auth_outbox_events tapi belum dikirim.
+    enabled: ${MESSAGING_ENABLED:true}
+    # Harus sama dengan RABBITMQ_EXCHANGE di bhap-api dan notification.
+    exchange: ${RABBITMQ_EXCHANGE:bhap.events}
+    relay-interval-ms: ${OUTBOX_RELAY_INTERVAL_MS:2000}
   loki:
     host: https://logs-prod-032.grafana.net
   jwt:

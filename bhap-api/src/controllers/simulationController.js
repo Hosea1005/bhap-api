@@ -1,16 +1,12 @@
-import {
-  ok,
-  created,
-  paginated,
-  readPagination,
-} from '../presenters/response.js';
+import { ok, created, noContent, paginated, readPagination } from '../presenters/response.js';
 
 /**
  * @param {{
- *   simulationService: import('../services/simulationService.js').default
+ *   simulationService: import('../services/simulationService.js').default,
+ *   simulationParameterService: import('../services/simulationParameterService.js').default
  * }} services
  */
-function createSimulationController({ simulationService }) {
+function createSimulationController({ simulationService, simulationParameterService }) {
   return {
     async installment(req, res) {
       return ok(res, await simulationService.calculateInstallment(req.body));
@@ -43,7 +39,19 @@ function createSimulationController({ simulationService }) {
         appUsersId: req.user.appUsersId,
         id: req.params.id,
       });
-      return ok(res, { message: 'Simulasi berhasil dihapus.' });
+      return noContent(res);
+    },
+
+    async parameters(req, res) {
+      return ok(res, await simulationParameterService.getSimulationParameters());
+    },
+
+    async updateParameters(req, res) {
+      const { reason, ...changes } = req.body;
+      return ok(
+        res,
+        await simulationParameterService.updateSimulationParameters({ actor: req.user, changes, reason })
+      );
     },
   };
 }

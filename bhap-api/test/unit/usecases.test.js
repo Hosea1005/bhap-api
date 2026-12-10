@@ -16,7 +16,7 @@ import {
 
 const unitOfWork = { run: (work) => work({}) };
 const actor = { appUsersId: 2 };
-const ALL_DOCS = ['KTP', 'NPWP', 'SLIP_GAJI'];
+const ALL_DOCS = ['KTP', 'NPWP', 'SLIP_GAJI', 'REKENING_KORAN'];
 
 function fakeApplication(status) {
   return new Application({
@@ -24,6 +24,9 @@ function fakeApplication(status) {
     appUsersId: 7,
     propertiesId: 3,
     status,
+    loanAmount: 400_000_000,
+    interestRateSnapshot: 7.5,
+    tenorMonths: 240,
     monthlyInstallment: 3_000_000,
     monthlyIncome: 20_000_000,
     dpPercentage: 20,
@@ -49,10 +52,9 @@ function fakes({ status, riskTier = 'LOW', verified = ALL_DOCS, moved = 1 } = {}
       },
     },
     documents: {
-      findById: async () => ({ documentsId: 5, applicationsId: 1 }),
-      verify: async () => ({ documentsId: 5 }),
+      findById: async () => ({ documentsId: 5, applicationsId: 1, docType: 'SLIP_GAJI', isLatest: true }),
+      verify: async () => ({ documentsId: 5, docType: 'SLIP_GAJI' }),
       verifiedTypes: async () => verified,
-      resetVerification: async () => log.push('reset dokumen'),
     },
     scores: {
       findLatestByApplication: async () => ({ riskTier }),
@@ -62,12 +64,15 @@ function fakes({ status, riskTier = 'LOW', verified = ALL_DOCS, moved = 1 } = {}
       },
     },
     approvals: { create: async (data) => log.push(`keputusan ${data.action}`) },
+    revisionRequests: {
+      createMany: async (id, docs) => log.push(`minta revisi ${docs.map((d) => d.docType).join(',')}`),
+    },
     statusHistory: { create: async (data) => log.push(`riwayat ${data.toStatus}`) },
   };
 }
 
-const decide = (deps, action, notes) =>
-  new DecisionService(deps).decideApplication({ actor, applicationsId: 1, action, notes });
+const decide = (deps, action, notes, extra = {}) =>
+  new DecisionService(deps).decideApplication({ actor, applicationsId: 1, action, notes, ...extra });
 
 test('approve risiko HIGH tanpa catatan ditolak sebelum menulis apa pun', async () => {
   for (const notes of [undefined, '', '   ']) {
@@ -83,14 +88,37 @@ test('catatan hanya wajib untuk approve risiko HIGH', async () => {
   await decide(fakes({ status: 'UNDER_REVIEW', riskTier: 'HIGH' }), 'REJECT');
 });
 
-test('permintaan revisi mengulang verifikasi dokumen, keputusan lain tidak', async () => {
+test('permintaan revisi memindahkan ke DOCUMENT_REVISION dan mencatat dokumen yang diminta', async () => {
   const revision = fakes({ status: 'UNDER_REVIEW' });
-  await decide(revision, 'REQUEST_REVISION', 'Slip gaji buram');
-  assert.ok(revision.log.includes('reset dokumen'));
+  await decide(revision, 'REQUEST_REVISION', 'Slip gaji buram', {
+    requestedDocs: [{ docType: 'SLIP_GAJI', reason: 'Slip gaji buram' }],
+  });
+  assert.deepEqual(revision.log, [
+    'status UNDER_REVIEW>DOCUMENT_REVISION',
+    'keputusan REQUEST_REVISION',
+    'minta revisi SLIP_GAJI',
+    'riwayat DOCUMENT_REVISION',
+  ]);
 
   const approval = fakes({ status: 'UNDER_REVIEW' });
   await decide(approval, 'APPROVE');
-  assert.ok(!approval.log.includes('reset dokumen'));
+  assert.ok(!approval.log.some((line) => line.startsWith('minta revisi')));
+});
+
+test('keputusan hanya bisa diambil saat UNDER_REVIEW', async () => {
+  for (const status of ['DOCUMENT_VERIFICATION', 'APPROVED']) {
+    const deps = fakes({ status });
+    await assert.rejects(decide(deps, 'REJECT', 'Tidak memenuhi'), { code: 'INVALID_STATE_TRANSITION' });
+    assert.deepEqual(deps.log, []);
+  }
+});
+
+test('plafon disetujui tidak boleh melebihi pinjaman', async () => {
+  const deps = fakes({ status: 'UNDER_REVIEW' });
+  await assert.rejects(decide(deps, 'APPROVE', undefined, { approvedAmount: 500_000_000 }), {
+    code: 'BUSINESS_RULE_VIOLATED',
+  });
+  assert.deepEqual(deps.log, []);
 });
 
 const score = (deps) => new ScoringService(deps).runCreditScoring({ actor, applicationsId: 1 });
@@ -131,6 +159,7 @@ test('dokumen terakhir terverifikasi: skor otomatis lalu UNDER_REVIEW', async ()
   const deps = fakes({ status: 'DOCUMENT_VERIFICATION' });
   await verify(deps);
   assert.deepEqual(deps.log, [
+    'riwayat DOCUMENT_VERIFICATION',
     'status DOCUMENT_VERIFICATION>CREDIT_SCORING',
     'riwayat CREDIT_SCORING',
     'skor LOW',
@@ -139,15 +168,34 @@ test('dokumen terakhir terverifikasi: skor otomatis lalu UNDER_REVIEW', async ()
   ]);
 });
 
-test('dokumen belum lengkap: tidak ada skor maupun perpindahan status', async () => {
+test('dokumen belum lengkap: hanya event verifikasi, tanpa skor maupun perpindahan status', async () => {
   const deps = fakes({ status: 'DOCUMENT_VERIFICATION', verified: ['KTP'] });
-  await verify(deps);
-  assert.deepEqual(deps.log, []);
+  const result = await verify(deps);
+  assert.deepEqual(deps.log, ['riwayat DOCUMENT_VERIFICATION']);
+  assert.equal(result.applicationStatus, 'DOCUMENT_VERIFICATION');
+});
+
+test('dokumen ditolak: permintaan revisi dan pindah ke DOCUMENT_REVISION', async () => {
+  const deps = fakes({ status: 'DOCUMENT_VERIFICATION' });
+  const result = await new DocumentService(deps).verifyDocument({
+    actor,
+    applicationsId: 1,
+    documentsId: 5,
+    verificationStatus: 'REJECTED',
+    rejectionReason: 'Foto buram',
+  });
+  assert.deepEqual(deps.log, [
+    'riwayat DOCUMENT_VERIFICATION',
+    'minta revisi SLIP_GAJI',
+    'status DOCUMENT_VERIFICATION>DOCUMENT_REVISION',
+    'riwayat DOCUMENT_REVISION',
+  ]);
+  assert.equal(result.applicationStatus, 'DOCUMENT_REVISION');
 });
 
 test('verifikasi ditolak di luar tahap DOCUMENT_VERIFICATION', async () => {
   for (const status of ['UNDER_REVIEW', 'APPROVED', 'REJECTED']) {
-    await assert.rejects(verify(fakes({ status })), { code: 'BUSINESS_RULE_VIOLATED' }, status);
+    await assert.rejects(verify(fakes({ status })), { code: 'INVALID_STATE_TRANSITION' }, status);
   }
 });
 
@@ -157,7 +205,12 @@ function propertyFakes(usage) {
     log,
     unitOfWork,
     properties: {
-      findById: async () => ({ propertiesId: 3 }),
+      findById: async () => ({ propertiesId: 3, status: 'AVAILABLE' }),
+      findDetailById: async () => ({
+        propertiesId: 3,
+        price: 850_000_000,
+        developer: { developersId: 1, name: 'Asri Land', propertyCount: 7 },
+      }),
       findUsage: async () => ({ activeApplications: 0, applications: 0, simulations: 0, ...usage }),
       setStatus: async (id, status) => log.push(`status ${status}`),
       remove: async () => log.push('hapus properti'),

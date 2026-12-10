@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { ok, created } from '../presenters/response.js';
+import { ok, created, list, noContent } from '../presenters/response.js';
 import { presentImage } from '../presenters/propertyImage.js';
 
 /**
@@ -12,7 +12,7 @@ function createPropertyImageController({ propertyImageService }) {
   return {
     async listImages(req, res) {
       const images = await propertyImageService.listPropertyImages({ propertiesId: req.params.id });
-      return ok(res, images.map((image) => presentImage(req.baseUrl, image)));
+      return list(res, images.map((image) => presentImage(req.baseUrl, image)));
     },
 
     async imageFile(req, res) {
@@ -36,7 +36,7 @@ function createPropertyImageController({ propertyImageService }) {
         propertiesId: req.params.id,
         file: req.uploadedFile,
         isPrimary: req.body.isPrimary ?? false,
-        sortOrder: req.body.sortOrder ?? 0,
+        sortOrder: req.body.displayOrder ?? req.body.sortOrder,
       });
       return created(res, presentImage(req.baseUrl, image));
     },
@@ -54,7 +54,7 @@ function createPropertyImageController({ propertyImageService }) {
         propertiesId: req.params.id,
         imageId: req.params.imageId,
       });
-      return ok(res, { message: 'Foto properti berhasil dihapus.' });
+      return noContent(res);
     },
   };
 }

@@ -12,5 +12,5 @@ test('ringkasan dashboard meneruskan periode dan menyebutkannya di hasil', async
   const filtered = await service.getDashboardSummary({ from: '2026-12-01', to: '2026-12-31' });
   assert.deepEqual(filtered.period, { from: '2026-12-01', to: '2026-12-31' });
   assert.deepEqual((await service.getDashboardSummary()).period, { from: null, to: null });
-  assert.deepEqual(seen[0], { from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(seen[0], { from: '2026-12-01', to: '2026-12-31', branchesId: undefined });
 });

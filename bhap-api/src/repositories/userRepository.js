@@ -2,7 +2,9 @@ import BaseRepository from '../database/BaseRepository.js';
 import { toCamel, toBoolean } from '../database/mapper.js';
 import User from '../models/User.js';
 
-const COLUMNS = `app_users_id, name, email, role, phone, is_active, created_at, updated_at`;
+// data_consent_at dan branches_id ditambahkan auth/sql/01-users-handoff.sql.
+const COLUMNS = `app_users_id, name, email, role, phone, is_active, created_at, updated_at,
+  data_consent_at, branches_id`;
 
 function toUser(row) {
   const r = toCamel(row);
@@ -15,6 +17,8 @@ function toUser(row) {
     isActive: toBoolean(r.isActive),
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
+    dataConsentAt: r.dataConsentAt ?? null,
+    branchesId: r.branchesId ?? null,
   });
 }
 

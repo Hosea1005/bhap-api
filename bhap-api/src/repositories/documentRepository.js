@@ -1,69 +1,106 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel, outNumber } from '../database/mapper.js';
+import { toCamel, toBoolean, outNumber } from '../database/mapper.js';
 import { DOCUMENT_STATUS } from '../constants.js';
 
 /**
- * Salah satu dari empat tabel anak gry_applications (bersama skor, riwayat
- * status, dan keputusan). Semuanya ditulis di dalam transaksi yang dibuka use
- * case, jadi setiap metode tulis menerima `tx`.
+ * Dokumen pengajuan, dengan riwayat versi.
  *
- * Tidak ada ON DELETE CASCADE di schema ini. Konsekuensinya: menghapus
- * pengajuan berarti menghapus keempat tabel itu lebih dulu secara berurutan.
- * Itu salah satu alasan API tidak menyediakan DELETE pengajuan sama sekali --
- * pembatalan adalah perubahan status, bukan penghapusan baris.
+ * Unggah ulang jenis yang sama tidak menimpa baris lama: versi lama ditandai
+ * SUPERSEDED dan is_latest = 0, versi baru is_latest = 1. Verifikasi dan
+ * kelengkapan selalu dihitung dari versi terbaru saja.
+ *
+ * Tidak ada ON DELETE CASCADE di schema ini: pembatalan pengajuan adalah
+ * perubahan status, bukan penghapusan baris.
  */
 
-const DOC_COLUMNS = `
-  documents_id, applications_id, doc_type, file_url, file_size, mime_type,
-  verification_status, verified_by, verified_at, rejection_reason, uploaded_at`;
+const SELECT = `
+  SELECT d.documents_id, d.applications_id, d.doc_type, d.file_url, d.file_name,
+         d.file_size, d.mime_type, d.verification_status, d.verified_by, d.verified_at,
+         d.rejection_reason, d.uploaded_at, d.is_latest,
+         v.name AS verified_by_name
+    FROM gry_documents d
+    LEFT JOIN gry_app_users v ON v.app_users_id = d.verified_by`;
+
+function toDocument(row) {
+  const r = toCamel(row);
+  return { ...r, verifiedByName: r.verifiedByName ?? null, isLatest: toBoolean(r.isLatest) ?? true };
+}
 
 class DocumentRepository {
   #db = new BaseRepository();
 
   /**
    * tx diteruskan ke pembacaan ulang. Tanpa itu, pembacaan memakai koneksi
-   * lain dan tidak melihat perubahan yang belum di-commit: untuk create
-   * hasilnya null, untuk update hasilnya baris lama.
+   * lain dan tidak melihat perubahan yang belum di-commit.
    */
   async findById(id, tx) {
-    const result = await this.#db.read(
-      `SELECT ${DOC_COLUMNS} FROM gry_documents WHERE documents_id = :id`,
-      { id },
-      tx
-    );
-    return BaseRepository.first(result, toCamel);
+    const result = await this.#db.read(`${SELECT} WHERE d.documents_id = :id`, { id }, tx);
+    return BaseRepository.first(result, toDocument);
   }
 
+  /** Semua versi; terbaru dulu per jenis. fileUrl dibuang di presenter. */
   async listByApplication(applicationsId) {
     const result = await this.#db.read(
-      `SELECT d.documents_id, d.applications_id, d.doc_type, d.file_size,
-              d.mime_type, d.verification_status, d.verified_by, d.verified_at,
-              d.rejection_reason, d.uploaded_at,
-              v.name AS verified_by_name
-         FROM gry_documents d
-         LEFT JOIN gry_app_users v ON v.app_users_id = d.verified_by
+      `${SELECT}
         WHERE d.applications_id = :applicationsId
-        ORDER BY d.doc_type ASC, d.documents_id ASC`,
+        ORDER BY d.doc_type ASC, d.is_latest DESC, d.uploaded_at DESC, d.documents_id DESC`,
       { applicationsId }
     );
-    // file_url sengaja TIDAK ikut. Itu kunci internal penyimpanan, bukan URL
-    // yang bisa dibuka browser; berkas hanya keluar lewat endpoint unduh
-    // yang memeriksa token dan kepemilikan lebih dulu.
-    return BaseRepository.all(result, toCamel);
+    return BaseRepository.all(result, toDocument);
   }
 
+  /** Versi terbaru per jenis, dengan id tertentu. Dipakai ajukan ulang. */
+  async findLatestByIds(applicationsId, ids, tx) {
+    if (!ids.length) return [];
+    const binds = { applicationsId };
+    const names = ids.map((id, index) => {
+      binds[`id${index}`] = id;
+      return `:id${index}`;
+    });
+    const result = await this.#db.read(
+      `${SELECT}
+        WHERE d.applications_id = :applicationsId
+          AND d.is_latest = 1
+          AND d.documents_id IN (${names.join(', ')})`,
+      binds,
+      tx
+    );
+    return BaseRepository.all(result, toDocument);
+  }
+
+  /**
+   * Menyimpan versi baru. Versi lama jenis yang sama ditandai SUPERSEDED
+   * lebih dulu, di transaksi yang sama.
+   */
   async create(data, tx) {
+    await this.#db.write(
+      `UPDATE gry_documents
+          SET is_latest = 0,
+              verification_status = '${DOCUMENT_STATUS.SUPERSEDED}'
+        WHERE applications_id = :applicationsId
+          AND doc_type = :docType
+          AND is_latest = 1`,
+      { applicationsId: data.applicationsId, docType: data.docType },
+      tx
+    );
+
     const result = await this.#db.write(
       `INSERT INTO gry_documents
-         (applications_id, doc_type, file_url, file_size, mime_type)
-       VALUES (:applicationsId, :docType, :fileUrl, :fileSize, :mimeType)
+         (applications_id, doc_type, file_url, file_name, file_size, mime_type,
+          verification_status, verified_by, verified_at, is_latest)
+       VALUES (:applicationsId, :docType, :fileUrl, :fileName, :fileSize, :mimeType,
+               :verificationStatus, :verifiedBy,
+               CASE WHEN :verifiedBy IS NULL THEN NULL ELSE SYSTIMESTAMP END, 1)
        RETURNING documents_id INTO :id`,
       {
         applicationsId: data.applicationsId,
         docType: data.docType,
         fileUrl: data.fileUrl,
+        fileName: data.fileName ? String(data.fileName).slice(0, 255) : null,
         fileSize: data.fileSize ?? null,
         mimeType: data.mimeType ?? null,
+        verificationStatus: data.verificationStatus ?? DOCUMENT_STATUS.PENDING,
+        verifiedBy: data.verifiedBy ?? null,
         id: outNumber(),
       },
       tx
@@ -83,9 +120,8 @@ class DocumentRepository {
         id,
         verificationStatus,
         verifiedBy,
-        // ck_gry_documents_reason mewajibkan alasan terisi saat REJECTED, dan
-        // dikosongkan saat VERIFIED supaya alasan penolakan lama tidak
-        // tertinggal di baris yang sudah disetujui.
+        // ck_gry_documents_reason mewajibkan alasan saat REJECTED; dikosongkan
+        // saat VERIFIED supaya alasan lama tidak tertinggal.
         rejectionReason:
           verificationStatus === DOCUMENT_STATUS.REJECTED ? rejectionReason : null,
       },
@@ -94,34 +130,35 @@ class DocumentRepository {
     return this.findById(id, tx);
   }
 
-  /** REJECTED dibiarkan: alasan penolakannya masih berlaku bagi nasabah. */
-  async resetVerification(applicationsId, tx) {
-    await this.#db.write(
-      `UPDATE gry_documents
-          SET verification_status = 'PENDING',
-              verified_by = NULL,
-              verified_at = NULL
-        WHERE applications_id = :applicationsId
-          AND verification_status = 'VERIFIED'`,
-      { applicationsId },
-      tx
-    );
-  }
-
   /**
-   * Jenis dokumen berbeda yang sudah VERIFIED. Dasar penjagaan sebelum scoring.
-   *
-   * tx WAJIB diisi bila dipanggil setelah verify() di transaksi yang sama:
-   * tanpa itu dokumen yang baru saja diverifikasi belum terlihat, sehingga
-   * pengajuan tidak pernah maju ke CREDIT_SCORING pada dokumen terakhir.
+   * Jenis dokumen (versi terbaru) yang sudah VERIFIED. Dasar penjagaan
+   * sebelum scoring. tx WAJIB diisi bila dipanggil setelah verify() di
+   * transaksi yang sama.
    */
   async verifiedTypes(applicationsId, tx) {
     const result = await this.#db.read(
       `SELECT DISTINCT doc_type
          FROM gry_documents
         WHERE applications_id = :applicationsId
+          AND is_latest = 1
           AND verification_status = 'VERIFIED'`,
       { applicationsId },
+      tx
+    );
+    return BaseRepository.all(result, (row) => toCamel(row).docType);
+  }
+
+  /** Jenis dokumen yang versi terbarunya diunggah sesudah waktu tertentu. */
+  async typesUploadedSince(applicationsId, since, tx) {
+    const result = await this.#db.read(
+      `SELECT DISTINCT doc_type
+         FROM gry_documents
+        WHERE applications_id = :applicationsId
+          AND is_latest = 1
+          AND uploaded_at >= TO_TIMESTAMP(:since, 'YYYY-MM-DD"T"HH24:MI:SS.FF3"Z"')`,
+      // Dikirim sebagai teks UTC: bind objek Date memakai zona lokal proses Node,
+      // sedangkan kolom TIMESTAMP menyimpan jam UTC.
+      { applicationsId, since: new Date(since).toISOString() },
       tx
     );
     return BaseRepository.all(result, (row) => toCamel(row).docType);

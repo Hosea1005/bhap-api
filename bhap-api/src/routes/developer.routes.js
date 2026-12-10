@@ -1,6 +1,6 @@
 import { asyncHandler as h } from '../middlewares/asyncHandler.js';
 import { validate } from '../middlewares/validate.js';
-import { authorize } from '../middlewares/auth.js';
+import { authorize, authenticateWhen } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
@@ -14,9 +14,14 @@ function registerDeveloperRoutes(router, { controllers, middlewares }) {
   const { developer } = controllers;
   const { requireAuth } = middlewares;
 
-  // Daftar developer tidak publik: informasi mitra bank bukan konsumsi umum.
-  // Nasabah melihat nama developer di dalam detail properti.
-  router.get('/developers', requireAuth, authorize(STAFF, ADMIN), h(developer.listDevelopers));
+  // E1: publik mendapat {developersId, name, propertyCount} untuk filter
+  // katalog. Dengan token STAFF/ADMIN, data lengkap + meta.
+  router.get(
+    '/developers',
+    authenticateWhen(requireAuth, () => true),
+    validate({ query: S.pagination }),
+    h(developer.listDevelopers)
+  );
   router.get(
     '/developers/:id',
     requireAuth,

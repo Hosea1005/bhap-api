@@ -27,19 +27,19 @@ class AppError extends Error {
 }
 
 class ValidationError extends AppError {
-  constructor(message = 'Data yang dikirim tidak valid.', details) {
+  constructor(message = 'Ada isian yang belum sesuai. Periksa lagi lalu coba kirim.', details) {
     super('VALIDATION_FAILED', message, details);
   }
 }
 
 class UnauthorizedError extends AppError {
-  constructor(code = 'TOKEN_INVALID', message = 'Autentikasi gagal.') {
+  constructor(code = 'TOKEN_INVALID', message = 'Sesi kamu berakhir. Silakan masuk lagi.') {
     super(code, message);
   }
 }
 
 class ForbiddenError extends AppError {
-  constructor(code = 'ROLE_FORBIDDEN', message = 'Anda tidak berhak mengakses sumber daya ini.') {
+  constructor(code = 'ROLE_FORBIDDEN', message = 'Peranmu tidak berhak melakukan aksi ini.') {
     super(code, message);
   }
 }
@@ -52,13 +52,13 @@ class ForbiddenError extends AppError {
  * banyak pengajuan yang masuk.
  */
 class NotFoundError extends AppError {
-  constructor(message = 'Data tidak ditemukan.') {
+  constructor(message = 'Data tidak ditemukan atau sudah dihapus.') {
     super('NOT_FOUND', message);
   }
 }
 
 class ConflictError extends AppError {
-  constructor(code = 'DUPLICATE', message = 'Data sudah ada.', details) {
+  constructor(code = 'DUPLICATE', message = 'Data yang sama sudah ada.', details) {
     super(code, message, details);
   }
 }
@@ -67,7 +67,7 @@ class InvalidStateTransitionError extends AppError {
   constructor(from, to) {
     super(
       'INVALID_STATE_TRANSITION',
-      `Pengajuan berstatus ${from} tidak bisa berpindah ke ${to}.`,
+      'Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru.',
       { from, to }
     );
   }
@@ -77,7 +77,7 @@ class DocumentsIncompleteError extends AppError {
   constructor(missing) {
     super(
       'DOCUMENTS_INCOMPLETE',
-      'Dokumen wajib belum lengkap terverifikasi.',
+      'Dokumen yang diminta belum lengkap. Unggah semua dokumen dulu.',
       { missing }
     );
   }
@@ -91,20 +91,21 @@ class DocumentsIncompleteError extends AppError {
  * menempel pada form secara keseluruhan.
  */
 class BusinessRuleError extends AppError {
-  constructor(message, details) {
+  constructor(message = 'Pengajuan belum memenuhi syarat.', details) {
     super('BUSINESS_RULE_VIOLATED', message, details);
   }
 }
 
 class FileTooLargeError extends AppError {
   constructor(maxBytes) {
-    super('FILE_TOO_LARGE', `Ukuran berkas melebihi batas ${maxBytes} byte.`, { maxBytes });
+    const mb = Math.round((maxBytes / 1_048_576) * 10) / 10;
+    super('FILE_TOO_LARGE', `Ukuran file maksimal ${mb} MB.`, { maxBytes });
   }
 }
 
 class UnsupportedFileTypeError extends AppError {
   constructor(allowed) {
-    super('FILE_TYPE_UNSUPPORTED', 'Jenis berkas tidak didukung.', { allowed });
+    super('FILE_TYPE_UNSUPPORTED', 'Format file belum didukung. Pakai PDF, JPG, atau PNG.', { allowed });
   }
 }
 
@@ -152,8 +153,34 @@ class CreditBureauUnavailableError extends AppError {
   }
 }
 
+/** C1 belum diberikan: nasabah belum setuju berbagi data wondr. */
+class ConsentRequiredError extends AppError {
+  constructor() {
+    super('CONSENT_REQUIRED', 'Berikan persetujuan berbagi data wondr dulu sebelum mengajukan KPR.');
+  }
+}
+
+class ActiveApplicationExistsError extends AppError {
+  constructor(applicationsId) {
+    super(
+      'ACTIVE_APPLICATION_EXISTS',
+      'Kamu masih punya pengajuan yang sedang berjalan. Selesaikan dulu sebelum mengajukan lagi.',
+      applicationsId ? { applicationsId } : undefined
+    );
+  }
+}
+
+class ServiceUnavailableError extends AppError {
+  constructor(message = 'Layanan sedang tidak tersedia. Coba lagi beberapa saat lagi.') {
+    super('SERVICE_UNAVAILABLE', message);
+  }
+}
+
 export {
   AppError,
+  ConsentRequiredError,
+  ActiveApplicationExistsError,
+  ServiceUnavailableError,
   ValidationError,
   UnauthorizedError,
   ForbiddenError,

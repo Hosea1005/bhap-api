@@ -22,7 +22,7 @@ function authenticate({ tokenService, users }) {
       const [scheme, token] = header.split(' ');
 
       if (!token || scheme.toLowerCase() !== 'bearer') {
-        throw new UnauthorizedError('TOKEN_MISSING', 'Header Authorization tidak ada.');
+        throw new UnauthorizedError('TOKEN_MISSING', 'Sesi kamu berakhir. Silakan masuk lagi.');
       }
 
       const payload = tokenService.verifyAccessToken(token);
@@ -35,7 +35,7 @@ function authenticate({ tokenService, users }) {
         throw new UnauthorizedError('TOKEN_INVALID', 'Pengguna tidak ditemukan.');
       }
       if (!user.isActive) {
-        throw new ForbiddenError('ROLE_FORBIDDEN', 'Akun Anda sedang tidak aktif.');
+        throw new UnauthorizedError('TOKEN_INVALID', 'Sesi kamu berakhir. Silakan masuk lagi.');
       }
 
       req.user = user;
@@ -50,11 +50,11 @@ function authenticate({ tokenService, users }) {
 function authorize(...allowed) {
   function authorizeMiddleware(req, res, next) {
     if (!req.user) {
-      return next(new UnauthorizedError('TOKEN_MISSING', 'Endpoint ini memerlukan login.'));
+      return next(new UnauthorizedError('TOKEN_MISSING', 'Sesi kamu berakhir. Silakan masuk lagi.'));
     }
     if (!allowed.includes(req.user.role)) {
       return next(
-        new ForbiddenError('ROLE_FORBIDDEN', 'Peran Anda tidak berhak mengakses endpoint ini.')
+        new ForbiddenError('ROLE_FORBIDDEN', 'Peranmu tidak berhak melakukan aksi ini.')
       );
     }
     return next();

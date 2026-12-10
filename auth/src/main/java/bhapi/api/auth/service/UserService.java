@@ -1,6 +1,8 @@
 package bhapi.api.auth.service;
 
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Locale;
 
 import org.slf4j.Logger;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import bhapi.api.auth.dto.CreateUserRequest;
 import bhapi.api.auth.dto.UpdateProfileRequest;
+import bhapi.api.auth.dto.UpdateUserRequest;
 import bhapi.api.auth.exception.ApiException;
 import bhapi.api.auth.model.AppUser;
 import bhapi.api.auth.model.AppUserRepository;
@@ -38,14 +41,25 @@ public class UserService {
 
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
+    /** B6: akun undangan belum punya kata sandi sampai undangannya diterima. */
+    public static final String INVITATION_PENDING = "PENDING";
+
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final EntityManager entityManager;
+    private final RefreshTokenStore refreshTokens;
+    private final BranchDirectory branches;
+    private final UserAuditLog audit;
+    private final SecureRandom secureRandom = new SecureRandom();
 
-    public UserService(AppUserRepository users, PasswordEncoder passwordEncoder, EntityManager entityManager) {
+    public UserService(AppUserRepository users, PasswordEncoder passwordEncoder, EntityManager entityManager,
+                       RefreshTokenStore refreshTokens, BranchDirectory branches, UserAuditLog audit) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.entityManager = entityManager;
+        this.refreshTokens = refreshTokens;
+        this.branches = branches;
+        this.audit = audit;
     }
 
     // ------------------------------------------------------------------ pembuatan akun
@@ -64,7 +78,10 @@ public class UserService {
         AppUser user = new AppUser();
         user.setName(name.trim());
         user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        // Tanpa kata sandi (undangan B6): hash dari nilai acak yang tidak
+        // pernah diketahui siapa pun, jadi akun belum bisa dipakai login.
+        user.setPasswordHash(passwordEncoder.encode(rawPassword != null ? rawPassword : randomSecret()));
+        user.setInvitationStatus(rawPassword == null ? INVITATION_PENDING : null);
         user.setRole(role);
         user.setPhone(blankToNull(phone));
         user.setIsActive(1);
@@ -82,12 +99,24 @@ public class UserService {
         return user;
     }
 
-    /** Akun yang dibuat ADMIN, termasuk STAFF dan ADMIN lain. */
+    /**
+     * B6: undangan akun STAFF/ADMIN. STAFF wajib punya cabang tugas, supaya
+     * rekap per cabang (O4) dan penugasan pengajuan tidak kehilangan petugas.
+     */
     @Transactional
     public AppUser createUser(AppUser actor, CreateUserRequest request) {
+        if (Roles.STAFF.equals(request.role()) && request.branchesId() == null) {
+            throw ApiException.validation("Cabang wajib dipilih untuk petugas.", "branchesId");
+        }
+        if (request.branchesId() != null) requireActiveBranch(request.branchesId(), "branchesId");
+
         AppUser user = createAccount(request.name(), request.email(), request.password(),
             request.phone(), request.role());
-        log.info("event=user_created userId={} role={} byUserId={}", user.getId(), user.getRole(), actor.getId());
+        user.setBranchesId(request.branchesId());
+        audit.record(user.getId(), "role", null, user.getRole(), actor.getId());
+        audit.record(user.getId(), "branchesId", null, user.getBranchesId(), actor.getId());
+        log.info("event=user_created userId={} role={} invitation={} byUserId={}",
+            user.getId(), user.getRole(), user.getInvitationStatus(), actor.getId());
         return user;
     }
 
@@ -101,8 +130,15 @@ public class UserService {
     @Transactional
     public AppUser updateMyProfile(AppUser me, UpdateProfileRequest request) {
         AppUser user = users.findById(me.getId()).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
-        if (request.name() != null && !request.name().isEmpty()) user.setName(request.name());
-        if (request.phone() != null && !request.phone().isEmpty()) user.setPhone(request.phone());
+        if (request.getName() != null && !request.getName().isEmpty()) user.setName(request.getName());
+        if (request.getPhone() != null) user.setPhone(request.getPhone());
+        if (request.isPreferredBranchSet()) {
+            // null = pilihan cabang dihapus.
+            if (request.getPreferredBranchesId() != null) {
+                requireActiveBranch(request.getPreferredBranchesId(), "preferredBranchesId");
+            }
+            user.setPreferredBranchesId(request.getPreferredBranchesId());
+        }
         user.setUpdatedAt(Instant.now());
         log.info("event=profile_updated userId={}", user.getId());
         return user;
@@ -118,11 +154,31 @@ public class UserService {
         AppUser user = users.findById(me.getId()).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             log.warn("event=password_change_failed reason=wrong_current_password userId={}", user.getId());
-            throw ApiException.validation("Password lama tidak cocok.");
+            throw ApiException.validation("Kata sandi lama tidak cocok.");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setUpdatedAt(Instant.now());
+        // Sesi lain (mungkin milik pencuri kata sandi lama) ikut berakhir.
+        refreshTokens.revokeAll(user.getId());
         log.info("event=password_changed userId={}", user.getId());
+    }
+
+    /**
+     * C1: beri / cabut persetujuan berbagi data wondr -> BHAP. Mencabut tidak
+     * menghapus pengajuan yang sudah ada; pengajuan baru akan ditolak
+     * CONSENT_REQUIRED sampai disetujui lagi.
+     */
+    @Transactional
+    public AppUser setDataConsent(AppUser me, boolean consent) {
+        AppUser user = users.findById(me.getId()).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
+        if (consent && user.getDataConsentAt() == null) {
+            user.setDataConsentAt(Instant.now());
+        } else if (!consent) {
+            user.setDataConsentAt(null);
+        }
+        user.setUpdatedAt(Instant.now());
+        log.info("event=data_consent_changed userId={} consent={}", user.getId(), consent);
+        return user;
     }
 
     // ------------------------------------------------------------------ administrasi (ADMIN)
@@ -142,12 +198,17 @@ public class UserService {
         // ADMIN, sistem jadi tidak punya administrator dan hanya bisa diperbaiki
         // lewat SQL langsung ke database.
         if (actor.getId() == targetId && !isActive) {
-            throw ApiException.businessRule("Anda tidak bisa menonaktifkan akun Anda sendiri.");
+            throw ApiException.businessRule("Kamu tidak bisa menonaktifkan akunmu sendiri.");
         }
 
         AppUser target = users.findById(targetId).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
+        boolean wasActive = target.isActiveUser();
         target.setIsActive(isActive ? 1 : 0);
         target.setUpdatedAt(Instant.now());
+        audit.record(targetId, "isActive", wasActive, isActive, actor.getId());
+        // Access token sudah ditolak di request berikutnya (status dibaca dari
+        // database); refresh token dicabut supaya tidak menumpuk di Redis.
+        if (!isActive) refreshTokens.revokeAll(targetId);
         // Berlaku seketika: bhap-api dan service ini membaca status aktif dari
         // database di setiap request, dan refresh token ditolak untuk akun nonaktif.
         log.info("event=user_status_changed userId={} isActive={} byUserId={}", targetId, isActive, actor.getId());
@@ -163,7 +224,7 @@ public class UserService {
         // Alasan yang sama dengan menonaktifkan diri sendiri: ADMIN terakhir yang
         // menurunkan perannya hanya bisa dipulihkan lewat SQL.
         if (actor.getId() == targetId) {
-            throw ApiException.businessRule("Anda tidak bisa mengubah peran akun Anda sendiri.");
+            throw ApiException.businessRule("Kamu tidak bisa mengubah peran akunmu sendiri.");
         }
 
         AppUser target = users.findById(targetId).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
@@ -182,11 +243,50 @@ public class UserService {
         String from = target.getRole();
         target.setRole(role);
         target.setUpdatedAt(Instant.now());
+        audit.record(targetId, "role", from, role, actor.getId());
         log.info("event=user_role_changed userId={} from={} to={} byUserId={}", targetId, from, role, actor.getId());
         return target;
     }
 
+    /**
+     * B7: ubah peran dan/atau cabang petugas. Akun nasabah tidak diubah di
+     * sini; aturan peran sama dengan changeUserRole.
+     */
+    @Transactional
+    public AppUser updateUser(AppUser actor, long targetId, UpdateUserRequest request) {
+        AppUser target = users.findById(targetId).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
+        if (Roles.NASABAH.equals(target.getRole())) {
+            throw ApiException.businessRule("Akun nasabah tidak diubah lewat menu petugas.");
+        }
+        if (request.getRole() != null) changeUserRole(actor, targetId, request.getRole());
+
+        if (request.isBranchSet()) {
+            Long branchesId = request.getBranchesId();
+            String role = request.getRole() != null ? request.getRole() : target.getRole();
+            if (branchesId == null && Roles.STAFF.equals(role)) {
+                throw ApiException.validation("Cabang wajib dipilih untuk petugas.", "branchesId");
+            }
+            if (branchesId != null) requireActiveBranch(branchesId, "branchesId");
+            audit.record(targetId, "branchesId", target.getBranchesId(), branchesId, actor.getId());
+            target.setBranchesId(branchesId);
+            target.setUpdatedAt(Instant.now());
+            log.info("event=user_branch_changed userId={} branchesId={} byUserId={}", targetId, branchesId, actor.getId());
+        }
+        return target;
+    }
+
     // ------------------------------------------------------------------ util
+
+    private void requireActiveBranch(long branchesId, String field) {
+        boolean ok = branches.find(branchesId).map(BranchDirectory.Branch::active).orElse(false);
+        if (!ok) throw ApiException.validation("Cabang tidak ditemukan atau sudah tidak aktif.", field);
+    }
+
+    private String randomSecret() {
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
 
     private static String blankToNull(String value) {
         if (value == null) return null;

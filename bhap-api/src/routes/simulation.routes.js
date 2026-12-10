@@ -4,7 +4,7 @@ import { authorize } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
-const { NASABAH } = ROLES;
+const { NASABAH, ADMIN } = ROLES;
 
 /**
  * @param {import('express').Router} router
@@ -13,6 +13,16 @@ const { NASABAH } = ROLES;
 function registerSimulationRoutes(router, { controllers, middlewares }) {
   const { simulation } = controllers;
   const { requireAuth, simulationLimiter } = middlewares;
+
+  // G4 publik: klien membaca batas DP/tenor/DSR/umur/ukuran file dari sini.
+  router.get('/simulation-parameters', simulationLimiter, h(simulation.parameters));
+  router.patch(
+    '/simulation-parameters',
+    requireAuth,
+    authorize(ADMIN),
+    validate({ body: S.updateSimulationParameters }),
+    h(simulation.updateParameters)
+  );
 
   router.post(
     '/simulations/installment',

@@ -9,3 +9,7 @@ export * from './document.schemas.js';
 export * from './review.schemas.js';
 export * from './dashboard.schemas.js';
 export * from './compliance.schemas.js';
+export * from './branch.schemas.js';
+export * from './notification.schemas.js';
+export * from './device.schemas.js';
+export * from './audit.schemas.js';

@@ -5,6 +5,9 @@ import bhapi.api.auth.dto.LoginRequest;
 import bhapi.api.auth.dto.RegisterRequest;
 import bhapi.api.auth.dto.RefreshRequest;
 import bhapi.api.auth.dto.UserResponse;
+import bhapi.api.auth.service.BranchDirectory;
+import bhapi.api.auth.model.AppUser;
+import bhapi.api.auth.security.CurrentUser;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,18 +30,20 @@ public class AuthController {
     private static final int REFRESH_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 hari
 
     private final AuthService authService;
+    private final BranchDirectory branches;
 
     @Value("${app.cookie-secure:true}")
     private boolean cookieSecure;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, BranchDirectory branches) {
         this.authService = authService;
+        this.branches = branches;
     }
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
         // Sama dengan register lama di bhap-api: 201 + data user yang baru dibuat.
-        return ResponseEntity.status(201).body(Map.of("data", UserResponse.from(authService.register(request))));
+        return ResponseEntity.status(201).body(Map.of("data", UserResponse.from(authService.register(request), branches::summary)));
     }
 
     @PostMapping("/login")
@@ -59,7 +64,7 @@ public class AuthController {
             "accessToken", result.accessToken(),
             "refreshToken", result.rawRefreshToken(),
             "expiresIn", result.expiresIn(),
-            "user", UserResponse.from(result.user())
+            "user", UserResponse.from(result.user(), branches::summary)
         )));
     }
 
@@ -85,7 +90,9 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, Object>> logout(
+    public ResponseEntity<Void> logout(
+        // A4: access token wajib (401 TOKEN_MISSING / TOKEN_EXPIRED / TOKEN_INVALID).
+        @CurrentUser AppUser me,
         HttpServletRequest request,
         HttpServletResponse response,
         @RequestBody(required = false) RefreshRequest body
@@ -94,9 +101,10 @@ public class AuthController {
         if (rawRefreshToken == null && body != null) {
             rawRefreshToken = body.refreshToken();
         }
-        authService.logout(rawRefreshToken);
+        authService.logout(me.getId(), rawRefreshToken);
         clearRefreshCookie(response);
-        return ResponseEntity.ok(Map.of("data", Map.of("message", "Logout berhasil.")));
+        // A4: 204 tanpa body.
+        return ResponseEntity.noContent().build();
     }
 
     private void setRefreshCookie(HttpServletResponse response, String rawRefreshToken) {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './errorMap.js';
 
 /**
  * Skema validasi untuk seluruh endpoint.
@@ -31,12 +32,28 @@ const email = z.string().trim().toLowerCase().email().max(150);
 
 const password = z.string().min(8).max(100);
 
-const phone = z.string().trim().max(25).optional();
+// Handoff §6: HP 8–15 digit. Spasi, tanda hubung, dan awalan + dibuang dulu.
+const phone = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^\+?\d{8,15}$/, 'Nomor HP harus 8–15 digit.'))
+  .optional();
+
+// "A,B" dari query string menjadi ['A', 'B'].
+const csv = (item) =>
+  z.preprocess(
+    (value) =>
+      typeof value === 'string'
+        ? value.split(',').map((part) => part.trim()).filter(Boolean)
+        : value,
+    z.array(item).min(1)
+  );
 
 // Regex saja meloloskan 2026-02-30, yang baru ditolak Oracle sebagai 500.
 const dateOnly = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD')
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD.')
   .refine((value) => {
     const parsed = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
@@ -53,4 +70,5 @@ export {
   password,
   phone,
   dateOnly,
+  csv,
 };

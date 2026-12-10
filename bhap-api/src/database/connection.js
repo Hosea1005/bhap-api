@@ -24,6 +24,47 @@ import oracledb from 'oracledb';
 oracledb.fetchAsString = [oracledb.CLOB];
 oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 
+/*
+ * Zona waktu. Semua kolom DATE/TIMESTAMP (tanpa zona) menyimpan jam UTC:
+ * server Oracle berjalan di UTC sehingga SYSTIMESTAMP dan DEFAULT SYSTIMESTAMP
+ * menghasilkan jam UTC, dan service auth menulis Instant sebagai UTC
+ * (hibernate.jdbc.time_zone). Dua hal menjaga konsistensinya di sini:
+ *
+ *   1. Driver Thin membaca DATE/TIMESTAMP dengan zona lokal proses Node
+ *      (WIB di laptop dev) -- tanpa koreksi, semua waktu di JSON mundur 7 jam
+ *      dan tanggal lahir mundur satu hari. Komponen jam dibaca ulang sebagai UTC.
+ *   2. Sesi diset ke UTC, supaya perbandingan kolom TIMESTAMP dengan
+ *      SYSTIMESTAMP (kedaluwarsa, lease outbox, jendela 7 hari) tidak bergeser.
+ */
+function wallClockAsUtc(value) {
+  if (!(value instanceof Date)) return value;
+  return new Date(
+    Date.UTC(
+      value.getFullYear(),
+      value.getMonth(),
+      value.getDate(),
+      value.getHours(),
+      value.getMinutes(),
+      value.getSeconds(),
+      value.getMilliseconds()
+    )
+  );
+}
+
+oracledb.fetchTypeHandler = (metadata) => {
+  if (metadata.dbType === oracledb.DB_TYPE_DATE || metadata.dbType === oracledb.DB_TYPE_TIMESTAMP) {
+    return { converter: wallClockAsUtc };
+  }
+  return undefined;
+};
+
+const UTC_SESSION_SQL = "ALTER SESSION SET TIME_ZONE = '+00:00'";
+
+/** Dipanggil node-oracledb sekali untuk setiap sesi baru di pool. */
+function initSession(connection, requestedTag, callback) {
+  connection.execute(UTC_SESSION_SQL).then(() => callback(), callback);
+}
+
 const POOL_ALIAS = 'bhap';
 
 let pool = null;
@@ -41,6 +82,7 @@ async function createPool(config) {
     poolMax: config.poolMax,
     poolIncrement: config.poolIncrement,
     poolTimeout: config.poolTimeout,
+    sessionCallback: initSession,
   });
 
   return pool;

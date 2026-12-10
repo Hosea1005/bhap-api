@@ -1,4 +1,4 @@
-import { NotFoundError, BusinessRuleError } from '../errors/index.js';
+import { NotFoundError } from '../errors/index.js';
 
 class PropertyImageService {
   /**
@@ -22,9 +22,17 @@ class PropertyImageService {
     return this.propertyImages.listByProperty(propertiesId);
   }
 
-  async addPropertyImage({ propertiesId, file, isPrimary = false, sortOrder = 0 }) {
+  async addPropertyImage({ propertiesId, file, isPrimary = false, sortOrder }) {
     const property = await this.properties.findById(propertiesId);
     if (!property) throw new NotFoundError('Properti tidak ditemukan.');
+
+    // Foto pertama otomatis menjadi foto utama, dan tanpa displayOrder foto
+    // baru diletakkan di urutan terakhir.
+    const existing = await this.propertyImages.listByProperty(propertiesId);
+    if (existing.length === 0) isPrimary = true;
+    if (sortOrder === undefined) {
+      sortOrder = existing.reduce((max, image) => Math.max(max, Number(image.sortOrder ?? 0)), 0) + 1;
+    }
 
     const saved = await this.fileStorage.save(file.buffer, {
       prefix: `property-${propertiesId}`,
@@ -63,18 +71,17 @@ class PropertyImageService {
       throw new NotFoundError('Foto properti tidak ditemukan.');
     }
 
-    // Foto utama tidak boleh dihapus begitu saja: properti akan kehilangan
-    // primaryImageUrl dan tampil tanpa gambar di daftar. Pilihan yang diambil
-    // adalah menolak, bukan diam-diam menaikkan foto lain -- supaya yang
-    // menghapus tahu apa yang terjadi.
-    if (image.isPrimary) {
-      throw new BusinessRuleError(
-        'Foto utama tidak bisa dihapus. Tetapkan foto lain sebagai utama lebih dulu.'
-      );
-    }
+    // F9: foto utama boleh dihapus; foto berikutnya (urutan teratas) otomatis
+    // naik menjadi utama supaya properti tidak kehilangan primaryImageUrl.
+    const promoted = image.isPrimary
+      ? (await this.propertyImages.listByProperty(propertiesId)).find(
+          (other) => Number(other.propertyImagesId) !== Number(imageId)
+        )
+      : null;
 
     await this.unitOfWork.run(async (tx) => {
       await this.propertyImages.remove(imageId, tx);
+      if (promoted) await this.propertyImages.setPrimary(promoted.propertyImagesId, tx);
     });
 
     // Berkas dihapus SESUDAH transaksi berhasil. Urutan sebaliknya akan

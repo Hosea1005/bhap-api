@@ -1,38 +1,36 @@
 import { scoreApplication } from '../../rules/creditScoring.js';
 import Application from '../../models/Application.js';
 import { InvalidStateTransitionError } from '../../errors/index.js';
-import { APPLICATION_STATUS } from '../../constants.js';
+import { APPLICATION_STATUS, ACTOR_ROLE } from '../../constants.js';
 
 /**
  * Menghitung dan menyimpan skor di dalam transaksi pemanggil, lalu memajukan
  * pengajuan dari CREDIT_SCORING ke UNDER_REVIEW.
  *
- * Dipakai dua jalur: otomatis saat dokumen terakhir diverifikasi, dan hitung
- * ulang manual oleh STAFF. Pemanggil bertanggung jawab memastikan dokumennya
- * lengkap dan statusnya boleh diskor.
+ * Dipakai dua jalur: otomatis (SYSTEM) saat dokumen terakhir diverifikasi,
+ * dan K1 oleh STAFF. Pemanggil memastikan dokumennya lengkap dan statusnya
+ * boleh diskor.
  */
 async function recordCreditScore(
-  { application, actorId, tx },
+  { application, actorId = null, actorRole = ACTOR_ROLE.SYSTEM, tx },
   { applications, scores, statusHistory, dsrLimitPercent, ruleVersion }
 ) {
   const { applicationsId } = application;
 
   const result = scoreApplication({
-    monthlyInstallment: application.monthlyInstallment,
-    existingInstallment: application.existingInstallment,
-    monthlyIncome: application.monthlyIncome,
-    dpPercentage: application.dpPercentage,
+    monthlyInstallment: Number(application.monthlyInstallment),
+    existingInstallment: Number(application.existingInstallment ?? 0),
+    monthlyIncome: Number(application.monthlyIncome),
+    dpPercentage: Number(application.dpPercentage),
     employmentStatus: application.employmentStatus,
-    employmentDurationMonths: application.employmentDurationMonths,
+    employmentDurationMonths: Number(application.employmentDurationMonths),
     ageYears: Application.ageYears(application.birthDate),
     dsrLimitPercent,
     ruleVersion,
   });
 
-  // Perhitungan ulang menambah baris baru, tidak menimpa. Riwayat skor adalah
-  // bagian dari jejak audit: pertanyaan "kenapa pengajuan ini dapat 76" harus
-  // tetap bisa dijawab setelah bobot aturan diubah, dan itulah guna
-  // rule_version yang ikut disimpan.
+  // Perhitungan ulang menambah baris baru, tidak menimpa: riwayat skor
+  // adalah jejak audit, dan rule_version ikut disimpan.
   const score = await scores.create(
     {
       applicationsId,
@@ -46,15 +44,9 @@ async function recordCreditScore(
 
   if (application.status === APPLICATION_STATUS.CREDIT_SCORING) {
     const to = APPLICATION_STATUS.UNDER_REVIEW;
-    const moved = await applications.transitionStatus(
-      applicationsId,
-      application.status,
-      to,
-      false,
-      tx
-    );
-    // Status sudah diubah request lain. Seluruh transaksi dibatalkan, termasuk
-    // baris skor yang baru ditulis.
+    const moved = await applications.transitionStatus(applicationsId, application.status, to, false, tx);
+    // Status sudah diubah request lain: seluruh transaksi dibatalkan,
+    // termasuk baris skor yang baru ditulis.
     if (moved === 0) throw new InvalidStateTransitionError(application.status, to);
 
     await statusHistory.create(
@@ -63,6 +55,7 @@ async function recordCreditScore(
         fromStatus: application.status,
         toStatus: to,
         changedBy: actorId,
+        actorRole,
         notes: `Skor ${result.score} (${result.riskTier})`,
       },
       tx

@@ -343,9 +343,10 @@ Invoke-RestMethod http://localhost:8080/api/v1/applications -Headers $headers
 | `GET /dashboard/summary` · `/by-city` · `/pipeline` | STAFF, ADMIN |
 
 Unggahan: dokumen PDF/JPG/PNG, foto properti JPG/PNG, maksimal 5 MB, jenis berkas
-diperiksa dari isinya. Untuk Postman, impor
-[docs/bhap.postman_collection.json](docs/bhap.postman_collection.json) (semua
-service). Contoh lain ada di
+diperiksa dari isinya. Kontrak lengkap per endpoint (API Handoff A1–Q1) ada di
+[docs/API-BHAP.md](docs/API-BHAP.md). Untuk Postman, impor
+[BHAP API v1 (Handoff).postman_collection.json](<BHAP API v1 (Handoff).postman_collection.json>)
+(semua service). Contoh lain ada di
 [bhap-api/docs/api.http](bhap-api/docs/api.http) dan
 [bhap-api/docs/curl.md](bhap-api/docs/curl.md).
 

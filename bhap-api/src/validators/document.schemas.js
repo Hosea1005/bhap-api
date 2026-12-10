@@ -7,7 +7,7 @@ const uploadDocument = z.object({ docType: z.nativeEnum(DOCUMENT_TYPE) });
 const verifyDocument = z
   .object({
     verificationStatus: z.enum([DOCUMENT_STATUS.VERIFIED, DOCUMENT_STATUS.REJECTED]),
-    rejectionReason: z.string().trim().min(3).max(500).optional(),
+    rejectionReason: z.string().trim().min(5, 'Alasan penolakan minimal 5 karakter.').max(500).optional(),
   })
   .refine(
     (value) =>

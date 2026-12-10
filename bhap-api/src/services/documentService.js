@@ -2,81 +2,103 @@ import { toIdentityProfile } from '../rules/identityProfile.js';
 import * as statusMachine from '../rules/statusMachine.js';
 import {
   NotFoundError,
-  BusinessRuleError,
-  ValidationError,
   AiUnavailableError,
+  InvalidStateTransitionError,
+  DocumentsIncompleteError,
+  FileTooLargeError,
 } from '../errors/index.js';
-import { APPLICATION_STATUS, DOCUMENT_STATUS, DOKUMEN_WAJIB } from '../constants.js';
+import {
+  APPLICATION_STATUS,
+  DOCUMENT_STATUS,
+  DOKUMEN_WAJIB,
+  UPLOADABLE_STATUSES,
+  TIMELINE_EVENT,
+  ACTOR_ROLE,
+  REVISION_DUE_DAYS,
+} from '../constants.js';
 import { recordCreditScore } from './shared/recordCreditScore.js';
+import { staticParameters } from './simulationParameterService.js';
+import { documentView, wibDatePlusDays } from './shared/views.js';
 import { evaluateExtraction } from '../rules/documentMatch.js';
 import { streamToBuffer } from './shared/streamToBuffer.js';
 import logger from '../utils/logger.js';
 
-/**
- * Alur peninjauan: unggah dan verifikasi dokumen, credit scoring, keputusan.
- *
- * Ini bagian yang paling berisiko ditulis salah, karena hampir setiap langkah
- * mengubah lebih dari satu tabel. Pola transaksinya mengikuti 06-transaksi.sql
- * Skenario A: UPDATE bersyarat lebih dulu, periksa jumlah baris terpengaruh,
- * baru lanjut ke INSERT -- dan batalkan semuanya kalau syaratnya tidak
- * terpenuhi.
- */
+const S = APPLICATION_STATUS;
 
+/**
+ * Dokumen pengajuan: unggah (J1), daftar (J2), unduh (J3), verifikasi (J4),
+ * kirim perbaikan (J5), dan asisten AI untuk staf.
+ *
+ * Hampir setiap langkah mengubah lebih dari satu tabel. Polanya mengikuti
+ * 06-transaksi.sql Skenario A: UPDATE bersyarat lebih dulu, periksa jumlah
+ * baris terpengaruh, baru lanjut -- dan batalkan semuanya kalau syaratnya
+ * tidak terpenuhi.
+ */
 class DocumentService {
   /**
    * @param {{
    *   applications: import('../repositories/applicationRepository.js').default,
    *   documents: import('../repositories/documentRepository.js').default,
    *   statusHistory: import('../repositories/statusHistoryRepository.js').default,
+   *   revisionRequests?: import('../repositories/revisionRequestRepository.js').default,
    *   fileStorage: import('../integrations/storage/FileStorage.js').default,
    *   unitOfWork: import('../database/UnitOfWork.js').default,
    *   scores: import('../repositories/scoreRepository.js').default,
-   *   dsrLimitPercent: number,
+   *   parameters?: {get: () => Promise<object>},
+   *   dsrLimitPercent?: number,
    *   ruleVersion: string,
    *   users: import('../repositories/userRepository.js').default,
    *   identities: import('../repositories/applicantIdentityRepository.js').default,
-   *   documentExtractionService: import('../integrations/ai/DocumentExtractionService.js').default | null
+   *   documentExtractionService: import('../integrations/ai/DocumentExtractionService.js').default | null,
+   *   now?: () => number
    * }} deps
    */
   constructor({
     applications,
     documents,
     statusHistory,
+    revisionRequests,
     fileStorage,
     unitOfWork,
     scores,
+    parameters,
     dsrLimitPercent,
     ruleVersion,
     users,
     identities,
     documentExtractionService,
+    now = Date.now,
   }) {
     this.applications = applications;
     this.documents = documents;
     this.statusHistory = statusHistory;
+    this.revisionRequests = revisionRequests;
     this.fileStorage = fileStorage;
     this.unitOfWork = unitOfWork;
     this.scores = scores;
-    this.dsrLimitPercent = dsrLimitPercent;
+    this.parameters = parameters ?? staticParameters(dsrLimitPercent ? { dsrLimitPercent } : {});
     this.ruleVersion = ruleVersion;
     this.users = users;
     this.identities = identities;
     this.documentExtractionService = documentExtractionService;
+    this.now = now;
   }
 
+  /**
+   * J1. Hanya pemilik, hanya di SUBMITTED / DOCUMENT_VERIFICATION /
+   * DOCUMENT_REVISION. Versi lama jenis yang sama menjadi SUPERSEDED.
+   */
   async uploadDocument({ actor, applicationsId, docType, file }) {
     const application = await this.applications.findById(applicationsId);
-    if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
-
-    // Hanya pemilik yang boleh mengunggah, termasuk untuk STAFF: dokumen
-    // identitas diunggah nasabah sendiri.
-    if (!application.isOwnedBy(actor.appUsersId)) {
+    if (!application || !application.isOwnedBy(actor.appUsersId)) {
       throw new NotFoundError('Pengajuan tidak ditemukan.');
     }
-
-    if (application.isFinal()) {
-      throw new BusinessRuleError('Pengajuan ini sudah diputuskan, dokumen tidak bisa diubah.');
+    if (!UPLOADABLE_STATUSES.includes(application.status)) {
+      throw new InvalidStateTransitionError(application.status, application.status);
     }
+
+    const { maxFileSizeBytes } = await this.parameters.get();
+    if (file.size > maxFileSizeBytes) throw new FileTooLargeError(maxFileSizeBytes);
 
     const saved = await this.fileStorage.save(file.buffer, {
       prefix: `app-${applicationsId}-${docType}`,
@@ -90,77 +112,59 @@ class DocumentService {
           docType,
           // Kunci internal penyimpanan, bukan URL yang bisa dibuka browser.
           fileUrl: saved.storageKey,
+          fileName: file.originalName,
           fileSize: saved.size,
           mimeType: file.mimeType,
         },
         tx
       );
 
-      // Unggahan pertama memindahkan status dari SUBMITTED ke
-      // DOCUMENT_VERIFICATION. Dijalankan di transaksi yang sama supaya status
-      // dan riwayatnya tidak pernah berbeda.
-      if (application.status === APPLICATION_STATUS.SUBMITTED) {
-        await this.#advanceToVerification(application, actor, tx);
+      await this.statusHistory.create(
+        {
+          applicationsId,
+          fromStatus: application.status,
+          toStatus: application.status,
+          changedBy: actor.appUsersId,
+          actorRole: ACTOR_ROLE.NASABAH,
+          event: TIMELINE_EVENT.DOCUMENT_UPLOADED,
+          docType,
+        },
+        tx
+      );
+
+      // Unggahan pertama: SUBMITTED -> DOCUMENT_VERIFICATION (aktor SYSTEM).
+      if (application.status === S.SUBMITTED) {
+        await this.#move(application, S.DOCUMENT_VERIFICATION, tx, {
+          actorRole: ACTOR_ROLE.SYSTEM,
+          notes: 'Dokumen pertama diunggah',
+          ignoreRace: true,
+        });
       }
 
-      return document;
+      return documentView(document);
     });
   }
 
-  async #advanceToVerification(application, actor, tx) {
-    const to = APPLICATION_STATUS.DOCUMENT_VERIFICATION;
-    statusMachine.assertTransition(application.status, to);
-
-    const moved = await this.applications.transitionStatus(
-      application.applicationsId,
-      application.status,
-      to,
-      false,
-      tx
-    );
-
-    // Nol berarti status sudah berubah di antara pembacaan dan penulisan --
-    // misalnya dua dokumen diunggah hampir bersamaan. Bukan error: dokumen
-    // tetap tersimpan, hanya transisinya yang tidak perlu diulang.
-    if (moved === 0) return;
-
-    await this.statusHistory.create(
-      {
-        applicationsId: application.applicationsId,
-        fromStatus: application.status,
-        toStatus: to,
-        changedBy: actor.appUsersId,
-        notes: 'Dokumen pertama diunggah',
-      },
-      tx
-    );
-  }
-
+  /** J2. Semua versi; isLatest menandai versi yang berlaku. */
   async listDocuments({ actor, applicationsId }) {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
     application.assertVisibleTo(actor);
-
-    return this.documents.listByApplication(applicationsId);
+    return (await this.documents.listByApplication(applicationsId)).map(documentView);
   }
 
   /**
- * Satu-satunya jalan keluar berkas dokumen.
- *
- * Berkasnya berisi KTP dan slip gaji. Kalau foldernya dipasang dengan
- * express.static, siapa pun yang menebak URL bisa mengunduhnya tanpa login,
- * tanpa pemeriksaan peran, dan tanpa jejak. Di sini token diperiksa, lalu
- * kepemilikan, baru berkasnya dialirkan.
- */
+   * J3. Satu-satunya jalan keluar berkas dokumen: token diperiksa, lalu
+   * kepemilikan, baru berkasnya dialirkan. Berkasnya berisi KTP dan slip gaji.
+   */
   async downloadDocument({ actor, applicationsId, documentsId }) {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
     application.assertVisibleTo(actor);
 
     const document = await this.documents.findById(documentsId);
-    // Dokumen harus benar-benar milik pengajuan di path. Tanpa pemeriksaan
-    // ini, pemilik pengajuan A bisa membaca dokumen pengajuan B hanya dengan
-    // menyebut id pengajuannya sendiri di path dan id dokumen orang lain.
+    // Dokumen harus milik pengajuan di path, supaya id dokumen orang lain
+    // tidak bisa dibaca lewat pengajuan sendiri.
     if (!document || Number(document.applicationsId) !== Number(applicationsId)) {
       throw new NotFoundError('Dokumen tidak ditemukan.');
     }
@@ -169,35 +173,34 @@ class DocumentService {
     return {
       stream,
       mimeType: document.mimeType ?? 'application/octet-stream',
-      fileName: `${document.docType}-${document.documentsId}`,
+      fileName: document.fileName ?? `${document.docType}-${document.documentsId}`,
     };
   }
 
+  /**
+   * J4. Hanya saat DOCUMENT_VERIFICATION dan hanya versi terbaru.
+   *   REJECTED -> dokumen masuk requestedDocs, status DOCUMENT_REVISION,
+   *               tenggat hari ini (WIB) + 7.
+   *   VERIFIED -> bila keempat dokumen wajib versi terbaru VERIFIED, maju ke
+   *               CREDIT_SCORING, langsung diskor, lalu UNDER_REVIEW.
+   */
   async verifyDocument({ actor, applicationsId, documentsId, verificationStatus, rejectionReason }) {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
-
-    // Di luar tahap ini, mengubah verifikasi akan menggugurkan dasar skor atau
-    // keputusan. Perbaikan sesudah scoring lewat aksi REQUEST_REVISION.
-    if (application.status !== APPLICATION_STATUS.DOCUMENT_VERIFICATION) {
-      throw new BusinessRuleError(
-        'Dokumen hanya bisa diverifikasi saat pengajuan berstatus DOCUMENT_VERIFICATION.',
-        { status: application.status }
-      );
+    if (application.status !== S.DOCUMENT_VERIFICATION) {
+      throw new InvalidStateTransitionError(application.status, application.status);
     }
 
     const document = await this.documents.findById(documentsId);
     if (!document || Number(document.applicationsId) !== Number(applicationsId)) {
       throw new NotFoundError('Dokumen tidak ditemukan.');
     }
-
-    if (verificationStatus === DOCUMENT_STATUS.REJECTED && !rejectionReason) {
-      // Diperiksa di sini supaya pesannya menempel pada field yang benar.
-      // ck_gry_documents_reason tetap menjadi penjaga terakhir.
-      throw new ValidationError('Dokumen yang ditolak wajib disertai alasan.', [
-        { field: 'rejectionReason', issue: 'required' },
-      ]);
+    if (document.isLatest === false) {
+      throw new InvalidStateTransitionError(application.status, application.status);
     }
+
+    const rejected = verificationStatus === DOCUMENT_STATUS.REJECTED;
+    const params = rejected ? null : await this.parameters.get();
 
     return this.unitOfWork.run(async (tx) => {
       const updated = await this.documents.verify(
@@ -205,48 +208,132 @@ class DocumentService {
         { verificationStatus, verifiedBy: actor.appUsersId, rejectionReason },
         tx
       );
+      await this.statusHistory.create(
+        {
+          applicationsId,
+          fromStatus: application.status,
+          toStatus: application.status,
+          changedBy: actor.appUsersId,
+          actorRole: ACTOR_ROLE.STAFF,
+          event: rejected ? TIMELINE_EVENT.DOCUMENT_REJECTED : TIMELINE_EVENT.DOCUMENT_VERIFIED,
+          docType: document.docType,
+          notes: rejected ? rejectionReason : null,
+        },
+        tx
+      );
 
-      // Begitu seluruh dokumen wajib terverifikasi, pengajuan maju ke
-      // CREDIT_SCORING, langsung diskor, lalu masuk UNDER_REVIEW. Semuanya satu
-      // transaksi, sehingga staf selalu melihat skor sebelum memutus.
-      if (verificationStatus === DOCUMENT_STATUS.VERIFIED) {
-        // tx diteruskan: dokumen yang baru saja diverifikasi di transaksi
-        // ini belum terlihat dari koneksi lain, sehingga tanpa tx pengajuan
-        // tidak akan pernah maju pada dokumen terakhir.
-        const verified = await this.documents.verifiedTypes(applicationsId, tx);
-        const required = DOKUMEN_WAJIB[application.employmentStatus] ?? [];
-        const complete = required.every((type) => verified.includes(type));
-
-        if (complete) {
-          const to = APPLICATION_STATUS.CREDIT_SCORING;
-          const moved = await this.applications.transitionStatus(
-            applicationsId,
-            application.status,
-            to,
-            false,
-            tx
-          );
-          if (moved > 0) {
-            await this.statusHistory.create(
-              {
-                applicationsId,
-                fromStatus: application.status,
-                toStatus: to,
-                changedBy: actor.appUsersId,
-                notes: 'Seluruh dokumen wajib terverifikasi',
-              },
-              tx
-            );
-            await recordCreditScore(
-              { application: { ...application, status: to }, actorId: actor.appUsersId, tx },
-              this
-            );
-          }
-        }
+      let applicationStatus = application.status;
+      if (rejected) {
+        await this.revisionRequests?.createMany(
+          applicationsId,
+          [{ docType: document.docType, reason: rejectionReason }],
+          actor.appUsersId,
+          tx
+        );
+        applicationStatus = await this.#move(application, S.DOCUMENT_REVISION, tx, {
+          actorId: actor.appUsersId,
+          actorRole: ACTOR_ROLE.STAFF,
+          notes: rejectionReason,
+          revisionDueDate: wibDatePlusDays(REVISION_DUE_DAYS, new Date(this.now())),
+        });
+      } else if (await this.#allRequiredVerified(application, tx)) {
+        applicationStatus = await this.#move(application, S.CREDIT_SCORING, tx, {
+          actorRole: ACTOR_ROLE.SYSTEM,
+          notes: 'Seluruh dokumen wajib terverifikasi',
+        });
+        await recordCreditScore(
+          { application: { ...application, status: S.CREDIT_SCORING }, actorRole: ACTOR_ROLE.SYSTEM, tx },
+          { ...this, dsrLimitPercent: params.dsrLimitPercent }
+        );
+        applicationStatus = S.UNDER_REVIEW;
       }
 
-      return updated;
+      return { ...documentView(updated), applicationStatus };
     });
+  }
+
+  /**
+   * J5. Nasabah menyatakan perbaikan selesai. Setiap dokumen yang diminta
+   * harus sudah diunggah ulang SESUDAH permintaannya dibuat.
+   */
+  async submitRevision({ actor, applicationsId }) {
+    const application = await this.applications.findById(applicationsId);
+    if (!application || !application.isOwnedBy(actor.appUsersId)) {
+      throw new NotFoundError('Pengajuan tidak ditemukan.');
+    }
+    if (application.status !== S.DOCUMENT_REVISION) {
+      throw new InvalidStateTransitionError(application.status, S.DOCUMENT_VERIFICATION);
+    }
+
+    const requested = (await this.revisionRequests?.listOpen(applicationsId)) ?? [];
+    const latest = (await this.documents.listByApplication(applicationsId)).filter((doc) => doc.isLatest !== false);
+    const missing = [
+      ...new Set(
+        requested
+          .filter(
+            (request) =>
+              !latest.some(
+                (doc) =>
+                  doc.docType === request.docType &&
+                  Date.parse(doc.uploadedAt) >= Date.parse(request.requestedAt)
+              )
+          )
+          .map((request) => request.docType)
+      ),
+    ];
+    if (missing.length > 0) throw new DocumentsIncompleteError(missing);
+
+    return this.unitOfWork.run(async (tx) => {
+      await this.revisionRequests?.resolveAll(applicationsId, tx);
+      const status = await this.#move(application, S.DOCUMENT_VERIFICATION, tx, {
+        actorId: actor.appUsersId,
+        actorRole: ACTOR_ROLE.NASABAH,
+        notes: 'Perbaikan dokumen dikirim',
+      });
+      return { applicationsId: application.applicationsId, status };
+    });
+  }
+
+  /** Versi terbaru keempat dokumen wajib sudah VERIFIED. */
+  async #allRequiredVerified(application, tx) {
+    // tx diteruskan: dokumen yang baru saja diverifikasi di transaksi ini
+    // belum terlihat dari koneksi lain.
+    const verified = await this.documents.verifiedTypes(application.applicationsId, tx);
+    const required = DOKUMEN_WAJIB[application.employmentStatus] ?? DOKUMEN_WAJIB.KARYAWAN_TETAP;
+    return required.every((type) => verified.includes(type));
+  }
+
+  /**
+   * Perpindahan status bersyarat + baris riwayat. Nol baris terpengaruh
+   * berarti status sudah diubah request lain: transaksi dibatalkan (409),
+   * kecuali ignoreRace (unggahan bersamaan yang sama-sama ingin memajukan).
+   */
+  async #move(application, to, tx, { actorId = null, actorRole, notes, revisionDueDate = null, ignoreRace = false }) {
+    statusMachine.assertTransition(application.status, to);
+    const moved = await this.applications.transitionStatus(
+      application.applicationsId,
+      application.status,
+      to,
+      statusMachine.requiresDecidedAt(to),
+      tx,
+      { revisionDueDate }
+    );
+    if (moved === 0) {
+      if (ignoreRace) return application.status;
+      throw new InvalidStateTransitionError(application.status, to);
+    }
+    await this.statusHistory.create(
+      {
+        applicationsId: application.applicationsId,
+        fromStatus: application.status,
+        toStatus: to,
+        changedBy: actorId,
+        actorRole,
+        notes,
+      },
+      tx
+    );
+    return to;
   }
 
   /**

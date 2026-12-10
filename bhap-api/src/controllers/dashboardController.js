@@ -1,4 +1,4 @@
-import { ok } from '../presenters/response.js';
+import { ok, list } from '../presenters/response.js';
 
 /**
  * @param {{
@@ -13,18 +13,27 @@ function createDashboardController({ dashboardService, healthService }) {
     },
 
     async byCity(req, res) {
-      return ok(res, await dashboardService.getDashboardByCity());
+      return list(res, await dashboardService.getDashboardByCity());
+    },
+
+    async byBranch(req, res) {
+      return list(res, await dashboardService.getDashboardByBranch());
+    },
+
+    async attention(req, res) {
+      return list(res, await dashboardService.getDashboardAttention());
     },
 
     async pipeline(req, res) {
       return ok(res, await dashboardService.getDashboardPipeline());
     },
 
+    /**
+     * Q1. Database turun -> healthService melempar ServiceUnavailableError
+     * (503); pemantau membaca status code, bukan isi body.
+     */
     async health(req, res) {
-      const result = await healthService.checkHealth();
-      // 503 ketika database tidak terjangkau: pemantau membaca status code,
-      // bukan isi body.
-      return res.status(result.database === 'up' ? 200 : 503).json({ data: result });
+      return ok(res, await healthService.checkHealth());
     },
   };
 }

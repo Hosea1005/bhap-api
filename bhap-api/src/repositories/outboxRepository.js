@@ -34,6 +34,7 @@ class OutboxRepository {
                 'applicationNumber' VALUE a.application_number,
                 'fromStatus'        VALUE CAST(:fromStatus AS VARCHAR2(30)),
                 'toStatus'          VALUE CAST(:toStatus AS VARCHAR2(30)),
+                'revisionDueDate'   VALUE TO_CHAR(a.revision_due_date, 'YYYY-MM-DD'),
                 'applicant'         VALUE JSON_OBJECT(
                                       'appUsersId' VALUE u.app_users_id,
                                       'name'       VALUE u.name,

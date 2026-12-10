@@ -2,6 +2,7 @@ package bhapi.api.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import bhapi.api.auth.model.AppUser;
@@ -17,25 +18,26 @@ public record RegisterRequest(
     String name,
 
     @NotBlank(message = "Email wajib diisi.")
-    @Email(message = "Format email tidak valid.")
+    @Email(message = "Format email belum sesuai.")
     @Size(max = 150, message = "Email maksimal 150 karakter.")
     String email,
 
-    @NotBlank(message = "Password wajib diisi.")
-    @Size(min = 8, max = 100, message = "Password harus 8-100 karakter.")
+    @NotBlank(message = "Kata sandi wajib diisi.")
+    @Size(min = 8, max = 100, message = "Kata sandi minimal 8 karakter.")
     String password,
 
-    /** Opsional, sama seperti register lama di bhap-api. */
-    @Size(max = 25, message = "Nomor telepon maksimal 25 karakter.")
+    /** Opsional. Handoff §6: 8-15 digit (spasi, tanda hubung, + dibuang). */
+    @Pattern(regexp = "\\d{8,15}", message = "Nomor HP harus 8-15 digit.")
     String phone
 ) {
     /**
      * Dinormalkan SEBELUM divalidasi (sama seperti zod .trim().toLowerCase()
      * di bhap-api), supaya " Andi@Mail.com " diterima sebagai andi@mail.com,
-     * bukan ditolak "Format email tidak valid.".
+     * bukan ditolak "Format email belum sesuai.".
      */
     public RegisterRequest {
         email = AppUser.normalizeEmail(email);
         name = name == null ? null : name.trim();
+        phone = PhoneNumbers.normalize(phone);
     }
 }

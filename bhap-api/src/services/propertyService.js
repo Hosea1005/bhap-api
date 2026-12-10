@@ -1,5 +1,24 @@
 import { NotFoundError, BusinessRuleError } from '../errors/index.js';
-import { PROPERTY_STATUS, ADMIN_ONLY_PROPERTY_STATUSES } from '../constants.js';
+import { PROPERTY_STATUS, ADMIN_ONLY_PROPERTY_STATUSES, AUDIT_ENTITY } from '../constants.js';
+import { simulate } from '../rules/annuity.js';
+import { staticParameters } from './simulationParameterService.js';
+import { auditChanges } from './shared/audit.js';
+
+const AUDITED_FIELDS = Object.freeze([
+  'name',
+  'price',
+  'status',
+  'developersId',
+  'type',
+  'city',
+  'area',
+  'province',
+  'address',
+  'bedrooms',
+  'bathrooms',
+  'landArea',
+  'buildingArea',
+]);
 
 class PropertyService {
   /**
@@ -7,79 +26,119 @@ class PropertyService {
    *   properties: import('../repositories/propertyRepository.js').default,
    *   propertyImages: import('../repositories/propertyImageRepository.js').default,
    *   developers: import('../repositories/developerRepository.js').default,
+   *   rates?: import('../repositories/rateRepository.js').default,
+   *   parameters?: { get(): Promise<object> },
+   *   auditLogs?: import('../repositories/auditLogRepository.js').default,
    *   fileStorage: import('../integrations/storage/FileStorage.js').default,
    *   unitOfWork: import('../database/UnitOfWork.js').default
    * }} deps
    */
-  constructor({ properties, propertyImages, developers, fileStorage, unitOfWork }) {
+  constructor({ properties, propertyImages, developers, rates, parameters, auditLogs, fileStorage, unitOfWork }) {
     this.properties = properties;
     this.propertyImages = propertyImages;
     this.developers = developers;
+    this.rates = rates;
+    this.parameters = parameters ?? staticParameters();
+    this.auditLogs = auditLogs;
     this.fileStorage = fileStorage;
     this.unitOfWork = unitOfWork;
   }
 
+  /** F1. */
   async searchProperties({ page, actor, ...filter }) {
-    // Selain ADMIN, filter ini diabaikan (bukan ditolak) sehingga hasilnya
+    // Selain ADMIN, filter status diabaikan (bukan ditolak) sehingga hasilnya
     // kembali ke default AVAILABLE.
     if (!actor?.isAdmin() && ADMIN_ONLY_PROPERTY_STATUSES.includes(filter.status)) {
       delete filter.status;
     }
-    return this.properties.search(filter, page);
+    const result = await this.properties.search(filter, page);
+    const preview = await this.#preview();
+    return { ...result, items: result.items.map((item) => withInstallment(item, preview)) };
   }
 
-  async getPropertyDetail({ id }) {
+  /** F10. */
+  async listLocations() {
+    return this.properties.locations();
+  }
+
+  /**
+   * F2. Properti INACTIVE disembunyikan dari selain ADMIN (404, sama seperti
+   * id yang tidak ada). SOLD tetap bisa dibuka, mis. dari riwayat pengajuan.
+   */
+  async getPropertyDetail({ id, actor }) {
     const detail = await this.properties.findDetailById(id);
-    if (!detail) throw new NotFoundError('Properti tidak ditemukan.');
-
-    // Satu request cukup untuk merender halaman detail.
-    const images = await this.propertyImages.listByProperty(id);
-    return { ...detail, images };
+    if (!detail || (detail.status === PROPERTY_STATUS.INACTIVE && !actor?.canSeeAllApplications?.())) {
+      throw new NotFoundError('Properti tidak ditemukan.');
+    }
+    return this.#present(detail, { includeContact: Boolean(actor?.canSeeAllApplications?.()) });
   }
 
-  async createProperty(data) {
+  /** F4. Mengembalikan bentuk F2 + developer.phone/email. */
+  async createProperty({ actor, ...data }) {
     const developer = await this.developers.findById(data.developersId);
     if (!developer) {
       // Diperiksa lebih awal supaya pesannya menyebut developer, bukan
       // ORA-02291 yang diterjemahkan menjadi pesan umum.
       throw new NotFoundError('Developer tidak ditemukan.');
     }
-    return this.properties.create(data);
+
+    const id = await this.unitOfWork.run(async (tx) => {
+      const newId = await this.properties.create(data, tx);
+      const created = await this.properties.findById(newId, tx);
+      await this.#audit(newId, {}, created, AUDITED_FIELDS, actor, tx);
+      return newId;
+    });
+    return this.#detailForAdmin(id);
   }
 
-  async updateProperty({ id, ...patch }) {
-    const found = await this.properties.findById(id);
-    if (!found) throw new NotFoundError('Properti tidak ditemukan.');
-    return this.properties.update(id, patch);
+  /** F5. */
+  async updateProperty({ id, actor, ...patch }) {
+    const before = await this.properties.findById(id);
+    if (!before) throw new NotFoundError('Properti tidak ditemukan.');
+
+    if (patch.developersId !== undefined && Number(patch.developersId) !== Number(before.developersId)) {
+      const developer = await this.developers.findById(patch.developersId);
+      if (!developer) throw new NotFoundError('Developer tidak ditemukan.');
+    }
+    if (patch.status === PROPERTY_STATUS.INACTIVE && before.status !== PROPERTY_STATUS.INACTIVE) {
+      await this.#assertNoActiveApplication(id, 'dinonaktifkan');
+    }
+
+    await this.unitOfWork.run(async (tx) => {
+      await this.properties.update(id, patch, tx);
+      const after = await this.properties.findById(id, tx);
+      const fields = AUDITED_FIELDS.filter((field) => patch[field] !== undefined);
+      await this.#audit(id, before, after, fields, actor, tx);
+    });
+    return this.#detailForAdmin(id);
   }
 
-  async setPropertyStatus({ id, status }) {
-    const found = await this.properties.findById(id);
-    if (!found) throw new NotFoundError('Properti tidak ditemukan.');
+  /** F6. */
+  async setPropertyStatus({ id, status, actor }) {
+    const before = await this.properties.findById(id);
+    if (!before) throw new NotFoundError('Properti tidak ditemukan.');
 
     // Menonaktifkan properti sama efeknya dengan menghapusnya dari showcase,
     // jadi penjagaannya sama.
     if (status === PROPERTY_STATUS.INACTIVE) {
-      const { activeApplications } = await this.properties.findUsage(id);
-      if (activeApplications > 0) {
-        throw new BusinessRuleError(
-          'Properti masih terkait pengajuan KPR aktif, jadi tidak bisa dinonaktifkan.',
-          { activeApplications }
-        );
-      }
+      await this.#assertNoActiveApplication(id, 'dinonaktifkan');
     }
 
-    return this.properties.setStatus(id, status);
+    await this.unitOfWork.run(async (tx) => {
+      await this.properties.setStatus(id, status, tx);
+      await this.#audit(id, before, { ...before, status }, ['status'], actor, tx);
+    });
+    return this.#detailForAdmin(id);
   }
 
   /**
- * Menghapus properti tanpa merusak riwayat. Tiga kemungkinan:
- *
- *   - masih ada pengajuan aktif      -> ditolak
- *   - pernah diajukan / disimulasikan -> tidak dihapus, dijadikan INACTIVE
- *   - belum pernah dipakai           -> baris dan fotonya benar-benar dihapus
- */
-  async deleteProperty({ id }) {
+   * Menghapus properti tanpa merusak riwayat. Tiga kemungkinan:
+   *
+   *   - masih ada pengajuan aktif      -> ditolak
+   *   - pernah diajukan / disimulasikan -> tidak dihapus, dijadikan INACTIVE
+   *   - belum pernah dipakai           -> baris dan fotonya benar-benar dihapus
+   */
+  async deleteProperty({ id, actor }) {
     const property = await this.properties.findById(id);
     if (!property) throw new NotFoundError('Properti tidak ditemukan.');
 
@@ -97,6 +156,7 @@ class PropertyService {
 
       if (usage.applications > 0 || usage.simulations > 0) {
         await this.properties.setStatus(id, PROPERTY_STATUS.INACTIVE, tx);
+        await this.#audit(id, property, { ...property, status: PROPERTY_STATUS.INACTIVE }, ['status'], actor, tx);
         return { propertiesId: id, deleted: false, status: PROPERTY_STATUS.INACTIVE };
       }
 
@@ -113,6 +173,72 @@ class PropertyService {
 
     return result;
   }
+
+  async #assertNoActiveApplication(id, verb) {
+    const { activeApplications } = await this.properties.findUsage(id);
+    if (activeApplications > 0) {
+      throw new BusinessRuleError(
+        `Properti masih terkait pengajuan KPR aktif, jadi tidak bisa ${verb}.`,
+        { activeApplications }
+      );
+    }
+  }
+
+  async #detailForAdmin(id) {
+    const detail = await this.properties.findDetailById(id);
+    return this.#present(detail, { includeContact: true });
+  }
+
+  async #present(detail, { includeContact }) {
+    const [images, preview] = await Promise.all([
+      this.propertyImages.listByProperty(detail.propertiesId),
+      this.#preview(),
+    ]);
+    const developer = includeContact
+      ? detail.developer
+      : {
+          developersId: detail.developer.developersId,
+          name: detail.developer.name,
+          propertyCount: detail.developer.propertyCount,
+        };
+    return { ...withInstallment(detail, preview), developer, images };
+  }
+
+  /**
+   * Asumsi pratinjau G4 (DP, tenor, produk bunga). Produk yang tidak ada atau
+   * sudah nonaktif membuat monthlyInstallmentFrom null, bukan error.
+   */
+  async #preview() {
+    const params = await this.parameters.get();
+    if (!this.rates || !params.previewRatesId) return null;
+    const rate = await this.rates.findById(params.previewRatesId);
+    if (!rate || !rate.isActive) return null;
+    return {
+      dpPercentage: Number(params.previewDpPercent),
+      tenorMonths: Number(params.previewTenorMonths),
+      annualRatePercent: Number(rate.interestRate),
+    };
+  }
+
+  async #audit(id, before, after, fields, actor, tx) {
+    await auditChanges(this.auditLogs, {
+      entityType: AUDIT_ENTITY.PROPERTY,
+      entityId: Number(id),
+      before,
+      after,
+      fields,
+      actor,
+      tx,
+    });
+  }
+}
+
+function withInstallment(property, preview) {
+  let monthlyInstallmentFrom = null;
+  if (preview && Number(property.price) > 0) {
+    monthlyInstallmentFrom = simulate({ propertyPrice: Number(property.price), ...preview }).monthlyInstallment;
+  }
+  return { ...property, monthlyInstallmentFrom };
 }
 
 export default PropertyService;

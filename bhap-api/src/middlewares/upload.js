@@ -54,6 +54,9 @@ function normalizeUploadedFile(allowedMimeTypes) {
       // karakter path seperti ../ yang menulis berkas ke tempat lain di disk.
       extension: UPLOAD.extensionByMime[mimeType],
       size: req.file.size,
+      // Nama asli HANYA untuk ditampilkan (J1 fileName). Tidak pernah dipakai
+      // untuk path penyimpanan: yang tersisa hanya bagian setelah / atau       // terakhir, tanpa karakter kontrol.
+      originalName: sanitizeFileName(req.file.originalname),
     };
 
     return next();
@@ -63,4 +66,11 @@ function normalizeUploadedFile(allowedMimeTypes) {
   return normalizeUploadedFileMiddleware;
 }
 
-export { createUpload, normalizeUploadedFile };
+function sanitizeFileName(name) {
+  if (!name) return null;
+  // eslint-disable-next-line no-control-regex
+  const base = String(name).split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f"]/g, '').trim();
+  return base ? base.slice(0, 255) : null;
+}
+
+export { createUpload, normalizeUploadedFile, sanitizeFileName };

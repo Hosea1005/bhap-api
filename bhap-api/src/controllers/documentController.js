@@ -1,5 +1,4 @@
 import { ok, created } from '../presenters/response.js';
-import { presentDocument } from '../presenters/document.js';
 
 /**
  * @param {{
@@ -15,7 +14,7 @@ function createDocumentController({ documentService }) {
         docType: req.body.docType,
         file: req.uploadedFile,
       });
-      return created(res, presentDocument(document));
+      return created(res, document);
     },
 
     async listDocuments(req, res) {
@@ -34,7 +33,12 @@ function createDocumentController({ documentService }) {
 
       res.setHeader('Content-Type', mimeType);
       // inline, bukan attachment: klien menampilkannya sebagai pratinjau.
-      res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+      // filename* untuk nama non-ASCII; filename polos sebagai cadangan.
+      const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+      );
       // Berkas berisi data identitas. Tanpa header ini, proxy atau CDN di
       // tengah jalan boleh menyimpan salinannya.
       res.setHeader('Cache-Control', 'private, no-store');
@@ -50,7 +54,14 @@ function createDocumentController({ documentService }) {
         documentsId: req.params.docId,
         ...req.body,
       });
-      return ok(res, presentDocument(document));
+      return ok(res, document);
+    },
+
+    async submitRevision(req, res) {
+      return ok(
+        res,
+        await documentService.submitRevision({ actor: req.user, applicationsId: req.params.id })
+      );
     },
 
     async assistVerification(req, res) {

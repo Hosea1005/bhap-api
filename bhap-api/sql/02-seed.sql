@@ -21,6 +21,13 @@
 -- 0. Kosongkan isi tabel (child -> parent) supaya aman dijalankan ulang
 -- =============================================================================
 
+-- Tabel dari 12-handoff.sql. Parameter simulasi tidak dihapus (satu baris
+-- konfigurasi), hanya dilepas dari produk bunga dan pengguna yang akan dihapus.
+DELETE FROM gry_inbox_notifications;
+DELETE FROM gry_app_confirmations;
+DELETE FROM gry_revision_requests;
+DELETE FROM gry_audit_logs;
+UPDATE gry_simulation_parameters SET preview_rates_id = NULL, updated_by = NULL;
 DELETE FROM gry_approvals;
 DELETE FROM gry_status_history;
 DELETE FROM gry_scores;

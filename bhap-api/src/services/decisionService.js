@@ -1,101 +1,159 @@
 import * as statusMachine from '../rules/statusMachine.js';
+import * as annuity from '../rules/annuity.js';
+import { rejectionSuggestions } from '../rules/rejectionSuggestions.js';
 import {
   NotFoundError,
   InvalidStateTransitionError,
   ValidationError,
+  BusinessRuleError,
 } from '../errors/index.js';
-import { APPROVAL_ACTION, RISK_TIER } from '../constants.js';
+import {
+  APPLICATION_STATUS,
+  APPROVAL_ACTION,
+  RISK_TIER,
+  ACTOR_ROLE,
+  REVISION_DUE_DAYS,
+} from '../constants.js';
+import { staticParameters } from './simulationParameterService.js';
+import { wibDatePlusDays } from './shared/views.js';
 
+/**
+ * L1. Satu request, beberapa tabel: gry_applications, gry_approvals,
+ * gry_revision_requests, gry_status_history (+ outbox, notifikasi).
+ *
+ * Urutannya mengikuti 06-transaksi.sql Skenario A dan tidak boleh ditukar:
+ * UPDATE bersyarat lebih dulu, periksa jumlah baris, baru INSERT. Kalau
+ * UPDATE menghasilkan nol baris dan prosesnya tetap dilanjutkan, satu
+ * pengajuan bisa punya dua keputusan -- data rusak tanpa satu pun pesan error.
+ */
 class DecisionService {
   /**
    * @param {{
    *   applications: import('../repositories/applicationRepository.js').default,
    *   approvals: import('../repositories/approvalRepository.js').default,
-   *   documents: import('../repositories/documentRepository.js').default,
    *   scores: import('../repositories/scoreRepository.js').default,
    *   statusHistory: import('../repositories/statusHistoryRepository.js').default,
-   *   unitOfWork: import('../database/UnitOfWork.js').default
+   *   revisionRequests?: import('../repositories/revisionRequestRepository.js').default,
+   *   unitOfWork: import('../database/UnitOfWork.js').default,
+   *   parameters?: {get: () => Promise<object>},
+   *   now?: () => number
    * }} deps
    */
-  constructor({ applications, approvals, documents, scores, statusHistory, unitOfWork }) {
+  constructor({ applications, approvals, scores, statusHistory, revisionRequests, unitOfWork, parameters, now = Date.now }) {
     this.applications = applications;
     this.approvals = approvals;
-    this.documents = documents;
     this.scores = scores;
     this.statusHistory = statusHistory;
+    this.revisionRequests = revisionRequests;
     this.unitOfWork = unitOfWork;
+    this.parameters = parameters ?? staticParameters();
+    this.now = now;
   }
 
-  /**
- * Satu request, tiga tabel: gry_applications, gry_approvals, gry_status_history.
- *
- * Urutannya mengikuti 06-transaksi.sql Skenario A dan tidak boleh ditukar:
- * UPDATE bersyarat lebih dulu, periksa jumlah baris, baru INSERT. Kalau
- * UPDATE menghasilkan nol baris dan prosesnya tetap dilanjutkan, satu
- * pengajuan bisa punya dua baris keputusan dan dua riwayat -- data rusak tanpa
- * satu pun pesan error.
- */
-  async decideApplication({ actor, applicationsId, action, notes }) {
+  async decideApplication({ actor, applicationsId, action, notes, requestedDocs, dueDate, approvedAmount, suggestions }) {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
 
     const to = statusMachine.statusForAction(action);
+    // Hanya saat UNDER_REVIEW. DOCUMENT_VERIFICATION -> DOCUMENT_REVISION memang
+    // sah di state machine, tapi itu jalur J4, bukan keputusan petugas.
+    if (application.status !== APPLICATION_STATUS.UNDER_REVIEW) {
+      throw new InvalidStateTransitionError(application.status, to);
+    }
     statusMachine.assertTransition(application.status, to);
 
-    if (action === APPROVAL_ACTION.APPROVE && !notes?.trim()) {
+    const note = notes?.trim() || null;
+    if (action === APPROVAL_ACTION.APPROVE && !note) {
       const latest = await this.scores.findLatestByApplication(applicationsId);
       if (latest?.riskTier === RISK_TIER.HIGH) {
-        throw new ValidationError(
-          'Menyetujui pengajuan berisiko HIGH wajib disertai catatan justifikasi.',
-          [{ field: 'notes', issue: 'required' }]
-        );
+        throw new ValidationError('Menyetujui pengajuan berisiko tinggi wajib disertai catatan.', [
+          { field: 'notes', issue: 'required', message: 'Catatan wajib diisi untuk risiko tinggi.' },
+        ]);
       }
     }
 
-    const setDecidedAt = statusMachine.requiresDecidedAt(to);
-    const from = application.status;
+    const today = wibDatePlusDays(0, new Date(this.now()));
+    const record = { applicationsId, reviewerId: actor.appUsersId, action, notes: note };
+    let revisionDueDate = null;
 
+    if (action === APPROVAL_ACTION.APPROVE) {
+      const loanAmount = Number(application.loanAmount);
+      const amount = approvedAmount ?? loanAmount;
+      if (amount > loanAmount) {
+        throw new BusinessRuleError('Plafon disetujui tidak boleh melebihi pinjaman yang diajukan.', {
+          field: 'approvedAmount',
+        });
+      }
+      record.approvedAmount = amount;
+      record.approvedInstallment =
+        amount === loanAmount
+          ? Number(application.monthlyInstallment)
+          : annuity.monthlyInstallment({
+              principal: amount,
+              annualRatePercent: Number(application.interestRateSnapshot),
+              tenorMonths: Number(application.tenorMonths),
+            });
+    }
+
+    if (action === APPROVAL_ACTION.REJECT) {
+      const params = await this.parameters.get();
+      record.suggestions = suggestions?.length
+        ? suggestions
+        : rejectionSuggestions({
+            application,
+            dsrLimitPercent: params.dsrLimitPercent,
+            dpMaxPercent: params.dpMaxPercent,
+          });
+    }
+
+    if (action === APPROVAL_ACTION.REQUEST_REVISION) {
+      revisionDueDate = dueDate ?? wibDatePlusDays(REVISION_DUE_DAYS, new Date(this.now()));
+      if (revisionDueDate < today) {
+        throw new ValidationError('Tenggat tidak boleh sebelum hari ini.', [
+          { field: 'dueDate', issue: 'too_small', message: 'Tenggat tidak boleh sebelum hari ini.' },
+        ]);
+      }
+      record.requestedDocs = requestedDocs;
+      record.dueDate = revisionDueDate;
+    }
+
+    const from = application.status;
     return this.unitOfWork.run(async (tx) => {
       const moved = await this.applications.transitionStatus(
         applicationsId,
         from,
         to,
-        setDecidedAt,
-        tx
+        statusMachine.requiresDecidedAt(to),
+        tx,
+        { revisionDueDate }
       );
+      // Nol baris: staf lain mendahului. Melempar membatalkan seluruh transaksi.
+      if (moved === 0) throw new InvalidStateTransitionError(from, to);
 
-      // Nol baris berarti ada staf lain yang mendahului. Melempar di sini
-      // membatalkan seluruh transaksi lewat UnitOfWork -- tidak ada baris
-      // keputusan maupun riwayat yang tertinggal.
-      if (moved === 0) {
-        throw new InvalidStateTransitionError(from, to);
-      }
-
-      // Tanpa pengulangan verifikasi, ketiga dokumen tetap VERIFIED dan tidak
-      // ada aksi yang memajukan pengajuan lagi: statusnya tersangkut.
+      await this.approvals.create(record, tx);
       if (action === APPROVAL_ACTION.REQUEST_REVISION) {
-        await this.documents.resetVerification(applicationsId, tx);
+        await this.revisionRequests?.createMany(applicationsId, requestedDocs, actor.appUsersId, tx);
       }
-
-      await this.approvals.create(
-        { applicationsId, reviewerId: actor.appUsersId, action, notes },
-        tx
-      );
-
       await this.statusHistory.create(
         {
           applicationsId,
           fromStatus: from,
           toStatus: to,
           changedBy: actor.appUsersId,
-          notes,
+          actorRole: ACTOR_ROLE.STAFF,
+          notes: note,
         },
         tx
       );
 
       // tx diteruskan: tanpa itu pembacaan memakai koneksi lain dan
-      // mengembalikan status lama, karena transaksi ini belum di-commit.
-      return this.applications.findById(applicationsId, tx);
+      // mengembalikan status lama.
+      const updated = await this.applications.findById(applicationsId, tx);
+      return {
+        applicationsId: updated?.applicationsId ?? applicationsId,
+        status: updated?.status ?? to,
+        decidedAt: updated?.decidedAt ?? null,
+      };
     });
   }
 }

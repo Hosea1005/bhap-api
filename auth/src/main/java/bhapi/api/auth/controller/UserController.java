@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import bhapi.api.auth.dto.ChangePasswordRequest;
+import bhapi.api.auth.dto.ConsentRequest;
+import bhapi.api.auth.dto.UpdateUserRequest;
 import bhapi.api.auth.dto.CreateUserRequest;
 import bhapi.api.auth.dto.SetUserRoleRequest;
 import bhapi.api.auth.dto.SetUserStatusRequest;
@@ -25,7 +27,9 @@ import bhapi.api.auth.exception.ApiException;
 import bhapi.api.auth.model.AppUser;
 import bhapi.api.auth.security.CurrentUser;
 import bhapi.api.auth.security.Roles;
+import bhapi.api.auth.service.BranchDirectory;
 import bhapi.api.auth.service.UserService;
+import bhapi.api.auth.service.WondrProfileService;
 import jakarta.validation.Valid;
 
 /**
@@ -42,28 +46,52 @@ import jakarta.validation.Valid;
 public class UserController {
 
     private final UserService userService;
+    private final BranchDirectory branches;
+    private final WondrProfileService wondrProfiles;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, BranchDirectory branches, WondrProfileService wondrProfiles) {
         this.userService = userService;
+        this.branches = branches;
+        this.wondrProfiles = wondrProfiles;
+    }
+
+    private UserResponse view(AppUser user) {
+        return UserResponse.from(user, branches::summary);
     }
 
     // ------------------------------------------------------------------ akun sendiri
 
     @GetMapping("/me")
     public Map<String, Object> me(@CurrentUser AppUser me) {
-        return Map.of("data", UserResponse.from(me));
+        return Map.of("data", view(me));
     }
 
     @PatchMapping("/me")
     public Map<String, Object> updateMe(@CurrentUser AppUser me, @Valid @RequestBody UpdateProfileRequest body) {
-        return Map.of("data", UserResponse.from(userService.updateMyProfile(me, body)));
+        return Map.of("data", view(userService.updateMyProfile(me, body)));
+    }
+
+    /** C1. Hanya nasabah: persetujuan berbagi data wondr -> BHAP. */
+    @PatchMapping("/me/consent")
+    public Map<String, Object> setConsent(@CurrentUser(roles = Roles.NASABAH) AppUser me,
+                                          @Valid @RequestBody ConsentRequest body) {
+        AppUser user = userService.setDataConsent(me, body.dataConsent());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("dataConsentAt", user.getDataConsentAt());
+        return Map.of("data", data);
+    }
+
+    /** B3. 403 CONSENT_REQUIRED sebelum C1 disetujui. */
+    @GetMapping("/me/wondr-profile")
+    public Map<String, Object> wondrProfile(@CurrentUser(roles = Roles.NASABAH) AppUser me) {
+        return Map.of("data", wondrProfiles.profileOf(me));
     }
 
     @PatchMapping("/me/password")
     public Map<String, Object> changePassword(@CurrentUser AppUser me, @Valid @RequestBody ChangePasswordRequest body) {
         userService.changePassword(me, body.currentPassword(), body.newPassword());
-        // 200 + pesan (bukan 204 seperti versi Node), bentuknya sama dengan response logout.
-        return Map.of("data", Map.of("message", "Password berhasil diubah."));
+        // Semua sesi lain ikut dicabut; sesi ini tetap jalan sampai access token habis.
+        return Map.of("data", Map.of("message", "Kata sandi berhasil diubah."));
     }
 
     // ------------------------------------------------------------------ administrasi (ADMIN)
@@ -101,7 +129,7 @@ public class UserController {
         int size = Math.min(UserService.MAX_PAGE_SIZE, Math.max(1, toInt(pageSize, UserService.DEFAULT_PAGE_SIZE)));
 
         Page<AppUser> result = userService.listUsers(role, active, search, p, size);
-        List<UserResponse> items = result.getContent().stream().map(UserResponse::from).toList();
+        List<UserResponse> items = result.getContent().stream().map(this::view).toList();
 
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("page", p);
@@ -117,19 +145,26 @@ public class UserController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> createUser(@CurrentUser(roles = Roles.ADMIN) AppUser actor, @Valid @RequestBody CreateUserRequest body) {
-        return ResponseEntity.status(201).body(Map.of("data", UserResponse.from(userService.createUser(actor, body))));
+        return ResponseEntity.status(201).body(Map.of("data", view(userService.createUser(actor, body))));
     }
 
     @PatchMapping("/{id}/role")
     public Map<String, Object> setUserRole(@CurrentUser(roles = Roles.ADMIN) AppUser actor, @PathVariable("id") String id,
                                            @Valid @RequestBody SetUserRoleRequest body) {
-        return Map.of("data", UserResponse.from(userService.changeUserRole(actor, parseId(id), body.role())));
+        return Map.of("data", view(userService.changeUserRole(actor, parseId(id), body.role())));
+    }
+
+    /** B7: ubah peran dan/atau cabang petugas. */
+    @PatchMapping("/{id}")
+    public Map<String, Object> updateUser(@CurrentUser(roles = Roles.ADMIN) AppUser actor, @PathVariable("id") String id,
+                                          @Valid @RequestBody UpdateUserRequest body) {
+        return Map.of("data", view(userService.updateUser(actor, parseId(id), body)));
     }
 
     @PatchMapping("/{id}/status")
     public Map<String, Object> setUserStatus(@CurrentUser(roles = Roles.ADMIN) AppUser actor, @PathVariable("id") String id,
                                              @Valid @RequestBody SetUserStatusRequest body) {
-        return Map.of("data", UserResponse.from(userService.setUserStatus(actor, parseId(id), body.isActive())));
+        return Map.of("data", view(userService.setUserStatus(actor, parseId(id), body.isActive())));
     }
 
     // ------------------------------------------------------------------ util

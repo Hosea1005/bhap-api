@@ -22,7 +22,15 @@ function registerPropertyRoutes(router, { controllers, middlewares }) {
     validate({ query: S.searchProperties }),
     h(property.searchProperties)
   );
-  router.get('/properties/:id', validate({ params: S.idParam }), h(property.getProperty));
+  // F10. Harus didaftarkan sebelum /properties/:id.
+  router.get('/properties/locations', h(property.listLocations));
+  // F2 publik; token ADMIN (opsional) membuat properti INACTIVE ikut terlihat.
+  router.get(
+    '/properties/:id',
+    authenticateWhen(requireAuth, () => true),
+    validate({ params: S.idParam }),
+    h(property.getProperty)
+  );
   router.post(
     '/properties',
     requireAuth,

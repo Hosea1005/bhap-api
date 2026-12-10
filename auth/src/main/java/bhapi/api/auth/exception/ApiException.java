@@ -8,6 +8,8 @@ public class ApiException extends RuntimeException {
     private final HttpStatus status;
     /** Untuk 429: berapa detik lagi klien boleh mencoba (header Retry-After). Null = tidak ada. */
     private final Long retryAfterSeconds;
+    /** Untuk VALIDATION_FAILED satu isian. Null = tidak ada details. */
+    private String field;
 
     public ApiException(String code, HttpStatus status, String message) {
         this(code, status, message, null);
@@ -23,52 +25,59 @@ public class ApiException extends RuntimeException {
     public String getCode() { return code; }
     public HttpStatus getStatus() { return status; }
     public Long getRetryAfterSeconds() { return retryAfterSeconds; }
+    public String getField() { return field; }
 
     /** Pesan sama persis dengan loginLimiter di bhap-api (rateLimiters.js). */
     public static ApiException loginRateLimited(long retryAfterSeconds) {
         return new ApiException("RATE_LIMITED", HttpStatus.TOO_MANY_REQUESTS,
-            "Terlalu banyak percobaan login. Coba lagi dalam 15 menit.", retryAfterSeconds);
+            "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.", retryAfterSeconds);
     }
 
     public static ApiException credentialsInvalid() {
-        return new ApiException("CREDENTIALS_INVALID", HttpStatus.UNAUTHORIZED, "Email atau password salah.");
+        return new ApiException("CREDENTIALS_INVALID", HttpStatus.UNAUTHORIZED, "Email atau kata sandi salah.");
     }
 
     public static ApiException duplicateEmail() {
         return new ApiException("DUPLICATE", HttpStatus.CONFLICT, "Email sudah terdaftar.");
     }
 
+    /** Akun nonaktif di access token yang masih berlaku: sesi dianggap berakhir. */
     public static ApiException accountInactive() {
-        return new ApiException("ROLE_FORBIDDEN", HttpStatus.FORBIDDEN, "Akun Anda sedang tidak aktif.");
+        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Sesi kamu berakhir. Silakan masuk lagi.");
+    }
+
+    public static ApiException consentRequired() {
+        return new ApiException("CONSENT_REQUIRED", HttpStatus.FORBIDDEN,
+            "Berikan persetujuan berbagi data wondr dulu sebelum mengajukan KPR.");
     }
 
     public static ApiException tokenMissing() {
-        return new ApiException("TOKEN_MISSING", HttpStatus.UNAUTHORIZED, "Refresh token tidak ada.");
+        return new ApiException("TOKEN_MISSING", HttpStatus.UNAUTHORIZED, "Sesi kamu berakhir. Silakan masuk lagi.");
     }
 
     public static ApiException tokenInvalid() {
-        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Refresh token tidak valid atau sudah kedaluwarsa.");
+        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Sesi kamu berakhir. Silakan masuk lagi.");
     }
 
     // ---- Access token & otorisasi (endpoint /users/**) -- kode & pesan sama dengan bhap-api
     public static ApiException accessTokenMissing() {
-        return new ApiException("TOKEN_MISSING", HttpStatus.UNAUTHORIZED, "Header Authorization tidak ada.");
+        return new ApiException("TOKEN_MISSING", HttpStatus.UNAUTHORIZED, "Silakan masuk dulu untuk melanjutkan.");
     }
 
     public static ApiException accessTokenExpired() {
-        return new ApiException("TOKEN_EXPIRED", HttpStatus.UNAUTHORIZED, "Sesi Anda sudah berakhir.");
+        return new ApiException("TOKEN_EXPIRED", HttpStatus.UNAUTHORIZED, "Sesi kamu berakhir. Silakan masuk lagi.");
     }
 
     public static ApiException accessTokenInvalid() {
-        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Token tidak valid.");
+        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Sesi kamu berakhir. Silakan masuk lagi.");
     }
 
     public static ApiException userNotFoundForToken() {
-        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Pengguna tidak ditemukan.");
+        return new ApiException("TOKEN_INVALID", HttpStatus.UNAUTHORIZED, "Sesi kamu berakhir. Silakan masuk lagi.");
     }
 
     public static ApiException roleForbidden() {
-        return new ApiException("ROLE_FORBIDDEN", HttpStatus.FORBIDDEN, "Peran Anda tidak berhak mengakses endpoint ini.");
+        return new ApiException("ROLE_FORBIDDEN", HttpStatus.FORBIDDEN, "Peranmu tidak berhak melakukan aksi ini.");
     }
 
     // ---- Umum
@@ -78,6 +87,13 @@ public class ApiException extends RuntimeException {
 
     public static ApiException validation(String message) {
         return new ApiException("VALIDATION_FAILED", HttpStatus.BAD_REQUEST, message);
+    }
+
+    /** Validasi satu isian: details[].field diisi supaya klien bisa menandainya. */
+    public static ApiException validation(String message, String field) {
+        ApiException error = new ApiException("VALIDATION_FAILED", HttpStatus.BAD_REQUEST, message);
+        error.field = field;
+        return error;
     }
 
     public static ApiException businessRule(String message) {

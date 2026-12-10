@@ -12,19 +12,23 @@
 @@09-identitas-pemohon.sql
 -- Outbox event untuk notification-service (RabbitMQ).
 @@11-outbox.sql
+-- Skema API Handoff (cabang, parameter, audit, notifikasi in-app, dst.).
+@@12-handoff.sql
+-- Kolom gry_app_users milik service auth (consent, cabang, last login, undangan).
+@@../../auth/sql/01-users-handoff.sql
 @@02-seed.sql
+-- Data SIM untuk kolom/tabel handoff (rekening koran, atribut properti, dst.).
+@@13-seed-handoff.sql
+@@14-devices.sql
 @@04-test-data.sql
 @@05-laporan.sql
 @@07-index.sql
 
 -- Ringkasan jumlah baris tiap tabel (SIM + UJI).
--- Harapan sesudah 01 -> 02 -> 04: 510, 5, 7, 27, 8, 10, 50006, 17, 3, 20, 3.
--- Rinciannya: data SIM (10, 4, 6, 7, 8, 10, 6, 17, 3, 20, 3) ditambah data UJI
+-- Harapan sesudah 01 -> 02 -> 13 -> 04: 510, 5, 7, 27, 8, 10, 50006, 23, 3, 21, 3.
+-- Rinciannya: data SIM (10, 4, 6, 7, 8, 10, 6, 23, 3, 21, 3) ditambah data UJI
 -- dari 04-test-data.sql (500 akun, 1 developer, 1 produk bunga, 20 properti,
 -- 50.000 pengajuan). Angka berbeda berarti ada file yang gagal di tengah jalan.
-SELECT * FROM GRY_APP_USERS
-gry_refresh_tokens
-
 SELECT 'GRY_APP_USERS' AS tabel, COUNT(*) AS jumlah FROM gry_app_users
 UNION ALL SELECT 'GRY_DEVELOPERS', COUNT(*) FROM gry_developers
 UNION ALL SELECT 'GRY_RATES', COUNT(*) FROM gry_rates

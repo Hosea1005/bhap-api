@@ -4,22 +4,29 @@ import { InvalidStateTransitionError } from '../errors/index.js';
 const S = APPLICATION_STATUS;
 
 /**
- * Transisi status pengajuan yang sah.
+ * Transisi status pengajuan yang sah (handoff §8.1).
  *
  * Satu tabel, satu fungsi pemeriksa. Aturan ini sengaja tidak ditulis sebagai
  * rangkaian if di dalam handler: aturan yang disalin ke beberapa tempat akan
  * berbeda setelah perubahan pertama, dan yang satu lupa diubah adalah yang
  * meloloskan transisi terlarang.
  *
- * Satu-satunya jalur mundur adalah permintaan perbaikan dari UNDER_REVIEW
- * kembali ke DOCUMENT_VERIFICATION. APPROVED dan REJECTED tidak punya transisi
- * keluar.
+ *   SUBMITTED             -> DOCUMENT_VERIFICATION  (J1 pertama, SYSTEM)
+ *   DOCUMENT_VERIFICATION -> DOCUMENT_REVISION      (J4 REJECTED, STAFF)
+ *   DOCUMENT_VERIFICATION -> CREDIT_SCORING         (keempat dokumen VERIFIED, SYSTEM)
+ *   DOCUMENT_REVISION     -> DOCUMENT_VERIFICATION  (J5, NASABAH)
+ *   DOCUMENT_REVISION     -> REJECTED               (tenggat lewat, SYSTEM)
+ *   CREDIT_SCORING        -> UNDER_REVIEW           (K1)
+ *   UNDER_REVIEW          -> APPROVED | REJECTED | DOCUMENT_REVISION (L1, STAFF)
+ *
+ * APPROVED dan REJECTED final.
  */
 const TRANSITIONS = Object.freeze({
   [S.SUBMITTED]: Object.freeze([S.DOCUMENT_VERIFICATION]),
-  [S.DOCUMENT_VERIFICATION]: Object.freeze([S.CREDIT_SCORING]),
+  [S.DOCUMENT_VERIFICATION]: Object.freeze([S.DOCUMENT_REVISION, S.CREDIT_SCORING]),
+  [S.DOCUMENT_REVISION]: Object.freeze([S.DOCUMENT_VERIFICATION, S.REJECTED]),
   [S.CREDIT_SCORING]: Object.freeze([S.UNDER_REVIEW]),
-  [S.UNDER_REVIEW]: Object.freeze([S.APPROVED, S.REJECTED, S.DOCUMENT_VERIFICATION]),
+  [S.UNDER_REVIEW]: Object.freeze([S.APPROVED, S.REJECTED, S.DOCUMENT_REVISION]),
   [S.APPROVED]: Object.freeze([]),
   [S.REJECTED]: Object.freeze([]),
 });
@@ -60,7 +67,7 @@ function statusForAction(action) {
     case 'REJECT':
       return S.REJECTED;
     case 'REQUEST_REVISION':
-      return S.DOCUMENT_VERIFICATION;
+      return S.DOCUMENT_REVISION;
     default:
       throw new TypeError(`Aksi keputusan tidak dikenal: ${action}`);
   }

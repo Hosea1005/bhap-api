@@ -1,5 +1,5 @@
-import { ok, created, paginated, readPagination } from '../presenters/response.js';
-import { presentImage, presentListItem } from '../presenters/propertyImage.js';
+import { ok, created, list, paginated, readPagination } from '../presenters/response.js';
+import { presentListItem, presentDetail } from '../presenters/propertyImage.js';
 
 /**
  * @param {{
@@ -19,29 +19,40 @@ function createPropertyController({ propertyService }) {
       return paginated(res, { ...result, items }, page);
     },
 
+    async listLocations(req, res) {
+      return list(res, await propertyService.listLocations());
+    },
+
     async getProperty(req, res) {
-      const detail = await propertyService.getPropertyDetail({ id: req.params.id });
-      const images = detail.images.map((image) => presentImage(req.baseUrl, image));
-      return ok(res, { ...detail, images });
+      const detail = await propertyService.getPropertyDetail({ id: req.params.id, actor: req.user });
+      return ok(res, presentDetail(req.baseUrl, detail));
     },
 
     async createProperty(req, res) {
-      return created(res, await propertyService.createProperty(req.body));
+      const detail = await propertyService.createProperty({ ...req.body, actor: req.user });
+      return created(res, presentDetail(req.baseUrl, detail));
     },
 
     async updateProperty(req, res) {
-      return ok(res, await propertyService.updateProperty({ id: req.params.id, ...req.body }));
+      const detail = await propertyService.updateProperty({
+        id: req.params.id,
+        ...req.body,
+        actor: req.user,
+      });
+      return ok(res, presentDetail(req.baseUrl, detail));
     },
 
     async setPropertyStatus(req, res) {
-      return ok(
-        res,
-        await propertyService.setPropertyStatus({ id: req.params.id, status: req.body.status })
-      );
+      const detail = await propertyService.setPropertyStatus({
+        id: req.params.id,
+        status: req.body.status,
+        actor: req.user,
+      });
+      return ok(res, presentDetail(req.baseUrl, detail));
     },
 
     async deleteProperty(req, res) {
-      return ok(res, await propertyService.deleteProperty({ id: req.params.id }));
+      return ok(res, await propertyService.deleteProperty({ id: req.params.id, actor: req.user }));
     },
   };
 }

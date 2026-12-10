@@ -8,6 +8,7 @@ import { z } from 'zod';
 const STATUSES = [
   'SUBMITTED',
   'DOCUMENT_VERIFICATION',
+  'DOCUMENT_REVISION',
   'CREDIT_SCORING',
   'UNDER_REVIEW',
   'APPROVED',
@@ -26,6 +27,8 @@ const applicationStatusChanged = z.object({
     applicationNumber: z.string().min(1).max(30),
     fromStatus: z.enum(STATUSES).nullable(),
     toStatus: z.enum(STATUSES),
+    // Diisi saat toStatus DOCUMENT_REVISION (YYYY-MM-DD).
+    revisionDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     applicant: z.object({
       appUsersId: z.number().int().positive(),
       name: z.string().min(1).max(150),
@@ -34,6 +37,29 @@ const applicationStatusChanged = z.object({
   }),
 });
 
+/**
+ * Dari service auth (OutboxEvents.userRegistered) lewat outbox + relay milik
+ * auth sendiri (source: 'auth'). Dikirim sekali saat registrasi nasabah berhasil.
+ */
+const userRegistered = z.object({
+  eventId: z.string().uuid(),
+  eventType: z.literal('user.registered'),
+  version: z.literal(1),
+  source: z.string().optional(),
+  occurredAt: z.string().datetime({ offset: true }),
+  traceId: z.string().max(64).nullable().optional(),
+  data: z.object({
+    appUsersId: z.number().int().positive(),
+    name: z.string().min(1).max(150),
+    email: z.string().email().max(150),
+  }),
+});
+
+const SCHEMAS = {
+  'application.status_changed': applicationStatusChanged,
+  'user.registered': userRegistered,
+};
+
 class InvalidEventError extends Error {
   constructor(message) {
     super(message);
@@ -41,9 +67,8 @@ class InvalidEventError extends Error {
   }
 }
 
-/** @returns {z.infer<typeof applicationStatusChanged>} */
-function parseApplicationEvent(raw) {
-  const result = applicationStatusChanged.safeParse(raw);
+function parseWith(schema, raw) {
+  const result = schema.safeParse(raw);
   if (!result.success) {
     const detail = result.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ');
     throw new InvalidEventError(`Event tidak valid: ${detail}`);
@@ -51,4 +76,18 @@ function parseApplicationEvent(raw) {
   return result.data;
 }
 
-export { parseApplicationEvent, InvalidEventError, STATUSES };
+/** @returns {z.infer<typeof applicationStatusChanged>} */
+function parseApplicationEvent(raw) {
+  return parseWith(applicationStatusChanged, raw);
+}
+
+/** Memilih skema dari eventType. Jenis yang tidak dikenal -> InvalidEventError (DLQ). */
+function parseEvent(raw) {
+  const schema = SCHEMAS[raw?.eventType];
+  if (!schema) throw new InvalidEventError(`Event tidak valid: eventType tidak dikenal (${raw?.eventType ?? '-'})`);
+  return parseWith(schema, raw);
+}
+
+const EVENT_TYPES = Object.keys(SCHEMAS);
+
+export { parseApplicationEvent, parseEvent, InvalidEventError, STATUSES, EVENT_TYPES };

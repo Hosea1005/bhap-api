@@ -1,5 +1,5 @@
-import { parseApplicationEvent } from './applicationEvent.js';
-import { renderApplicationStatusEmail } from './templates.js';
+import { parseEvent } from './applicationEvent.js';
+import { renderApplicationStatusEmail, renderWelcomeEmail } from './templates.js';
 
 /**
  * Lama klaim pengiriman. Harus lebih lama dari satu pengiriman SMTP paling
@@ -46,19 +46,41 @@ class NotificationService {
     this.logger = logger;
   }
 
-  async handle(raw) {
-    const event = parseApplicationEvent(raw);
+  /**
+   * Isi email dan penerima per jenis event.
+   * @returns {{ email: object|null, recipient: { appUsersId: number, email: string },
+   *             referenceId: string|null, context: object }}
+   */
+  #compose(event) {
     const { data } = event;
+    if (event.eventType === 'user.registered') {
+      return {
+        email: renderWelcomeEmail(data, { appBaseUrl: this.appBaseUrl, occurredAt: event.occurredAt }),
+        recipient: { appUsersId: data.appUsersId, email: data.email },
+        referenceId: null,
+        context: { appUsersId: data.appUsersId },
+      };
+    }
+    return {
+      email: renderApplicationStatusEmail(data, { appBaseUrl: this.appBaseUrl }),
+      recipient: data.applicant,
+      referenceId: data.applicationNumber,
+      context: { applicationsId: data.applicationsId, appUsersId: data.applicant.appUsersId, toStatus: data.toStatus },
+    };
+  }
+
+  async handle(raw) {
+    const event = parseEvent(raw);
+    const { email, recipient, referenceId, context } = this.#compose(event);
     const log = this.logger.child({
       eventId: event.eventId,
       traceId: event.traceId ?? undefined,
-      applicationsId: data.applicationsId,
-      appUsersId: data.applicant.appUsersId,
+      eventType: event.eventType,
+      ...context,
     });
 
-    const email = renderApplicationStatusEmail(data, { appBaseUrl: this.appBaseUrl });
     if (!email) {
-      log.debug({ toStatus: data.toStatus }, 'notifikasi dilewati: transisi tanpa email');
+      log.debug('notifikasi dilewati: transisi tanpa email');
       return 'SKIPPED';
     }
 
@@ -72,10 +94,10 @@ class NotificationService {
       eventId: event.eventId,
       eventType: event.eventType,
       template: email.template,
-      recipientUserId: data.applicant.appUsersId,
-      recipientEmail: data.applicant.email,
+      recipientUserId: recipient.appUsersId,
+      recipientEmail: recipient.email,
       subject: email.subject,
-      referenceId: data.applicationNumber,
+      referenceId,
       traceId: event.traceId,
     });
     // Konsumen lain baru saja mengirimnya.
@@ -91,7 +113,7 @@ class NotificationService {
 
     try {
       await this.emailSender.send({
-        to: data.applicant.email,
+        to: recipient.email,
         subject: email.subject,
         text: email.text,
         html: email.html,

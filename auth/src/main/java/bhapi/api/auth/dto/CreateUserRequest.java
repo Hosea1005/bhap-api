@@ -3,34 +3,44 @@ package bhapi.api.auth.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import bhapi.api.auth.model.AppUser;
 
-/** Akun yang dibuat ADMIN (termasuk STAFF/ADMIN lain): peran diterima dari input. */
+/**
+ * B6: undang akun STAFF/ADMIN. Akun nasabah tidak dibuat di sini (A1).
+ *
+ * password opsional: tanpa password akun berstatus undangan PENDING dan belum
+ * bisa login sampai kata sandinya ditetapkan (mekanisme undangan = TERBUKA).
+ * Dengan password, akun langsung aktif (kompatibel dengan klien lama).
+ */
 public record CreateUserRequest(
     @NotBlank(message = "Nama wajib diisi.")
     @Size(min = 3, max = 150, message = "Nama harus 3-150 karakter.")
     String name,
 
     @NotBlank(message = "Email wajib diisi.")
-    @Email(message = "Format email tidak valid.")
+    @Email(message = "Format email belum sesuai.")
     @Size(max = 150, message = "Email maksimal 150 karakter.")
     String email,
 
-    @NotBlank(message = "Password wajib diisi.")
-    @Size(min = 8, max = 100, message = "Password harus 8-100 karakter.")
+    @Size(min = 8, max = 100, message = "Kata sandi harus 8-100 karakter.")
     String password,
 
-    @Size(max = 25, message = "Nomor telepon maksimal 25 karakter.")
+    @Pattern(regexp = "\\d{8,15}", message = "Nomor HP harus 8-15 digit.")
     String phone,
 
     @NotBlank(message = "Peran wajib diisi.")
-    @Pattern(regexp = "ADMIN|STAFF|NASABAH", message = "Peran harus ADMIN, STAFF, atau NASABAH.")
-    String role
+    @Pattern(regexp = "STAFF|ADMIN", message = "Peran harus STAFF atau ADMIN.")
+    String role,
+
+    @Positive(message = "Cabang tidak valid.")
+    Long branchesId
 ) {
     public CreateUserRequest {
         email = AppUser.normalizeEmail(email);
         name = name == null ? null : name.trim();
+        phone = PhoneNumbers.normalize(phone);
     }
 }

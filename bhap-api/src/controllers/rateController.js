@@ -1,4 +1,4 @@
-import { ok, created, paginated, readPagination } from '../presenters/response.js';
+import { ok, created, list } from '../presenters/response.js';
 
 /**
  * @param {{
@@ -8,13 +8,11 @@ import { ok, created, paginated, readPagination } from '../presenters/response.j
 function createRateController({ rateService }) {
   return {
     async listRates(req, res) {
-      const page = readPagination(req.query);
-      const result = await rateService.listRates({
+      const items = await rateService.listRates({
         includeInactive: req.query.includeInactive,
         actor: req.user,
-        page,
       });
-      return paginated(res, result, page);
+      return list(res, items);
     },
 
     async getRate(req, res) {
@@ -22,11 +20,11 @@ function createRateController({ rateService }) {
     },
 
     async createRate(req, res) {
-      return created(res, await rateService.createRate(req.body));
+      return created(res, await rateService.createRate({ ...req.body, actor: req.user }));
     },
 
     async updateRate(req, res) {
-      return ok(res, await rateService.updateRate({ id: req.params.id, ...req.body }));
+      return ok(res, await rateService.updateRate({ id: req.params.id, ...req.body, actor: req.user }));
     },
   };
 }

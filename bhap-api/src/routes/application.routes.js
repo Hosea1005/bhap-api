@@ -4,7 +4,7 @@ import { authorize } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
-const { NASABAH } = ROLES;
+const { NASABAH, STAFF, ADMIN } = ROLES;
 
 /**
  * @param {import('express').Router} router
@@ -24,6 +24,7 @@ function registerApplicationRoutes(router, { controllers, middlewares }) {
   router.get(
     '/applications',
     requireAuth,
+    authorize(NASABAH, STAFF, ADMIN),
     validate({ query: S.searchApplications }),
     h(application.search)
   );
@@ -38,6 +39,20 @@ function registerApplicationRoutes(router, { controllers, middlewares }) {
     requireAuth,
     validate({ params: S.idParam }),
     h(application.timeline)
+  );
+  router.post(
+    '/applications/:id/confirmations',
+    requireAuth,
+    authorize(NASABAH),
+    validate({ params: S.idParam, body: S.requestConfirmation }),
+    h(application.requestConfirmation)
+  );
+  router.get(
+    '/applications/:id/confirmations/:confirmationId',
+    requireAuth,
+    authorize(NASABAH),
+    validate({ params: S.confirmationParams }),
+    h(application.confirmation)
   );
 }
 

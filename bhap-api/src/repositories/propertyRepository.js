@@ -10,25 +10,51 @@ import {
 import { PROPERTY_STATUS } from '../constants.js';
 
 /**
- * Kolom yang ada di 01-ddl.sql: developers_id, name, price, address, city,
- * province, description (CLOB), status. TIDAK ADA bedrooms, bathrooms,
- * land_area, maupun building_area -- kalau nanti dibutuhkan, tambahkan dulu di
- * DDL, jangan dikarang di lapisan ini.
+ * Properti katalog (F1-F10). Kolom area, bedrooms, bathrooms, land_area,
+ * building_area, type ditambahkan sql/12-handoff.sql.
  */
 
-// Daftar sengaja tidak mengambil description. CLOB-nya hanya dibutuhkan di
-// halaman detail; mengirim 20 CLOB per halaman membuat response berlipat
-// tanpa ada yang membacanya di tampilan kartu.
+// Daftar sengaja tidak mengambil description: CLOB-nya hanya untuk detail.
 const LIST_COLUMNS = `
-  p.properties_id, p.developers_id, p.name, p.price, p.city, p.province,
-  p.status, p.created_at, p.updated_at,
+  p.properties_id, p.developers_id, p.name, p.price, p.city, p.area, p.province,
+  p.bedrooms, p.bathrooms, p.land_area, p.building_area, p.type, p.status,
+  p.created_at, p.updated_at,
   d.name AS developer_name,
-  (SELECT i.property_images_id FROM gry_property_images i
-    WHERE i.properties_id = p.properties_id AND i.is_primary = 1
-      AND ROWNUM = 1) AS primary_image_id`;
+  (SELECT MIN(i.property_images_id) FROM gry_property_images i
+    WHERE i.properties_id = p.properties_id AND i.is_primary = 1) AS primary_image_id`;
 
-function toProperty(row) {
-  return toCamel(row);
+// Jumlah seluruh properti developer (contoh F4: bertambah walau INACTIVE).
+const DEVELOPER_PROPERTY_COUNT = `
+  (SELECT COUNT(*) FROM gry_properties x
+    WHERE x.developers_id = d.developers_id)`;
+
+const SORTS = Object.freeze({
+  price: 'p.price ASC, p.properties_id ASC',
+  '-price': 'p.price DESC, p.properties_id DESC',
+  newest: 'p.created_at DESC, p.properties_id DESC',
+});
+
+function toListItem(row) {
+  const r = toCamel(row);
+  return {
+    propertiesId: r.propertiesId,
+    name: r.name,
+    price: r.price,
+    city: r.city,
+    area: r.area ?? null,
+    province: r.province,
+    bedrooms: r.bedrooms ?? null,
+    bathrooms: r.bathrooms ?? null,
+    landArea: r.landArea ?? null,
+    buildingArea: r.buildingArea ?? null,
+    type: r.type,
+    status: r.status,
+    developersId: r.developersId,
+    developerName: r.developerName,
+    primaryImageId: r.primaryImageId ?? null,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
 }
 
 class PropertyRepository {
@@ -36,54 +62,46 @@ class PropertyRepository {
 
   /**
    * tx diteruskan ke pembacaan ulang. Tanpa itu, pembacaan memakai koneksi
-   * lain dan tidak melihat perubahan yang belum di-commit: untuk create
-   * hasilnya null, untuk update hasilnya baris lama.
+   * lain dan tidak melihat perubahan yang belum di-commit.
    */
   async findById(id, tx) {
     const result = await this.#db.read(
-      `SELECT properties_id, developers_id, name, price, address, city, province,
-              status, created_at, updated_at
-         FROM gry_properties WHERE properties_id = :id`,
-      { id },
-      tx
-    );
-    return BaseRepository.first(result, toProperty);
-  }
-
-  /** Halaman detail: satu request cukup, termasuk description dan developer. */
-  async findDetailById(id) {
-    const result = await this.#db.read(
-      `SELECT p.properties_id, p.developers_id, p.name, p.price, p.address,
-              p.city, p.province, p.description, p.status,
-              p.created_at, p.updated_at,
-              d.name AS developer_name, d.contact_person AS developer_contact_person,
-              d.phone AS developer_phone
+      `SELECT ${LIST_COLUMNS}, p.address
          FROM gry_properties p
          JOIN gry_developers d ON d.developers_id = p.developers_id
         WHERE p.properties_id = :id`,
-      { id }
+      { id },
+      tx
     );
+    return BaseRepository.first(result, (row) => ({ ...toListItem(row), address: toCamel(row).address ?? null }));
+  }
 
+  /** F2: item daftar + description, address, developer{}. */
+  async findDetailById(id, tx) {
+    const result = await this.#db.read(
+      `SELECT ${LIST_COLUMNS}, p.address, p.description,
+              d.phone AS developer_phone, d.email AS developer_email,
+              ${DEVELOPER_PROPERTY_COUNT} AS developer_property_count
+         FROM gry_properties p
+         JOIN gry_developers d ON d.developers_id = p.developers_id
+        WHERE p.properties_id = :id`,
+      { id },
+      tx
+    );
     const row = result.rows?.[0];
     if (!row) return null;
 
     const r = toCamel(row);
     return {
-      propertiesId: r.propertiesId,
-      name: r.name,
-      price: r.price,
-      address: r.address,
-      city: r.city,
-      province: r.province,
-      description: r.description,
-      status: r.status,
-      createdAt: r.createdAt,
-      updatedAt: r.updatedAt,
+      ...toListItem(row),
+      description: r.description ?? null,
+      address: r.address ?? null,
       developer: {
         developersId: r.developersId,
         name: r.developerName,
-        contactPerson: r.developerContactPerson,
-        phone: r.developerPhone,
+        propertyCount: Number(r.developerPropertyCount ?? 0),
+        phone: r.developerPhone ?? null,
+        email: r.developerEmail ?? null,
       },
     };
   }
@@ -100,29 +118,45 @@ class PropertyRepository {
       `SELECT COUNT(*) AS total FROM gry_properties p WHERE ${clause}`,
       binds
     );
-
     const rows = await this.#db.read(
       `SELECT ${LIST_COLUMNS}
          FROM gry_properties p
          JOIN gry_developers d ON d.developers_id = p.developers_id
         WHERE ${clause}
-        ORDER BY p.created_at DESC, p.properties_id DESC
+        ORDER BY ${SORTS[filter.sort] ?? SORTS.newest}
         ${paginationClause()}`,
       { ...binds, ...paginationBinds(page) }
     );
 
     return {
-      items: BaseRepository.all(rows, toProperty),
+      items: BaseRepository.all(rows, toListItem),
       total: Number(toCamel(total.rows[0]).total),
     };
+  }
+
+  /** F10: kota yang punya properti tersedia, beserta jumlahnya. */
+  async locations() {
+    const result = await this.#db.read(
+      `SELECT city, MIN(province) AS province, COUNT(*) AS property_count
+         FROM gry_properties
+        WHERE status = 'AVAILABLE' AND name NOT LIKE 'UJI%'
+        GROUP BY city
+        ORDER BY property_count DESC, city ASC`
+    );
+    return BaseRepository.all(result, (row) => {
+      const r = toCamel(row);
+      return { city: r.city, province: r.province, propertyCount: Number(r.propertyCount) };
+    });
   }
 
   async create(data, tx) {
     const result = await this.#db.write(
       `INSERT INTO gry_properties
-         (developers_id, name, price, address, city, province, description, status)
+         (developers_id, name, price, address, city, area, province, description,
+          bedrooms, bathrooms, land_area, building_area, type, status)
        VALUES
-         (:developersId, :name, :price, :address, :city, :province, :description,
+         (:developersId, :name, :price, :address, :city, :area, :province, :description,
+          :bedrooms, :bathrooms, :landArea, :buildingArea, COALESCE(:type, 'RUMAH'),
           COALESCE(:status, 'AVAILABLE'))
        RETURNING properties_id INTO :id`,
       {
@@ -131,14 +165,20 @@ class PropertyRepository {
         price: data.price,
         address: data.address ?? null,
         city: data.city,
+        area: data.area ?? null,
         province: data.province,
-        description: data.description ?? null,
+        description: inClob(data.description),
+        bedrooms: inNumber(data.bedrooms),
+        bathrooms: inNumber(data.bathrooms),
+        landArea: inNumber(data.landArea),
+        buildingArea: inNumber(data.buildingArea),
+        type: data.type ?? null,
         status: data.status ?? null,
         id: outNumber(),
       },
       tx
     );
-    return this.findById(result.outBinds.id[0], tx);
+    return result.outBinds.id[0];
   }
 
   async update(id, patch, tx) {
@@ -148,9 +188,16 @@ class PropertyRepository {
               price = COALESCE(:price, price),
               address = COALESCE(:address, address),
               city = COALESCE(:city, city),
+              area = COALESCE(:area, area),
               province = COALESCE(:province, province),
               description = COALESCE(:description, description),
               developers_id = COALESCE(:developersId, developers_id),
+              bedrooms = COALESCE(:bedrooms, bedrooms),
+              bathrooms = COALESCE(:bathrooms, bathrooms),
+              land_area = COALESCE(:landArea, land_area),
+              building_area = COALESCE(:buildingArea, building_area),
+              type = COALESCE(:type, type),
+              status = COALESCE(:status, status),
               updated_at = SYSTIMESTAMP
         WHERE properties_id = :id`,
       {
@@ -159,13 +206,19 @@ class PropertyRepository {
         price: inNumber(patch.price),
         address: patch.address ?? null,
         city: patch.city ?? null,
+        area: patch.area ?? null,
         province: patch.province ?? null,
         description: inClob(patch.description),
         developersId: inNumber(patch.developersId),
+        bedrooms: inNumber(patch.bedrooms),
+        bathrooms: inNumber(patch.bathrooms),
+        landArea: inNumber(patch.landArea),
+        buildingArea: inNumber(patch.buildingArea),
+        type: patch.type ?? null,
+        status: patch.status ?? null,
       },
       tx
     );
-    return this.findById(id, tx);
   }
 
   async setStatus(id, status, tx) {
@@ -176,7 +229,6 @@ class PropertyRepository {
       { id, status },
       tx
     );
-    return this.findById(id, tx);
   }
 
   /** Pengajuan aktif = belum APPROVED maupun REJECTED. */
@@ -204,12 +256,12 @@ class PropertyRepository {
   }
 }
 
-function buildPropertyFilter({ city, province, minPrice, maxPrice, status, developersId, q }) {
+function buildPropertyFilter({ city, province, minPrice, maxPrice, minBedrooms, type, status, developersId, q }) {
   const where = ['1 = 1'];
   const binds = {};
 
-  // Rumah yang sudah terjual tidak boleh muncul di pencarian nasabah, jadi
-  // default-nya hanya AVAILABLE. ADMIN memakai status=ALL.
+  // Rumah yang sudah terjual tidak muncul di pencarian nasabah: default-nya
+  // hanya AVAILABLE. ADMIN memakai status=ALL.
   if (status !== 'ALL') {
     where.push('p.status = :status');
     binds.status = status ?? PROPERTY_STATUS.AVAILABLE;
@@ -230,13 +282,24 @@ function buildPropertyFilter({ city, province, minPrice, maxPrice, status, devel
     where.push('p.price <= :maxPrice');
     binds.maxPrice = maxPrice;
   }
+  if (minBedrooms !== undefined && minBedrooms !== null) {
+    where.push('p.bedrooms >= :minBedrooms');
+    binds.minBedrooms = minBedrooms;
+  }
+  if (type) {
+    where.push('p.type = :type');
+    binds.type = type;
+  }
   if (developersId) {
     where.push('p.developers_id = :developersId');
     binds.developersId = developersId;
   }
   if (q) {
-    where.push('UPPER(p.name) LIKE :q');
-    binds.q = `%${String(q).toUpperCase()}%`;
+    // Nama, area, atau kota. Wildcard LIKE dari klien dicari sebagai huruf.
+    where.push(
+      "(UPPER(p.name) LIKE :q ESCAPE '\\' OR UPPER(p.area) LIKE :q ESCAPE '\\' OR UPPER(p.city) LIKE :q ESCAPE '\\')"
+    );
+    binds.q = `%${String(q).toUpperCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   }
 
   return { where, binds };

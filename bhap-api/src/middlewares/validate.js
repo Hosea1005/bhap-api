@@ -34,9 +34,11 @@ function validate(schemas) {
         continue;
       }
 
+      // Nama field polos dalam camelCase ("dpPercentage", "requestedDocs.0.reason"),
+      // tanpa awalan body/query: frontend memetakannya langsung ke isian form.
       for (const issue of result.error.issues) {
         issues.push({
-          field: [source, ...issue.path].join('.'),
+          field: issue.path.length > 0 ? issue.path.join('.') : source,
           issue: issue.code,
           message: issue.message,
         });
@@ -44,7 +46,8 @@ function validate(schemas) {
     }
 
     if (issues.length > 0) {
-      return next(new ValidationError('Data yang dikirim tidak valid.', issues));
+      // Pesan utama = pesan isian pertama, supaya toast pun sudah berguna.
+      return next(new ValidationError(issues[0].message, issues));
     }
     return next();
   }
