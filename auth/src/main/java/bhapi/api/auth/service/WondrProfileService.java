@@ -1,6 +1,7 @@
 package bhapi.api.auth.service;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import bhapi.api.auth.exception.ApiException;
 import bhapi.api.auth.model.AppUser;
+import bhapi.api.auth.security.FieldCrypto;
 import bhapi.api.auth.security.Roles;
 
 /**
@@ -29,23 +31,27 @@ public class WondrProfileService {
     private static final String BULLETS = "••••";
 
     private final JdbcTemplate jdbc;
+    private final FieldCrypto crypto;
 
-    public WondrProfileService(JdbcTemplate jdbc) {
+    public WondrProfileService(JdbcTemplate jdbc, FieldCrypto crypto) {
         this.jdbc = jdbc;
+        this.crypto = crypto;
     }
 
     public Map<String, Object> profileOf(AppUser me) {
         Roles.require(me, Roles.NASABAH);
         if (me.getDataConsentAt() == null) throw ApiException.consentRequired();
 
-        Map<String, Object> identity = first(jdbc.queryForList(
+        // Kolom-kolom ini terenkripsi di DB (enc:v1, ditulis bhap-api);
+        // dikembalikan ke nilai aslinya sebelum diolah.
+        Map<String, Object> identity = decrypted(first(jdbc.queryForList(
             "SELECT nik, birth_date, address, rt_rw, village, district, marital_status "
                 + "FROM gry_applicant_identities WHERE app_users_id = ?",
-            me.getId()));
-        Map<String, Object> application = first(jdbc.queryForList(
+            me.getId())));
+        Map<String, Object> application = decrypted(first(jdbc.queryForList(
             "SELECT birth_date, address, marital_status, company_name FROM gry_applications "
                 + "WHERE app_users_id = ? ORDER BY submitted_at DESC, applications_id DESC FETCH FIRST 1 ROWS ONLY",
-            me.getId()));
+            me.getId())));
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("nikMasked", maskNik(text(identity.get("NIK"))));
@@ -112,6 +118,13 @@ public class WondrProfileService {
         return rows.isEmpty() ? Map.of() : rows.get(0);
     }
 
+    /** Salinan baris dengan setiap nilai teks didekripsi (nilai polos lewat apa adanya). */
+    private Map<String, Object> decrypted(Map<String, Object> row) {
+        Map<String, Object> out = new HashMap<>();
+        row.forEach((key, value) -> out.put(key, value instanceof String s ? crypto.decrypt(s) : value));
+        return out;
+    }
+
     private static String text(Object value) {
         return value == null ? null : value.toString();
     }
@@ -128,6 +141,8 @@ public class WondrProfileService {
             if (value instanceof java.sql.Date d) return d.toLocalDate().toString();
             if (value instanceof java.time.LocalDateTime ldt) return ldt.toLocalDate().toString();
             if (value instanceof LocalDate ld) return ld.toString();
+            // birth_date terenkripsi disimpan sebagai teks "YYYY-MM-DD".
+            if (value instanceof String s && s.length() >= 10) return s.substring(0, 10);
         }
         return null;
     }

@@ -11,6 +11,8 @@ import DeviceService from '../../src/services/deviceService.js';
 import ApplicationService from '../../src/services/applicationService.js';
 import { staticParameters } from '../../src/services/simulationParameterService.js';
 import User from '../../src/models/User.js';
+import { createProperty, updateProperty } from '../../src/validators/property.schemas.js';
+import { deviceTokenParams } from '../../src/validators/device.schemas.js';
 
 /** Perilaku yang ditambahkan untuk API Handoff (F, D, E, G, N). */
 
@@ -75,7 +77,7 @@ test('F5: perubahan properti dicatat di audit per field', async () => {
   let current = { propertiesId: 1, price: 850_000_000, status: 'AVAILABLE', developersId: 1 };
   const service = new PropertyService({
     properties: {
-      findById: async () => current,
+      findForAudit: async () => current,
       update: async (id, patch) => (current = { ...current, ...patch }),
       findDetailById: async () => property(current),
     },
@@ -301,4 +303,102 @@ test('I5: PENDING lewat expiresAt menjadi EXPIRED; I4 ditolak bila pengajuan fin
     service.getConfirmation({ actor: user('NASABAH', 2), id: 7, confirmationId: push.confirmationId }),
     { code: 'NOT_FOUND' }
   );
+});
+
+test('F2: informasi properti dan fasilitas diteruskan ke detail', async () => {
+  const info = {
+    clusterTower: 'KOMERSIL',
+    blockFloor: 'AA',
+    address: 'Jl. Anak Air',
+    type: 'RUMAH',
+    electricityWatt: 1300,
+    hasPdamLine: true,
+    hasPhoneLine: false,
+    certificateType: 'SHGB',
+    subsidyStatus: 'NON_SUBSIDI',
+    facilities: ['Jalur Listrik', 'Jalur PDAM', 'Ruang Keluarga'],
+  };
+  const detail = await propertyService(property(info)).getPropertyDetail({ id: 1 });
+  for (const [key, value] of Object.entries(info)) assert.deepEqual(detail[key], value, key);
+});
+
+test('F4/F5: validasi informasi properti dan fasilitas', () => {
+  const base = {
+    name: 'Rumah Uji',
+    developersId: 1,
+    price: 500_000_000,
+    city: 'Bekasi',
+    province: 'Jawa Barat',
+    address: 'Jl. Anak Air',
+    bedrooms: 2,
+    bathrooms: 1,
+    landArea: 72,
+    buildingArea: 36,
+    type: 'RUMAH',
+  };
+  // Tanpa field baru tetap sah (klien lama).
+  assert.equal(createProperty.safeParse(base).success, true);
+
+  const full = createProperty.parse({
+    ...base,
+    clusterTower: ' KOMERSIL ',
+    electricityWatt: '1300',
+    hasPdamLine: true,
+    certificateType: 'SHGB',
+    subsidyStatus: 'NON_SUBSIDI',
+    facilities: ['Jalur Listrik', 'Ruang Keluarga'],
+  });
+  assert.equal(full.clusterTower, 'KOMERSIL');
+  assert.equal(full.electricityWatt, 1300);
+
+  assert.equal(updateProperty.safeParse({ certificateType: 'GIRIK' }).success, false);
+  assert.equal(updateProperty.safeParse({ subsidyStatus: 'Non Subsidi' }).success, false);
+  assert.equal(updateProperty.safeParse({ hasPhoneLine: 'Ada' }).success, false);
+  assert.equal(updateProperty.safeParse({ facilities: [] }).success, true);
+  const duplicate = updateProperty.safeParse({ facilities: ['Jalur PDAM', 'jalur pdam'] });
+  assert.equal(duplicate.success, false);
+  assert.deepEqual(duplicate.error.issues[0].path, ['facilities', 1]);
+});
+
+test('F5: perubahan fasilitas dan informasi properti masuk audit', async () => {
+  const audit = [];
+  let current = { propertiesId: 1, hasPdamLine: null, facilities: 'Jalur Listrik' };
+  const service = new PropertyService({
+    properties: {
+      findForAudit: async () => current,
+      update: async (id, patch) =>
+        (current = { ...current, ...patch, facilities: patch.facilities?.join(', ') ?? current.facilities }),
+      findDetailById: async () => property(),
+    },
+    developers: {},
+    propertyImages: { listByProperty: async () => [] },
+    auditLogs: { createMany: async (entries) => audit.push(...entries) },
+    unitOfWork,
+  });
+  await service.updateProperty({
+    id: 1,
+    hasPdamLine: true,
+    facilities: ['Jalur Listrik', 'Jalur PDAM'],
+    actor: user('ADMIN', 9),
+  });
+  assert.deepEqual(
+    audit.map(({ field, oldValue, newValue }) => [field, oldValue, newValue]),
+    [
+      ['hasPdamLine', null, true],
+      ['facilities', 'Jalur Listrik', 'Jalur Listrik, Jalur PDAM'],
+    ]
+  );
+});
+
+test('N6: logout menghapus token milik sendiri saja, selalu tanpa error', async () => {
+  const removed = [];
+  const service = new DeviceService({ devices: { remove: async (input) => (removed.push(input), 0) } });
+  await service.unregisterDevice({ actor: user('NASABAH', 9), pushToken: 'tok-orang-lain' });
+  assert.deepEqual(removed, [{ appUsersId: 9, pushToken: 'tok-orang-lain' }]);
+});
+
+test('N6: token di path divalidasi seperti N5', () => {
+  assert.equal(deviceTokenParams.safeParse({ pushToken: 'abc:APA91b-_x' }).success, true);
+  assert.equal(deviceTokenParams.safeParse({ pushToken: ' ' }).success, false);
+  assert.equal(deviceTokenParams.safeParse({ pushToken: 'x'.repeat(513) }).success, false);
 });

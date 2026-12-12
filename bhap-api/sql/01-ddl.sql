@@ -33,6 +33,7 @@ DROP TABLE IF EXISTS gry_documents PURGE;
 DROP TABLE IF EXISTS gry_applications PURGE;
 DROP TABLE IF EXISTS gry_simulations PURGE;
 DROP TABLE IF EXISTS gry_property_images PURGE;
+DROP TABLE IF EXISTS gry_property_facilities PURGE;
 
 -- lalu tabel parent
 DROP TABLE IF EXISTS gry_properties PURGE;

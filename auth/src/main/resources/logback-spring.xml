@@ -19,6 +19,15 @@
   kombinasi jadi stream terpisah dan Loki jadi lambat.
 -->
 <configuration>
+    <!--
+      %m / %msg / %message diganti PiiMaskingConverter: email, NIK, dan nomor HP
+      yang ikut di pesan log di-mask sebelum ke console maupun Loki. Didaftarkan
+      sebelum include supaya pola console bawaan Spring ikut memakainya.
+    -->
+    <conversionRule conversionWord="m" class="bhapi.api.auth.config.PiiMaskingConverter" />
+    <conversionRule conversionWord="msg" class="bhapi.api.auth.config.PiiMaskingConverter" />
+    <conversionRule conversionWord="message" class="bhapi.api.auth.config.PiiMaskingConverter" />
+
     <include resource="org/springframework/boot/logging/logback/defaults.xml" />
     <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
 

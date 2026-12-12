@@ -1,5 +1,7 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel, paginationClause, paginationBinds } from '../database/mapper.js';
+import { plain, pageOptions } from '../database/mapper.js';
+import { Application, InboxNotification } from '../database/models/index.js';
+import { now, literal } from '../database/sql.js';
 
 /**
  * Sisi baca notifikasi in-app (N1-N4). Barisnya dibuat
@@ -9,58 +11,54 @@ class InboxNotificationRepository {
   #db = new BaseRepository();
 
   async search(appUsersId, { unread = false } = {}, page) {
-    const where = ['n.app_users_id = :appUsersId'];
-    if (unread) where.push('n.read_at IS NULL');
-    const clause = where.join(' AND ');
+    const where = { appUsersId };
+    if (unread) where.readAt = null;
 
-    const total = await this.#db.read(
-      `SELECT COUNT(*) AS total FROM gry_inbox_notifications n WHERE ${clause}`,
-      { appUsersId }
-    );
-    const rows = await this.#db.read(
-      `SELECT n.notifications_id, n.type, n.title, n.body, n.applications_id,
-              a.application_number, n.created_at, n.read_at
-         FROM gry_inbox_notifications n
-         LEFT JOIN gry_applications a ON a.applications_id = n.applications_id
-        WHERE ${clause}
-        ORDER BY n.created_at DESC, n.notifications_id DESC
-        ${paginationClause()}`,
-      { appUsersId, ...paginationBinds(page) }
+    const total = await this.#db.run(() => InboxNotification.count({ where }));
+    const rows = await this.#db.run(() =>
+      InboxNotification.findAll({
+        attributes: ['notificationsId', 'type', 'title', 'body', 'applicationsId', 'createdAt', 'readAt'],
+        include: [{ model: Application, as: 'application', attributes: ['applicationNumber'], required: false }],
+        where,
+        order: [['createdAt', 'DESC'], ['notificationsId', 'DESC']],
+        ...pageOptions(page),
+        raw: true,
+        nest: true,
+      })
     );
     return {
-      items: BaseRepository.all(rows, (row) => {
-        const r = toCamel(row);
-        return { ...r, applicationsId: r.applicationsId ?? null, applicationNumber: r.applicationNumber ?? null, readAt: r.readAt ?? null };
+      items: rows.map((row) => {
+        const { application, ...r } = plain(row);
+        return {
+          ...r,
+          applicationsId: r.applicationsId ?? null,
+          applicationNumber: application?.applicationNumber ?? null,
+          readAt: r.readAt ?? null,
+        };
       }),
-      total: Number(toCamel(total.rows[0]).total),
+      total,
     };
   }
 
   async countUnread(appUsersId) {
-    const result = await this.#db.read(
-      `SELECT COUNT(*) AS total FROM gry_inbox_notifications
-        WHERE app_users_id = :appUsersId AND read_at IS NULL`,
-      { appUsersId }
-    );
-    return Number(toCamel(result.rows[0]).total);
+    return this.#db.run(() => InboxNotification.count({ where: { appUsersId, readAt: null } }));
   }
 
   /** @returns {Promise<number>} 0 bila tidak ada atau bukan milik pengguna. */
   async markRead(id, appUsersId) {
-    const result = await this.#db.write(
-      `UPDATE gry_inbox_notifications
-          SET read_at = COALESCE(read_at, SYSTIMESTAMP)
-        WHERE notifications_id = :id AND app_users_id = :appUsersId`,
-      { id, appUsersId }
+    const [affected] = await this.#db.run(() =>
+      InboxNotification.update(
+        // Sudah dibaca: waktu baca pertama dipertahankan.
+        { readAt: literal('COALESCE(READ_AT, SYSTIMESTAMP)') },
+        { where: { notificationsId: id, appUsersId } }
+      )
     );
-    return result.rowsAffected ?? 0;
+    return affected;
   }
 
   async markAllRead(appUsersId) {
-    await this.#db.write(
-      `UPDATE gry_inbox_notifications SET read_at = SYSTIMESTAMP
-        WHERE app_users_id = :appUsersId AND read_at IS NULL`,
-      { appUsersId }
+    await this.#db.run(() =>
+      InboxNotification.update({ readAt: now() }, { where: { appUsersId, readAt: null } })
     );
   }
 }

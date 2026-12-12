@@ -3,12 +3,14 @@ package bhapi.api.auth.service;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -185,11 +187,21 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Page<AppUser> listUsers(String role, Boolean isActive, String q, int page, int pageSize) {
-        String pattern = (q == null || q.isBlank()) ? null : "%" + q.trim().toUpperCase(Locale.ROOT) + "%";
         Integer active = isActive == null ? null : (isActive ? 1 : 0);
         PageRequest pageable = PageRequest.of(page - 1, pageSize,
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
-        return users.search(role, active, pattern, pageable);
+        if (q == null || q.isBlank()) return users.search(role, active, pageable);
+
+        // Nama dan email terenkripsi di database (random IV), jadi LIKE di SQL
+        // tidak bisa dipakai: user didekripsi lalu dicocokkan di sini. Cukup
+        // untuk jumlah user BHAP; urutan sama dengan query tanpa kata kunci.
+        String needle = q.trim().toUpperCase(Locale.ROOT);
+        List<AppUser> matches = users.searchAll(role, active).stream()
+            .filter(u -> contains(u.getName(), needle) || contains(u.getEmail(), needle))
+            .toList();
+        int from = (int) Math.min(pageable.getOffset(), matches.size());
+        int to = Math.min(from + pageSize, matches.size());
+        return new PageImpl<>(matches.subList(from, to), pageable, matches.size());
     }
 
     @Transactional
@@ -292,6 +304,10 @@ public class UserService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static boolean contains(String value, String upperNeedle) {
+        return value != null && value.toUpperCase(Locale.ROOT).contains(upperNeedle);
     }
 
     private static boolean isUniqueViolation(DataIntegrityViolationException e) {

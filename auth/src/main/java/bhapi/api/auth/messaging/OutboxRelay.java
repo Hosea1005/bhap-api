@@ -22,6 +22,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import bhapi.api.auth.security.FieldCrypto;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -68,6 +70,7 @@ public class OutboxRelay {
     private final TransactionTemplate tx;
     private final RabbitTemplate rabbit;
     private final JsonMapper json;
+    private final FieldCrypto crypto;
     private final String exchange;
     private final int batchSize;
     private final long errorBackoffMs;
@@ -79,6 +82,7 @@ public class OutboxRelay {
         TransactionTemplate tx,
         RabbitTemplate rabbit,
         JsonMapper json,
+        FieldCrypto crypto,
         @Value("${app.messaging.exchange}") String exchange,
         @Value("${app.messaging.relay-batch-size:50}") int batchSize,
         @Value("${app.messaging.relay-error-backoff-ms:30000}") long errorBackoffMs
@@ -87,6 +91,7 @@ public class OutboxRelay {
         this.tx = tx;
         this.rabbit = rabbit;
         this.json = json;
+        this.crypto = crypto;
         this.exchange = exchange;
         this.batchSize = batchSize;
         this.errorBackoffMs = errorBackoffMs;
@@ -146,7 +151,8 @@ public class OutboxRelay {
         envelope.put("source", SOURCE);
         envelope.put("occurredAt", event.occurredAt().toString());
         envelope.put("traceId", event.traceId());
-        envelope.set("data", json.readTree(event.payload()));
+        // Data pribadi di outbox tersimpan terenkripsi; konsumen menerima nilai aslinya.
+        envelope.set("data", decryptFields(json.readTree(event.payload())));
 
         MessageProperties props = new MessageProperties();
         props.setContentType(MessageProperties.CONTENT_TYPE_JSON);
@@ -165,6 +171,21 @@ public class OutboxRelay {
             ops.waitForConfirmsOrDie(CONFIRM_TIMEOUT_MS);
             return null;
         });
+    }
+
+    /** Mendekripsi setiap nilai teks berprefix enc:v1: (termasuk objek bersarang). */
+    private JsonNode decryptFields(JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            for (String field : java.util.List.copyOf(object.propertyNames())) {
+                JsonNode child = object.get(field);
+                if (child.isString() && FieldCrypto.isEncrypted(child.asString())) {
+                    object.put(field, crypto.decrypt(child.asString()));
+                } else if (child.isContainer()) {
+                    decryptFields(child);
+                }
+            }
+        }
+        return node;
     }
 
     private void markPublished(long id) {

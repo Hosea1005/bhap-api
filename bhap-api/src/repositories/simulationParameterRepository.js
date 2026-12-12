@@ -1,49 +1,53 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel } from '../database/mapper.js';
+import { plain } from '../database/mapper.js';
+import { SimulationParameter } from '../database/models/index.js';
+import { now } from '../database/sql.js';
 
-// Nama properti -> kolom. Nama kolom tidak pernah berasal dari input.
-const COLUMNS = Object.freeze({
-  dsrLimitPercent: 'dsr_limit_percent',
-  dpMinPercent: 'dp_min_percent',
-  dpMaxPercent: 'dp_max_percent',
-  tenorMinMonths: 'tenor_min_months',
-  tenorMaxMonths: 'tenor_max_months',
-  minAgeYears: 'min_age_years',
-  maxFileSizeBytes: 'max_file_size_bytes',
-  previewDpPercent: 'preview_dp_percent',
-  previewTenorMonths: 'preview_tenor_months',
-  previewRatesId: 'preview_rates_id',
-});
+// Atribut yang boleh dibaca/diubah. Nama atribut tidak pernah berasal dari input.
+const FIELDS = Object.freeze([
+  'dsrLimitPercent',
+  'dpMinPercent',
+  'dpMaxPercent',
+  'tenorMinMonths',
+  'tenorMaxMonths',
+  'minAgeYears',
+  'maxFileSizeBytes',
+  'previewDpPercent',
+  'previewTenorMonths',
+  'previewRatesId',
+]);
+
+// Satu-satunya baris konfigurasi.
+const SINGLE_ROW = { parametersId: 1 };
 
 /** Satu baris konfigurasi di gry_simulation_parameters (12-handoff.sql). */
 class SimulationParameterRepository {
   #db = new BaseRepository();
 
   async get(tx) {
-    const result = await this.#db.read(
-      `SELECT ${Object.values(COLUMNS).join(', ')}, updated_at
-         FROM gry_simulation_parameters WHERE parameters_id = 1`,
-      {},
-      tx
+    const row = await this.#db.run(() =>
+      SimulationParameter.findOne({
+        attributes: [...FIELDS, 'updatedAt'],
+        where: SINGLE_ROW,
+        raw: true,
+        ...BaseRepository.options(tx),
+      })
     );
-    return BaseRepository.first(result, (row) => {
-      const r = toCamel(row);
-      const out = { updatedAt: r.updatedAt };
-      for (const key of Object.keys(COLUMNS)) out[key] = r[key] === null ? null : Number(r[key]);
-      return out;
-    });
+    if (!row) return null;
+    const r = plain(row);
+    const out = { updatedAt: r.updatedAt };
+    for (const key of FIELDS) out[key] = r[key] === null ? null : Number(r[key]);
+    return out;
   }
 
-  /** @param {Partial<Record<keyof COLUMNS, number>>} changes */
+  /** @param {Partial<Record<string, number>>} changes */
   async update(changes, updatedBy, tx) {
-    const keys = Object.keys(changes).filter((key) => COLUMNS[key]);
-    const sets = keys.map((key) => `${COLUMNS[key]} = :${key}`);
-    await this.#db.write(
-      `UPDATE gry_simulation_parameters
-          SET ${[...sets, 'updated_at = SYSTIMESTAMP', 'updated_by = :updatedBy'].join(', ')}
-        WHERE parameters_id = 1`,
-      { ...Object.fromEntries(keys.map((key) => [key, changes[key]])), updatedBy },
-      tx
+    const values = Object.fromEntries(FIELDS.filter((key) => key in changes).map((key) => [key, changes[key]]));
+    await this.#db.run(() =>
+      SimulationParameter.update(
+        { ...values, updatedAt: now(), updatedBy },
+        { where: SINGLE_ROW, ...BaseRepository.options(tx) }
+      )
     );
   }
 }

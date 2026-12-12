@@ -1,6 +1,7 @@
 import pino from 'pino';
 
 import env from '../config/env.js';
+import { pinoCensor } from './maskPii.js';
 
 /**
  * Logger terpusat berbasis Pino.
@@ -35,9 +36,14 @@ const redactPaths = [
   'req.body.refreshToken',
   'req.body.accessToken',
 
-  // Data pribadi yang diatur UU PDP.
-  'req.body.nik',
-  'req.body.npwp',
+  // Data pribadi nasabah (UU PDP), di body request maupun di objek yang
+  // ikut di-log (mis. logger.info({ applicant }, ...)). Nilainya DI-MASK,
+  // bukan dihapus: lihat utils/maskPii.js.
+  ...[
+    'nik', 'npwp', 'npwpNumber', 'npwpName', 'ktpName', 'placeOfBirth', 'birthDate',
+    'religion', 'bloodType', 'maritalStatus', 'address', 'rtRw', 'village', 'district',
+    'phone', 'email', 'monthlyIncome', 'existingInstallment', 'companyName', 'position',
+  ].flatMap((field) => [`req.body.${field}`, `*.${field}`, `*.*.${field}`]),
 ];
 
 const targets = [];
@@ -85,7 +91,8 @@ const logger = pino({
   level: env.log.level,
   redact: {
     paths: redactPaths,
-    censor: '[REDACTED]',
+    // Kredensial -> [REDACTED]; data nasabah -> sebagian (3201********0001).
+    censor: pinoCensor,
   },
   transport: { targets },
 });

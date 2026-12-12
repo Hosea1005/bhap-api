@@ -1,45 +1,42 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel, toDateOnly } from '../database/mapper.js';
+import { plain } from '../database/mapper.js';
+import { ApplicantIdentity } from '../database/models/index.js';
+import { now } from '../database/sql.js';
+import pii from '../database/pii.js';
 
-// properti -> kolom. Nama kolom berasal dari sini, tidak pernah dari input.
-const IDENTITY_COLUMNS = Object.freeze({
-  KTP: {
-    nik: 'nik',
-    ktpName: 'ktp_name',
-    placeOfBirth: 'place_of_birth',
-    birthDate: 'birth_date',
-    gender: 'gender',
-    bloodType: 'blood_type',
-    address: 'address',
-    rtRw: 'rt_rw',
-    village: 'village',
-    district: 'district',
-    religion: 'religion',
-    maritalStatus: 'marital_status',
-    occupation: 'occupation',
-    nationality: 'nationality',
-    ktpValidUntil: 'ktp_valid_until',
-  },
-  NPWP: {
-    npwpNumber: 'npwp_number',
-    npwpName: 'npwp_name',
-  },
+// Atribut per jenis dokumen. Nama atribut berasal dari sini, tidak pernah dari input.
+const IDENTITY_FIELDS = Object.freeze({
+  KTP: [
+    'nik', 'ktpName', 'placeOfBirth', 'birthDate', 'gender', 'bloodType', 'address', 'rtRw',
+    'village', 'district', 'religion', 'maritalStatus', 'occupation', 'nationality', 'ktpValidUntil',
+  ],
+  NPWP: ['npwpNumber', 'npwpName'],
 });
 
-const ALL_COLUMNS = Object.values(IDENTITY_COLUMNS).flatMap((group) => Object.values(group));
+const EXTRACTED_AT = Object.freeze({ KTP: 'ktpExtractedAt', NPWP: 'npwpExtractedAt' });
+
+const ALL_FIELDS = Object.values(IDENTITY_FIELDS).flat();
+
+/** '' dianggap tidak ada, supaya nilai lama dipertahankan. */
+function blankToNull(value) {
+  return value === undefined || value === '' ? null : value;
+}
 
 function toIdentity(row) {
-  const r = toCamel(row);
-  const section = (docType, extractedAt) => {
+  const r = plain(row);
+  // Semua kolom identitas tersimpan terenkripsi (FieldCipher); response
+  // menerima nilai aslinya.
+  const section = (docType) => {
+    const extractedAt = r[EXTRACTED_AT[docType]];
     if (!extractedAt) return null;
-    const entries = Object.keys(IDENTITY_COLUMNS[docType]).map((key) => [key, r[key] ?? null]);
+    const entries = IDENTITY_FIELDS[docType].map((key) => [
+      key,
+      key === 'birthDate' ? pii().decryptDate(r[key]) : pii().decrypt(r[key] ?? null),
+    ]);
     return { ...Object.fromEntries(entries), extractedAt };
   };
 
-  const ktp = section('KTP', r.ktpExtractedAt);
-  // birth_date bertipe DATE: dikirim tanpa jam supaya tidak bergeser sehari.
-  if (ktp?.birthDate) ktp.birthDate = toDateOnly(r.birthDate);
-  return { ktp, npwp: section('NPWP', r.npwpExtractedAt) };
+  return { ktp: section('KTP'), npwp: section('NPWP') };
 }
 
 /**
@@ -60,45 +57,51 @@ class ApplicantIdentityRepository {
    * @returns {Promise<{ktp: object|null, npwp: object|null}>}
    */
   async findByUserId(appUsersId) {
-    const result = await this.#db.read(
-      `SELECT ${ALL_COLUMNS.join(', ')}, ktp_extracted_at, npwp_extracted_at
-         FROM gry_applicant_identities WHERE app_users_id = :id`,
-      { id: appUsersId }
+    const row = await this.#db.run(() =>
+      ApplicantIdentity.findByPk(appUsersId, {
+        attributes: [...ALL_FIELDS, 'ktpExtractedAt', 'npwpExtractedAt'],
+        raw: true,
+      })
     );
-    return BaseRepository.first(result, toIdentity) ?? { ktp: null, npwp: null };
+    return row ? toIdentity(row) : { ktp: null, npwp: null };
   }
 
   /**
    * Menyimpan hasil ekstraksi satu jenis dokumen. Field yang tidak dikirim
-   * (atau null) mempertahankan nilai lama; field dokumen jenis lain tidak
-   * disentuh. MERGE membuat barisnya kalau belum ada, dalam satu pernyataan,
-   * sehingga dua ekstraksi bersamaan tidak saling menggandakan baris.
+   * (atau kosong) mempertahankan nilai lama; field dokumen jenis lain tidak
+   * disentuh.
+   *
+   * Update dulu, buat bila belum ada. Dua ekstraksi bersamaan untuk user yang
+   * belum punya baris: yang kalah menabrak primary key app_users_id lalu
+   * mengulang sebagai update, jadi barisnya tidak pernah ganda.
    */
   async save(appUsersId, docType, profile, tx) {
-    const columns = IDENTITY_COLUMNS[docType];
-    if (!columns) throw new Error(`docType tidak dikenal: ${docType}`);
+    const fields = IDENTITY_FIELDS[docType];
+    if (!fields) throw new Error(`docType tidak dikenal: ${docType}`);
 
-    const value = (key) => (key === 'birthDate' ? `TO_DATE(:${key}, 'YYYY-MM-DD')` : `:${key}`);
-    const extractedAt = `${docType.toLowerCase()}_extracted_at`;
-    const entries = Object.entries(columns);
+    // Semua kolom identitas VARCHAR2 berisi ciphertext (scripts/encrypt-pii.js),
+    // termasuk birth_date ('YYYY-MM-DD' terenkripsi).
+    const encrypted = Object.fromEntries(fields.map((key) => [key, pii().encrypt(blankToNull(profile[key]))]));
+    const changed = Object.fromEntries(Object.entries(encrypted).filter(([, value]) => value !== null));
+    const extractedAt = { [EXTRACTED_AT[docType]]: now() };
+    const options = BaseRepository.options(tx);
 
-    const updates = entries.map(([key, column]) => `t.${column} = COALESCE(${value(key)}, t.${column})`);
-    const binds = Object.fromEntries(Object.keys(columns).map((key) => [key, profile[key] ?? null]));
+    const update = () =>
+      ApplicantIdentity.update(
+        { ...changed, ...extractedAt, updatedAt: now() },
+        { where: { appUsersId }, ...options }
+      );
 
-    await this.#db.write(
-      `MERGE INTO gry_applicant_identities t
-       USING (SELECT :id AS app_users_id FROM dual) s
-          ON (t.app_users_id = s.app_users_id)
-        WHEN MATCHED THEN UPDATE SET
-             ${updates.join(',\n             ')},
-             t.${extractedAt} = SYSTIMESTAMP,
-             t.updated_at = SYSTIMESTAMP
-        WHEN NOT MATCHED THEN INSERT
-             (app_users_id, ${entries.map(([, column]) => column).join(', ')}, ${extractedAt})
-             VALUES (s.app_users_id, ${entries.map(([key]) => value(key)).join(', ')}, SYSTIMESTAMP)`,
-      { id: appUsersId, ...binds },
-      tx
-    );
+    await this.#db.run(async () => {
+      const [updated] = await update();
+      if (updated > 0) return;
+      try {
+        await ApplicantIdentity.create({ appUsersId, ...encrypted, ...extractedAt }, options);
+      } catch (error) {
+        if (error?.name !== 'SequelizeUniqueConstraintError') throw error;
+        await update();
+      }
+    });
   }
 }
 

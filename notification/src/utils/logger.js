@@ -31,11 +31,33 @@ if (env.log.loki) {
   });
 }
 
+/** Censor Pino: (value, path[]) -> nilai pengganti. */
+function maskForLog(value, path) {
+  if (value === null || value === undefined) return value;
+  const key = String(path?.[path.length - 1] ?? '').toLowerCase();
+  if (key === 'password' || typeof value !== 'string') return '[REDACTED]';
+  if (key === 'email' || key === 'to') {
+    const at = value.indexOf('@');
+    return at > 0 ? `${value[0]}***${value.slice(at)}` : '[REDACTED]';
+  }
+  if (key === 'name') {
+    return value.split(/\s+/).filter(Boolean).map((word) => `${word[0]}***`).join(' ');
+  }
+  return '[REDACTED]';
+}
+
 const logger = pino({
   level: env.log.level,
   redact: {
-    paths: ['email', 'to', '*.email', '*.to', 'data.applicant.email', 'data.email', 'password', '*.password'],
-    censor: '[REDACTED]',
+    paths: [
+      'email', 'to', '*.email', '*.to', 'data.applicant.email', 'data.email',
+      // Bukan '*.name': itu ikut menyamarkan err.name di log error.
+      'data.applicant.name', 'data.name', 'applicant.name',
+      'password', '*.password',
+    ],
+    // Data nasabah di-mask sebagian supaya log tetap bisa dipakai menelusuri
+    // ("b***@example.com"), kredensial dihapus utuh.
+    censor: maskForLog,
   },
   transport: { targets },
 });

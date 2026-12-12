@@ -1,9 +1,25 @@
 import { z } from 'zod';
 import { id, money, pagination } from './common.schemas.js';
-import { PROPERTY_STATUS, PROPERTY_TYPE } from '../constants.js';
+import { CERTIFICATE_TYPE, PROPERTY_STATUS, PROPERTY_TYPE, SUBSIDY_STATUS } from '../constants.js';
 
 const count = z.coerce.number().int().min(0).max(99);
 const squareMeters = z.coerce.number().int().min(1).max(9_999_999);
+
+// Fasilitas: nama bebas, urutan array = urutan tampil. Duplikat (beda huruf
+// besar/kecil pun) ditolak supaya UNIQUE (properties_id, name) tidak bentrok.
+const facilities = z
+  .array(z.string().trim().min(2).max(100))
+  .max(30)
+  .superRefine((names, ctx) => {
+    const seen = new Set();
+    names.forEach((name, index) => {
+      const key = name.toLocaleUpperCase('id-ID');
+      if (seen.has(key)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index], message: `Fasilitas "${name}" ditulis dua kali.` });
+      }
+      seen.add(key);
+    });
+  });
 
 const searchProperties = pagination.extend({
   q: z.string().trim().min(1).max(200).optional(),
@@ -36,6 +52,16 @@ const createProperty = z.object({
   buildingArea: squareMeters,
   type: z.nativeEnum(PROPERTY_TYPE),
   status: z.nativeEnum(PROPERTY_STATUS).optional(),
+  // Informasi properti F2 (sql/15-property-detail.sql), semuanya opsional.
+  clusterTower: z.string().trim().min(1).max(100).optional(),
+  blockFloor: z.string().trim().min(1).max(50).optional(),
+  electricityWatt: z.coerce.number().int().min(1).max(999_999).optional(),
+  hasPdamLine: z.boolean().optional(),
+  hasPhoneLine: z.boolean().optional(),
+  certificateType: z.nativeEnum(CERTIFICATE_TYPE).optional(),
+  subsidyStatus: z.nativeEnum(SUBSIDY_STATUS).optional(),
+  // PATCH: bila dikirim, mengganti seluruh daftar; [] mengosongkan.
+  facilities: facilities.optional(),
 });
 
 const updateProperty = createProperty.partial();

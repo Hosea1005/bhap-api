@@ -89,6 +89,10 @@ services:
       SMTP_PORT: ${DOCKER_SMTP_PORT:-1025}
       SMTP_USER: ${DOCKER_SMTP_USER:-}
       SMTP_PASSWORD: ${DOCKER_SMTP_PASSWORD:-}
+    # Service account Firebase untuk PUSH_PROVIDER=fcm (tidak dimasukkan ke image).
+    # Di .env: FIREBASE_SERVICE_ACCOUNT_FILE=secrets/firebase-service-account.json
+    volumes:
+      - ./notification/secrets:/app/secrets:ro
     extra_hosts: *host
     depends_on:
       rabbitmq:

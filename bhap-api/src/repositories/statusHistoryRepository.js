@@ -1,6 +1,24 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel } from '../database/mapper.js';
+import { plain } from '../database/mapper.js';
+import { AppUser, Application, InboxNotification, StatusHistory } from '../database/models/index.js';
+import pii from '../database/pii.js';
 import { inboxCopyFor } from '../models/inboxNotification.js';
+
+const BULAN = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
+/**
+ * Kolom DATE -> "5 Januari 2027" (sama dengan TO_CHAR(..., 'FMDD Month YYYY',
+ * 'NLS_DATE_LANGUAGE=INDONESIAN')). Komponen dibaca UTC: kolom DATE sudah
+ * dikoreksi ke UTC oleh connection.js. null -> '-'.
+ */
+function formatTanggal(value) {
+  if (!value) return '-';
+  const date = value instanceof Date ? value : new Date(value);
+  return `${date.getUTCDate()} ${BULAN[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
 
 class StatusHistoryRepository {
   #db = new BaseRepository();
@@ -27,21 +45,20 @@ class StatusHistoryRepository {
    *          event?: string|null, docType?: string|null}} entry
    */
   async create({ applicationsId, fromStatus, toStatus, changedBy, notes, actorRole, event, docType }, tx) {
-    await this.#db.write(
-      `INSERT INTO gry_status_history
-         (applications_id, from_status, to_status, changed_by, notes, actor_role, event, doc_type)
-       VALUES (:applicationsId, :fromStatus, :toStatus, :changedBy, :notes, :actorRole, :event, :docType)`,
-      {
-        applicationsId,
-        fromStatus: fromStatus ?? null,
-        toStatus,
-        changedBy: changedBy ?? null,
-        notes: notes ? String(notes).slice(0, 500) : null,
-        actorRole: actorRole ?? null,
-        event: event ?? null,
-        docType: docType ?? null,
-      },
-      tx
+    await this.#db.run(() =>
+      StatusHistory.create(
+        {
+          applicationsId,
+          fromStatus: fromStatus ?? null,
+          toStatus,
+          changedBy: changedBy ?? null,
+          notes: notes ? String(notes).slice(0, 500) : null,
+          actorRole: actorRole ?? null,
+          event: event ?? null,
+          docType: docType ?? null,
+        },
+        BaseRepository.options(tx)
+      )
     );
     if (event) return;
 
@@ -49,42 +66,58 @@ class StatusHistoryRepository {
     await this.#addInboxNotification(applicationsId, toStatus, tx);
   }
 
+  /** Salinan pesan in-app untuk pemohon; {no} dan {tgl} diisi dari pengajuan. */
   async #addInboxNotification(applicationsId, toStatus, tx) {
     const copy = inboxCopyFor(toStatus);
     if (!copy) return;
-    await this.#db.write(
-      `INSERT INTO gry_inbox_notifications (app_users_id, applications_id, type, title, body)
-       SELECT a.app_users_id, a.applications_id, :type, :title,
-              REPLACE(REPLACE(:body, '{no}', a.application_number), '{tgl}',
-                      NVL(TO_CHAR(a.revision_due_date, 'FMDD Month YYYY', 'NLS_DATE_LANGUAGE=INDONESIAN'), '-'))
-         FROM gry_applications a
-        WHERE a.applications_id = :applicationsId`,
-      { applicationsId, type: copy.type, title: copy.title, body: copy.body },
-      tx
+
+    const application = await this.#db.run(() =>
+      Application.findByPk(applicationsId, {
+        attributes: ['applicationsId', 'appUsersId', 'applicationNumber', 'revisionDueDate'],
+        raw: true,
+        ...BaseRepository.options(tx),
+      })
+    );
+    if (!application) return;
+
+    const body = copy.body
+      .replaceAll('{no}', application.applicationNumber)
+      .replaceAll('{tgl}', formatTanggal(application.revisionDueDate));
+
+    await this.#db.run(() =>
+      InboxNotification.create(
+        {
+          appUsersId: application.appUsersId,
+          applicationsId: application.applicationsId,
+          type: copy.type,
+          title: copy.title,
+          body,
+        },
+        BaseRepository.options(tx)
+      )
     );
   }
 
   /** Timeline M1, urut waktu naik. actorRole SYSTEM bila tanpa pelaku. */
   async listByApplication(applicationsId) {
-    const result = await this.#db.read(
-      `SELECT h.from_status, h.to_status, h.changed_at,
-              u.name AS changed_by_name,
-              COALESCE(h.actor_role, u.role, 'SYSTEM') AS actor_role,
-              h.notes, h.event, h.doc_type
-         FROM gry_status_history h
-         LEFT JOIN gry_app_users u ON u.app_users_id = h.changed_by
-        WHERE h.applications_id = :applicationsId
-        ORDER BY h.changed_at ASC, h.status_history_id ASC`,
-      { applicationsId }
+    const rows = await this.#db.run(() =>
+      StatusHistory.findAll({
+        attributes: ['fromStatus', 'toStatus', 'changedAt', 'actorRole', 'notes', 'event', 'docType'],
+        include: [{ model: AppUser, as: 'actor', attributes: ['name', 'role'], required: false }],
+        where: { applicationsId },
+        order: [['changedAt', 'ASC'], ['statusHistoryId', 'ASC']],
+        raw: true,
+        nest: true,
+      })
     );
-    return BaseRepository.all(result, (row) => {
-      const r = toCamel(row);
+    return rows.map((row) => {
+      const { actor, ...r } = plain(row);
       return {
         fromStatus: r.fromStatus ?? null,
         toStatus: r.toStatus,
         changedAt: r.changedAt,
-        changedByName: r.changedByName ?? null,
-        actorRole: r.actorRole,
+        changedByName: pii().decrypt(actor?.name ?? null),
+        actorRole: r.actorRole ?? actor?.role ?? 'SYSTEM',
         notes: r.notes ?? null,
         event: r.event ?? null,
         docType: r.docType ?? null,
@@ -93,4 +126,5 @@ class StatusHistoryRepository {
   }
 }
 
+export { formatTanggal };
 export default StatusHistoryRepository;

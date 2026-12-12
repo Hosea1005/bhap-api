@@ -7,4 +7,6 @@ Object.assign(process.env, {
   DB_USER: 'test',
   DB_PASSWORD: 'test',
   DB_CONNECT_STRING: 'test',
+  // 32 byte nol -- hanya untuk test.
+  FIELD_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64'),
 });

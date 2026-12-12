@@ -14,22 +14,35 @@ import org.springframework.data.repository.query.Param;
  */
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
-    /** email harus sudah dinormalkan (AppUser.normalizeEmail). */
-    Optional<AppUser> findByEmail(String email);
+    Optional<AppUser> findByEmailHash(String emailHash);
 
     /**
-     * Daftar user untuk ADMIN. Parameter null = tidak difilter. q sudah
-     * berbentuk pola LIKE huruf besar ("%ANDI%"): nama dicocokkan tanpa
-     * peduli huruf besar-kecil, email selalu tersimpan huruf kecil.
+     * Cari user berdasarkan email. Kolom email terenkripsi, jadi yang
+     * dicocokkan adalah blind index-nya (email_hash, UNIQUE).
+     */
+    default Optional<AppUser> findByEmail(String email) {
+        return findByEmailHash(AppUser.emailIndex(email));
+    }
+
+    /**
+     * Daftar user untuk ADMIN tanpa kata kunci. Parameter null = tidak difilter.
+     * Pencarian nama/email (kolom terenkripsi) dilakukan di UserService.
      */
     @Query("""
         SELECT u FROM AppUser u
          WHERE (:role IS NULL OR u.role = :role)
            AND (:isActive IS NULL OR u.isActive = :isActive)
-           AND (:q IS NULL OR UPPER(u.name) LIKE :q OR u.email LIKE LOWER(:q))
         """)
-    Page<AppUser> search(@Param("role") String role, @Param("isActive") Integer isActive,
-                         @Param("q") String q, Pageable pageable);
+    Page<AppUser> search(@Param("role") String role, @Param("isActive") Integer isActive, Pageable pageable);
+
+    /** Sama dengan {@link #search} tanpa paging, untuk pencarian kata kunci di aplikasi. */
+    @Query("""
+        SELECT u FROM AppUser u
+         WHERE (:role IS NULL OR u.role = :role)
+           AND (:isActive IS NULL OR u.isActive = :isActive)
+         ORDER BY u.createdAt DESC, u.id DESC
+        """)
+    java.util.List<AppUser> searchAll(@Param("role") String role, @Param("isActive") Integer isActive);
 
     /**
      * Satu-satunya bacaan service ini ke tabel milik bhap-api, dan hanya

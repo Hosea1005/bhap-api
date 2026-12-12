@@ -21,6 +21,15 @@ function registerDeviceRoutes(router, { controllers, middlewares }) {
     validate({ body: S.registerDevice }),
     h(device.registerDevice)
   );
+
+  // Dipanggil saat logout supaya HP yang sudah keluar tidak menerima push.
+  router.delete(
+    '/devices/:pushToken',
+    requireAuth,
+    authorize(NASABAH),
+    validate({ params: S.deviceTokenParams }),
+    h(device.unregisterDevice)
+  );
 }
 
 export { registerDeviceRoutes };

@@ -64,8 +64,8 @@ Keputusan desain utama:
 | Area | Dipakai |
 | --- | --- |
 | auth | Java 25, Spring Boot 4.2, Spring Data JPA, JJWT, Maven Wrapper |
-| bhap-api, notification | Node.js (≥ 20, image memakai 24), ES Modules, zod, pino |
-| bhap-api | Express 4, node-oracledb (thin, tanpa Instant Client), multer |
+| bhap-api, notification | Node.js (≥ 20, image memakai 24), ES Modules, zod, pino, Sequelize 6 (dialect oracle, di atas node-oracledb thin) |
+| bhap-api | Express 4, multer; tanpa Oracle Instant Client (node-oracledb thin) |
 | Data dan pesan | Oracle Database Free 23ai, Redis 7, RabbitMQ 4 |
 | Gateway | Nginx 1.27 |
 | Observability | Grafana Cloud Loki, Grafana Alloy |
@@ -154,7 +154,7 @@ GRANT CONNECT, RESOURCE, CREATE VIEW, UNLIMITED TABLESPACE TO ALP_DEV;
 Lalu login sebagai `ALP_DEV` dan jalankan dengan **Run Script (F5)**:
 
 1. `bhap-api/sql/00-run-all.sql` — skema, data contoh, view, index
-2. `notification/sql/01-notifications.sql` — tabel notifikasi
+2. `notification/sql/01-notifications.sql` lalu `notification/sql/03-push-channel.sql` — tabel notifikasi (email + push)
 
 > **Perhatian:** `00-run-all.sql` menghapus tabel lama lalu membangun ulang. Untuk
 > database yang sudah berisi data, jalankan hanya migrasi yang belum:
@@ -173,6 +173,16 @@ node scripts/hash-password.js rahasia123 --all
 | `admin@example.com` | ADMIN |
 | `staff1@example.com`, `staff2@example.com` | STAFF |
 | `andi@example.com` (dan enam lainnya) | NASABAH |
+
+Terakhir, enkripsi data nasabah (sekali, dan setiap kali seed dijalankan ulang).
+Isi dulu kunci yang **sama** di `bhap-api/.env` (`FIELD_ENCRYPTION_KEY`) dan
+`auth/secrets.yaml` (`app.field-encryption-key`), buat dengan `openssl rand -base64 32`:
+
+1. `auth/sql/02-outbox.sql`, `auth/sql/03-pii-phone.sql`, `auth/sql/04-pii-name-email.sql`,
+   dan `notification/sql/02-mask-recipient.sql` (Run Script, sebagai user aplikasi, auth berhenti)
+2. `cd bhap-api; npm run db:encrypt-pii` — dengan bhap-api **berhenti**
+3. Nama, email, dan nomor HP lama dienkripsi otomatis oleh auth saat start (termasuk
+   mengisi `email_hash` untuk login).
 
 ### 5. Jalankan service
 
@@ -348,7 +358,8 @@ diperiksa dari isinya. Kontrak lengkap per endpoint (API Handoff A1–Q1) ada di
 [BHAP API v1 (Handoff).postman_collection.json](<BHAP API v1 (Handoff).postman_collection.json>)
 (semua service). Contoh lain ada di
 [bhap-api/docs/api.http](bhap-api/docs/api.http) dan
-[bhap-api/docs/curl.md](bhap-api/docs/curl.md).
+[bhap-api/docs/curl.md](bhap-api/docs/curl.md). Integrasi push notification untuk
+aplikasi mobile: [docs/PUSH-NOTIFICATION-MOBILE.md](docs/PUSH-NOTIFICATION-MOBILE.md).
 
 ## Database
 
@@ -394,6 +405,24 @@ Jangan commit `.env`, `secrets.yaml`, private key, atau berkas unggahan nasabah.
 - Pengajuan milik orang lain dijawab `404`, bukan `403`.
 - Dokumen nasabah hanya bisa diunduh lewat endpoint terautentikasi.
 - Email notifikasi tidak memuat nominal, skor, NIK, atau catatan petugas.
+- **Data nasabah terenkripsi di database** (AES-256-GCM, format `enc:v1:…`):
+  NIK dan seluruh data KTP/NPWP, tanggal lahir, penghasilan, cicilan berjalan,
+  alamat, status kawin, perusahaan, jabatan, dan nomor HP. Repository
+  mendekripsi saat membaca, jadi response API tetap berisi nilai asli. Kunci:
+  `FIELD_ENCRYPTION_KEY` (bhap-api) = `app.field-encryption-key` (auth).
+  **Kunci hilang = data hilang**, simpan cadangannya.
+- **Nama dan email user juga terenkripsi.** Login dan cek email ganda memakai
+  `email_hash` (blind index HMAC-SHA256, UNIQUE). Pencarian nama/email (daftar
+  user, pencarian pengajuan) dicocokkan di aplikasi setelah didekripsi. View
+  laporan SQL di `05-laporan.sql` tidak lagi memakai nama/email: user
+  ditampilkan sebagai `app_users_id`, akun UJI dikenali dari `password_hash`
+  simulasi, dan `gry_query_utama` mencari uji0001 lewat pengajuan
+  `UJI-000500`. Payload outbox menyimpan nama/email terenkripsi; relay
+  mendekripsinya tepat sebelum publish. Riwayat notifikasi menyimpan email
+  penerima ter-mask.
+- **Log me-mask data nasabah**: NIK `3201********0001`, HP `0812*****890`,
+  email `b***@example.com`, nama `B*** S***`; kredensial, penghasilan, dan
+  tanggal lahir menjadi `[REDACTED]`. Berlaku di console maupun Loki.
 
 ## Log dan penelusuran
 

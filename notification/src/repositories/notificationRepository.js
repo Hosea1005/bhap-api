@@ -1,56 +1,74 @@
-import { execute } from '../database/connection.js';
+import { Op, Sequelize } from 'sequelize';
 
-const CHANNEL_EMAIL = 'EMAIL';
+import Notification from '../database/models/Notification.js';
+
+/** ck_gry_notifications_channel (sql/03-push-channel.sql). */
+const CHANNELS = Object.freeze({ EMAIL: 'EMAIL', PUSH: 'PUSH' });
+
+// Jam database, bukan jam proses Node.
+const now = () => Sequelize.literal('SYSTIMESTAMP');
+const plusAttempt = () => Sequelize.literal('ATTEMPTS + 1');
 
 const toRecord = (row) =>
   row && {
-    notificationsId: row.NOTIFICATIONS_ID,
-    eventId: row.EVENT_ID,
-    status: row.STATUS,
-    attempts: Number(row.ATTEMPTS),
+    notificationsId: row.notificationsId,
+    eventId: row.eventId,
+    status: row.status,
+    attempts: Number(row.attempts),
   };
 
-const isUniqueViolation = (error) => error?.errorNum === 1 || /ORA-00001/.test(error?.message ?? '');
+// Sequelize membungkus ORA-00001 sebagai UniqueConstraintError.
+const isUniqueViolation = (error) =>
+  error?.name === 'SequelizeUniqueConstraintError' ||
+  error?.original?.errorNum === 1 ||
+  error?.errorNum === 1;
 
-/** Tabel gry_notifications (sql/01-notifications.sql). */
+/**
+ * Tabel gry_notifications (sql/01 dan 03), lewat model Sequelize. Satu baris
+ * per event per saluran (EMAIL / PUSH).
+ */
 class NotificationRepository {
-  async findByEvent(eventId, channel = CHANNEL_EMAIL) {
-    const result = await execute(
-      `SELECT notifications_id, event_id, status, attempts
-         FROM gry_notifications WHERE event_id = :eventId AND channel = :channel`,
-      { eventId, channel }
-    );
-    return toRecord(result.rows?.[0]) ?? null;
+  async findByEvent(eventId, channel = CHANNELS.EMAIL) {
+    const row = await Notification.findOne({
+      attributes: ['notificationsId', 'eventId', 'status', 'attempts'],
+      where: { eventId, channel },
+      raw: true,
+    });
+    return toRecord(row) ?? null;
   }
 
   /**
-   * Membuat baris PENDING. Kalau baris untuk event ini sudah ada (dua
-   * konsumen menerima event yang sama bersamaan), mengembalikan yang ada.
+   * Membuat baris PENDING. Kalau baris untuk event dan saluran ini sudah ada
+   * (dua konsumen menerima event yang sama bersamaan), mengembalikan yang ada.
+   * recipientEmail kosong untuk PUSH.
    */
-  async createPending({ eventId, eventType, template, recipientUserId, recipientEmail, subject, referenceId, traceId }) {
+  async createPending({
+    eventId,
+    eventType,
+    channel = CHANNELS.EMAIL,
+    template,
+    recipientUserId,
+    recipientEmail,
+    subject,
+    referenceId,
+    traceId,
+  }) {
     try {
-      await execute(
-        `INSERT INTO gry_notifications
-           (event_id, event_type, channel, template, recipient_user_id, recipient_email,
-            subject, reference_id, trace_id)
-         VALUES (:eventId, :eventType, :channel, :template, :recipientUserId, :recipientEmail,
-                 :subject, :referenceId, :traceId)`,
-        {
-          eventId,
-          eventType,
-          channel: CHANNEL_EMAIL,
-          template,
-          recipientUserId,
-          recipientEmail,
-          subject: subject.slice(0, 200),
-          referenceId: referenceId ?? null,
-          traceId: traceId ?? null,
-        }
-      );
+      await Notification.create({
+        eventId,
+        eventType,
+        channel,
+        template,
+        recipientUserId,
+        recipientEmail: recipientEmail ?? null,
+        subject: subject.slice(0, 200),
+        referenceId: referenceId ?? null,
+        traceId: traceId ?? null,
+      });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
     }
-    return this.findByEvent(eventId);
+    return this.findByEvent(eventId, channel);
   }
 
   /**
@@ -59,50 +77,91 @@ class NotificationRepository {
    * konsumen yang mencoba bersamaan, tepat satu yang mendapat true.
    */
   async claim(notificationsId, leaseSeconds) {
-    const result = await execute(
-      `UPDATE gry_notifications
-          SET status = 'SENDING',
-              locked_until = SYSTIMESTAMP + NUMTODSINTERVAL(:lease, 'SECOND'),
-              updated_at = SYSTIMESTAMP
-        WHERE notifications_id = :id
-          AND (status IN ('PENDING', 'FAILED')
-               OR (status = 'SENDING' AND locked_until < SYSTIMESTAMP))`,
-      { id: notificationsId, lease: leaseSeconds }
+    // leaseSeconds dari konfigurasi server; Number() memastikan hanya angka
+    // yang masuk ke ekspresi SQL.
+    const lease = Number(leaseSeconds);
+    if (!Number.isFinite(lease)) throw new Error(`leaseSeconds tidak valid: ${leaseSeconds}`);
+
+    const [affected] = await Notification.update(
+      {
+        status: 'SENDING',
+        lockedUntil: Sequelize.literal(`SYSTIMESTAMP + NUMTODSINTERVAL(${lease}, 'SECOND')`),
+        updatedAt: now(),
+      },
+      {
+        where: {
+          notificationsId,
+          [Op.or]: [
+            { status: { [Op.in]: ['PENDING', 'FAILED'] } },
+            { status: 'SENDING', lockedUntil: { [Op.lt]: now() } },
+          ],
+        },
+      }
     );
-    return result.rowsAffected === 1;
+    return affected === 1;
   }
 
-  async markSent(notificationsId) {
-    await execute(
-      `UPDATE gry_notifications
-          SET status = 'SENT', attempts = attempts + 1, sent_at = SYSTIMESTAMP,
-              locked_until = NULL, last_error = NULL, updated_at = SYSTIMESTAMP
-        WHERE notifications_id = :id`,
-      { id: notificationsId }
+  /** note: catatan untuk push yang sebagian perangkatnya gagal; null bila semua beres. */
+  async markSent(notificationsId, note = null) {
+    await Notification.update(
+      {
+        status: 'SENT',
+        attempts: plusAttempt(),
+        sentAt: now(),
+        lockedUntil: null,
+        lastError: note ? String(note).slice(0, 500) : null,
+        updatedAt: now(),
+      },
+      { where: { notificationsId } }
     );
   }
 
   /** Percobaan gagal; kembali PENDING supaya retry berikutnya bisa mengklaim lagi. */
   async recordAttemptError(notificationsId, message) {
-    await execute(
-      `UPDATE gry_notifications
-          SET status = 'PENDING', locked_until = NULL, attempts = attempts + 1,
-              last_error = :message, updated_at = SYSTIMESTAMP
-        WHERE notifications_id = :id`,
-      { id: notificationsId, message: String(message ?? '').slice(0, 500) }
+    await Notification.update(
+      {
+        status: 'PENDING',
+        lockedUntil: null,
+        attempts: plusAttempt(),
+        lastError: String(message ?? '').slice(0, 500),
+        updatedAt: now(),
+      },
+      { where: { notificationsId } }
     );
   }
 
-  /** Semua percobaan habis. Event-nya ada di DLQ untuk diperiksa/diputar ulang. */
+  /**
+   * Semua percobaan habis. Event-nya ada di DLQ untuk diperiksa/diputar ulang.
+   * Berlaku untuk saluran event ini yang masih berjalan (PENDING/SENDING).
+   * Baris yang sudah SENT atau FAILED tidak disentuh, dan alasan gagal milik
+   * baris itu sendiri (mis. error SMTP) tidak ditimpa error saluran lain.
+   */
   async markFailed(eventId, message) {
-    await execute(
-      `UPDATE gry_notifications
-          SET status = 'FAILED', locked_until = NULL, last_error = :message,
-              updated_at = SYSTIMESTAMP
-        WHERE event_id = :eventId AND channel = :channel AND status <> 'SENT'`,
-      { eventId, channel: CHANNEL_EMAIL, message: String(message ?? '').slice(0, 500) }
+    const where = { eventId, status: { [Op.in]: ['PENDING', 'SENDING'] } };
+    await Notification.update(
+      { status: 'FAILED', lockedUntil: null, lastError: String(message ?? '').slice(0, 500), updatedAt: now() },
+      { where: { ...where, lastError: null } }
+    );
+    await Notification.update({ status: 'FAILED', lockedUntil: null, updatedAt: now() }, { where });
+  }
+
+  /**
+   * Gagal permanen untuk satu baris, tanpa menunggu retry habis (mis. semua
+   * token push sudah mati: mencoba lagi tidak akan berhasil).
+   */
+  async markFailedById(notificationsId, message) {
+    await Notification.update(
+      {
+        status: 'FAILED',
+        attempts: plusAttempt(),
+        lockedUntil: null,
+        lastError: String(message ?? '').slice(0, 500),
+        updatedAt: now(),
+      },
+      { where: { notificationsId } }
     );
   }
 }
 
+export { CHANNELS };
 export default NotificationRepository;

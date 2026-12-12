@@ -132,6 +132,8 @@ test('registrasi berhasil: email selamat datang terkirim ke pengguna baru', asyn
   assert.equal(row.template, 'USER_REGISTERED');
   assert.equal(row.eventType, 'user.registered');
   assert.equal(row.recipientUserId, 15);
+  assert.equal(row.recipientEmail, 'b***@example.com');
+  assert.equal(sent[0].to, 'budi@example.com');
   assert.equal(row.referenceId, null);
   assert.deepEqual(calls.at(-1), ['sent', 1]);
 });

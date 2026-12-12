@@ -1,8 +1,15 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel } from '../database/mapper.js';
+import { plain } from '../database/mapper.js';
+import { AppConfirmation } from '../database/models/index.js';
+import { Op, now, literal } from '../database/sql.js';
+
+const ATTRIBUTES = ['confirmationId', 'applicationsId', 'channel', 'status', 'createdAt', 'expiresAt', 'decidedAt'];
+
+// Jam database sebagai TIMESTAMP tanpa zona, sebanding dengan kolom expires_at.
+const DB_NOW = 'CAST(SYSTIMESTAMP AS TIMESTAMP)';
 
 function toConfirmation(row) {
-  const r = toCamel(row);
+  const r = plain(row);
   return {
     confirmationId: r.confirmationId,
     applicationsId: r.applicationsId,
@@ -19,51 +26,57 @@ class ConfirmationRepository {
   #db = new BaseRepository();
 
   async create({ confirmationId, applicationsId, channel, status, ttlSeconds }, tx) {
-    await this.#db.write(
-      `INSERT INTO gry_app_confirmations
-         (confirmation_id, applications_id, channel, status, expires_at, decided_at)
-       VALUES (:confirmationId, :applicationsId, :channel, :status,
-               SYSTIMESTAMP + NUMTODSINTERVAL(:ttl, 'SECOND'),
-               CASE WHEN :status = 'PENDING' THEN NULL ELSE SYSTIMESTAMP END)`,
-      { confirmationId, applicationsId, channel, status, ttl: ttlSeconds },
-      tx
+    // ttlSeconds berasal dari konfigurasi server, bukan dari klien; Number()
+    // memastikan yang masuk ke ekspresi SQL hanya angka.
+    const ttl = Number(ttlSeconds);
+    if (!Number.isFinite(ttl)) throw new Error(`ttlSeconds tidak valid: ${ttlSeconds}`);
+
+    await this.#db.run(() =>
+      AppConfirmation.create(
+        {
+          confirmationId,
+          applicationsId,
+          channel,
+          status,
+          expiresAt: literal(`SYSTIMESTAMP + NUMTODSINTERVAL(${ttl}, 'SECOND')`),
+          decidedAt: status === 'PENDING' ? null : now(),
+        },
+        BaseRepository.options(tx)
+      )
     );
     return this.findById(confirmationId, tx);
   }
 
   async findById(confirmationId, tx) {
-    const result = await this.#db.read(
-      `SELECT confirmation_id, applications_id, channel, status, created_at, expires_at, decided_at
-         FROM gry_app_confirmations WHERE confirmation_id = :confirmationId`,
-      { confirmationId },
-      tx
+    const row = await this.#db.run(() =>
+      AppConfirmation.findByPk(confirmationId, { attributes: ATTRIBUTES, raw: true, ...BaseRepository.options(tx) })
     );
-    return BaseRepository.first(result, toConfirmation);
+    return row ? toConfirmation(row) : null;
   }
 
   /** PENDING yang sudah lewat expires_at (jam database) menjadi EXPIRED. */
   async expireDue(applicationsId, tx) {
-    await this.#db.write(
-      `UPDATE gry_app_confirmations
-          SET status = 'EXPIRED', decided_at = expires_at
-        WHERE applications_id = :applicationsId
-          AND status = 'PENDING'
-          AND expires_at <= CAST(SYSTIMESTAMP AS TIMESTAMP)`,
-      { applicationsId },
-      tx
+    await this.#db.run(() =>
+      AppConfirmation.update(
+        { status: 'EXPIRED', decidedAt: literal('EXPIRES_AT') },
+        {
+          where: { applicationsId, status: 'PENDING', expiresAt: { [Op.lte]: literal(DB_NOW) } },
+          ...BaseRepository.options(tx),
+        }
+      )
     );
   }
 
   /** Setujui semua permintaan yang masih PENDING dan belum kedaluwarsa. */
   async approvePending(applicationsId, tx) {
-    await this.#db.write(
-      `UPDATE gry_app_confirmations
-          SET status = 'APPROVED', decided_at = SYSTIMESTAMP
-        WHERE applications_id = :applicationsId
-          AND status = 'PENDING'
-          AND expires_at > CAST(SYSTIMESTAMP AS TIMESTAMP)`,
-      { applicationsId },
-      tx
+    await this.#db.run(() =>
+      AppConfirmation.update(
+        { status: 'APPROVED', decidedAt: now() },
+        {
+          where: { applicationsId, status: 'PENDING', expiresAt: { [Op.gt]: literal(DB_NOW) } },
+          ...BaseRepository.options(tx),
+        }
+      )
     );
   }
 }

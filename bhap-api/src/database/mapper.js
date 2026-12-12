@@ -1,5 +1,3 @@
-import { oracledb } from './connection.js';
-
 /**
  * Penerjemah antara bentuk baris Oracle dan bentuk objek JavaScript.
  *
@@ -15,11 +13,6 @@ function toCamelKey(key) {
   return key.toLowerCase().replace(/_([a-z0-9])/g, (_, char) => char.toUpperCase());
 }
 
-/** applicationNumber -> application_number */
-function toSnakeKey(key) {
-  return key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`);
-}
-
 function toCamel(row) {
   if (row === null || row === undefined) return row;
   const out = {};
@@ -31,6 +24,27 @@ function toCamel(row) {
 
 function toCamelAll(rows) {
   return (rows ?? []).map(toCamel);
+}
+
+/**
+ * Baris hasil model Sequelize (raw: true): kuncinya sudah nama atribut
+ * camelCase, jadi hanya nilainya yang disesuaikan. Kunci bertitik dari include
+ * ('developer.name') diubah menjadi objek bersarang oleh opsi nest: true.
+ */
+function plain(row) {
+  if (row === null || row === undefined) return row;
+  const out = {};
+  for (const [key, value] of Object.entries(row)) {
+    out[key] = value !== null && typeof value === 'object' && !(value instanceof Date)
+      ? plain(value)
+      : normalizeValue(value);
+  }
+  return out;
+}
+
+/** {page, pageSize} -> opsi offset/limit Sequelize (OFFSET ... FETCH NEXT). */
+function pageOptions({ page, pageSize }) {
+  return { offset: (page - 1) * pageSize, limit: pageSize };
 }
 
 /**
@@ -77,56 +91,13 @@ function parseJsonColumn(value, fallback = null) {
   }
 }
 
-/**
- * Potongan OFFSET ... FETCH NEXT milik Oracle 12c ke atas.
- *
- * Bukan ROWNUM: ROWNUM dinilai sebelum ORDER BY, sehingga paginasi dengannya
- * mengembalikan baris yang salah begitu urutannya bukan urutan sisipan.
- */
-function paginationClause() {
-  return 'OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY';
-}
-
-function paginationBinds({ page, pageSize }) {
-  return { offset: (page - 1) * pageSize, limit: pageSize };
-}
-
-/**
- * Bind OUT untuk `RETURNING <kolom> INTO :id`.
- *
- * Kolom identity dibangkitkan database, jadi id baru hanya bisa diketahui
- * lewat RETURNING. Alternatifnya -- SELECT setelah INSERT -- bisa mengambil
- * baris milik request lain yang berjalan bersamaan.
- */
-function outNumber() {
-  return { dir: oracledb.BIND_OUT, type: oracledb.NUMBER };
-}
-
-/*
- * Bind yang boleh null untuk PATCH (COALESCE(:x, kolom)). Tipenya wajib disebut:
- * null tanpa tipe dikirim sebagai teks, lalu Oracle menolak dengan ORA-00932
- * kalau kolomnya NUMBER atau CLOB.
- */
-function inNumber(value) {
-  return { val: value ?? null, type: oracledb.NUMBER };
-}
-
-function inClob(value) {
-  return { val: value ?? null, type: oracledb.CLOB };
-}
-
 export {
-  outNumber,
-  inNumber,
-  inClob,
   toCamelKey,
-  toSnakeKey,
   toCamel,
-  toCamelAll,
+  plain,
+  pageOptions,
   toBoolean,
   fromBoolean,
   toDateOnly,
   parseJsonColumn,
-  paginationClause,
-  paginationBinds,
 };

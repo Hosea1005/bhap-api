@@ -55,10 +55,13 @@ function translateOracleError(error) {
   // bukan lewat `code`: node-oracledb juga mengisi `code` ('ORA-00001').
   if (error instanceof AppError) return error;
 
-  const errorNum = error?.errorNum;
+  // Sequelize membungkus error node-oracledb (UniqueConstraintError,
+  // ForeignKeyConstraintError, DatabaseError, ...): kode ORA ada di .original.
+  const source = error?.errorNum ? error : (error?.original ?? error?.parent ?? error);
+  const errorNum = source?.errorNum;
   if (!errorNum) return error;
 
-  const name = constraintName(error.message);
+  const name = constraintName(source.message);
   const friendly = name ? FRIENDLY[name] : null;
 
   switch (errorNum) {

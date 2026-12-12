@@ -8,6 +8,11 @@ import { toCamel } from '../database/mapper.js';
  * gry_lap_ringkasan (05-laporan.sql): data UJI disaring, dan pembagian memakai
  * NULLIF. Rata-rata tidak pernah dihitung dari rata-rata per kota, karena kota
  * berisi satu pengajuan akan ditimbang sama berat dengan kota berisi seratus.
+ *
+ * Ditulis sebagai SQL (BaseRepository.read -> sequelize.query), bukan query
+ * model: agregat seperti KEEP (DENSE_RANK LAST ...), COUNT DISTINCT per menit,
+ * dan subquery berlapis di FROM dual tidak bisa dinyatakan lewat model
+ * Sequelize tanpa kehilangan kejelasannya.
  */
 
 // Plafon yang disetujui = approved_amount keputusan APPROVE terakhir,

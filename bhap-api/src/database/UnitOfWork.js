@@ -1,46 +1,32 @@
-import { getPool } from './connection.js';
-import logger from '../utils/logger.js';
+import { getSequelize } from './connection.js';
 
 /**
- * Satu transaksi Oracle untuk satu proses bisnis.
+ * Satu transaksi database untuk satu proses bisnis.
  *
  * Polanya sama dengan 06-transaksi.sql Skenario A: beberapa tabel berubah
- * bersama, berhasil semua atau batal semua. Yang dilewatkan ke `work` adalah
- * objek `tx` berisi koneksi; repository yang menerimanya memakai koneksi itu
- * alih-alih meminjam sendiri dari pool, sehingga seluruh perintah berada di
- * transaksi yang sama.
+ * bersama, berhasil semua atau batal semua. `work` menerima objek `tx`:
  *
- * autoCommit SELALU false di sini. Satu repository yang diam-diam memakai
- * autoCommit true di tengah transaksi akan menyimpan sebagian pekerjaan, dan
- * ROLLBACK berikutnya tidak lagi bisa membatalkannya -- justru keadaan yang
- * hendak dicegah oleh transaksi.
+ *   tx.transaction -- transaksi Sequelize; repository meneruskannya ke setiap
+ *                     query model lewat BaseRepository.options(tx).
+ *   tx.connection  -- koneksi node-oracledb milik transaksi yang sama, untuk
+ *                     SQL yang butuh opsi driver (outbox: FOR UPDATE SKIP
+ *                     LOCKED dengan maxRows).
+ *
+ * Transaksi terkelola Sequelize: COMMIT bila `work` selesai, ROLLBACK bila
+ * melempar, lalu error aslinya diteruskan. Di dalam transaksi Sequelize tidak
+ * pernah autoCommit, jadi tidak ada perintah yang tersimpan sebagian.
  */
 class UnitOfWork {
   /**
-   * Menjalankan `work(tx)` di dalam satu transaksi. COMMIT bila selesai tanpa
-   * error, ROLLBACK bila melempar.
-   * @param {(tx: any) => Promise<any>} work
+   * @template T
+   * @param {(tx: {transaction: import('sequelize').Transaction,
+   *               connection: import('oracledb').Connection}) => Promise<T>} work
+   * @returns {Promise<T>}
    */
   async run(work) {
-    const connection = await getPool().getConnection();
-    const tx = { connection };
-
-    try {
-      const result = await work(tx);
-      await connection.commit();
-      return result;
-    } catch (error) {
-      try {
-        await connection.rollback();
-      } catch (rollbackError) {
-        // Kegagalan rollback tidak boleh menutupi error aslinya, yang hampir
-        // selalu lebih informatif. Dicatat, lalu error asli yang dilempar.
-        logger.error({ err: rollbackError }, 'unit-of-work rollback gagal');
-      }
-      throw error;
-    } finally {
-      await connection.close();
-    }
+    return getSequelize().transaction((transaction) =>
+      work({ transaction, connection: transaction.connection })
+    );
   }
 }
 

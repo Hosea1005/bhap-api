@@ -1,4 +1,4 @@
-import { created } from '../presenters/response.js';
+import { created, noContent } from '../presenters/response.js';
 
 /**
  * @param {{ deviceService: import('../services/deviceService.js').default }} services
@@ -12,6 +12,11 @@ function createDeviceController({ deviceService }) {
         platform: req.body.platform,
       });
       return created(res, device);
+    },
+
+    async unregisterDevice(req, res) {
+      await deviceService.unregisterDevice({ actor: req.user, pushToken: req.params.pushToken });
+      return noContent(res);
     },
   };
 }

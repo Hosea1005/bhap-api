@@ -1,24 +1,24 @@
 import oracledb from 'oracledb';
+import { Sequelize, QueryTypes } from 'sequelize';
+
+import { initModels } from './models/index.js';
 
 /**
- * Pool node-oracledb dalam Thin mode.
+ * Koneksi database: Sequelize (dialect oracle) di atas node-oracledb Thin.
  *
- * Thin mode adalah bawaan sejak node-oracledb 6.0: modul JavaScript murni yang
- * menyambung langsung ke database, tanpa Oracle Instant Client. Syaratnya
- * Oracle Database 12.1 atau lebih baru, jadi 23ai aman.
+ * Sequelize memegang pool, transaksi, dan model (models/). Thin mode adalah
+ * bawaan node-oracledb 6: modul JavaScript murni tanpa Oracle Instant Client,
+ * syaratnya Oracle Database 12.1 ke atas.
  *
- * Dua penyetelan di bawah dipasang satu kali di sini, dan keduanya adalah
- * kesalahan yang mahal kalau terlewat:
+ * Penyetelan global di bawah dipasang pada modul oracledb yang SAMA dengan yang
+ * dipakai Sequelize (dialectModule), jadi berlaku untuk query model maupun SQL
+ * mentah:
  *
  *   fetchAsString CLOB -- tanpa ini, kolom CLOB kembali sebagai objek Lob yang
- *   harus dibaca sebagai stream. Yang terjadi kalau lupa: JSON response berisi
- *   {} tanpa satu pun pesan error. Ada dua kolom CLOB di schema ini,
- *   gry_properties.description dan gry_scores.breakdown_json.
+ *   harus dibaca sebagai stream, dan JSON response berisi {} tanpa error.
  *
- *   OUT_FORMAT_OBJECT -- hasil query kembali sebagai objek, bukan array. Nama
- *   kolomnya tetap HURUF BESAR; yang mengubahnya menjadi camelCase adalah
- *   mapper.js, dipanggil di repository, bukan alias yang diketik ulang di tiap
- *   query.
+ *   OUT_FORMAT_OBJECT -- hasil SQL mentah kembali sebagai objek dengan nama
+ *   kolom HURUF BESAR; mapper.js yang mengubahnya ke camelCase.
  */
 
 oracledb.fetchAsString = [oracledb.CLOB];
@@ -33,8 +33,13 @@ oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
  *   1. Driver Thin membaca DATE/TIMESTAMP dengan zona lokal proses Node
  *      (WIB di laptop dev) -- tanpa koreksi, semua waktu di JSON mundur 7 jam
  *      dan tanggal lahir mundur satu hari. Komponen jam dibaca ulang sebagai UTC.
- *   2. Sesi diset ke UTC, supaya perbandingan kolom TIMESTAMP dengan
- *      SYSTIMESTAMP (kedaluwarsa, lease outbox, jendela 7 hari) tidak bergeser.
+ *   2. Sesi diset ke UTC (hook afterConnect), supaya perbandingan kolom
+ *      TIMESTAMP dengan SYSTIMESTAMP (kedaluwarsa, lease outbox, jendela 7 hari)
+ *      tidak bergeser.
+ *
+ * Akibat (1): JANGAN mengirim objek Date sebagai nilai bind/kolom -- driver
+ * menulisnya dengan zona lokal. Tanggal dikirim sebagai teks lewat TO_DATE /
+ * TO_TIMESTAMP, dan "sekarang" memakai SYSTIMESTAMP database (lihat sql.js).
  */
 function wallClockAsUtc(value) {
   if (!(value instanceof Date)) return value;
@@ -60,76 +65,104 @@ oracledb.fetchTypeHandler = (metadata) => {
 
 const UTC_SESSION_SQL = "ALTER SESSION SET TIME_ZONE = '+00:00'";
 
-/** Dipanggil node-oracledb sekali untuk setiap sesi baru di pool. */
-function initSession(connection, requestedTag, callback) {
-  connection.execute(UTC_SESSION_SQL).then(() => callback(), callback);
-}
+let sequelize = null;
 
-const POOL_ALIAS = 'bhap';
-
-let pool = null;
-
-/** @param {import('../config/env.js')['database']} config */
-async function createPool(config) {
-  if (pool) return pool;
-
-  pool = await oracledb.createPool({
-    poolAlias: POOL_ALIAS,
-    user: config.user,
-    password: config.password,
-    connectString: config.connectString,
-    poolMin: config.poolMin,
-    poolMax: config.poolMax,
-    poolIncrement: config.poolIncrement,
-    poolTimeout: config.poolTimeout,
-    sessionCallback: initSession,
-  });
-
-  return pool;
-}
-
-function getPool() {
-  if (!pool) {
-    throw new Error('Pool Oracle belum dibuat. Panggil createPool() saat aplikasi start.');
-  }
-  return pool;
+/**
+ * Bug dialect oracle Sequelize 6: ORA-00001 diubah menjadi
+ * `new UniqueConstraintError({ err })`, padahal konstruktornya membaca
+ * `parent`. Error asli node-oracledb (errorNum 1, nama constraint) hilang dan
+ * yang tersisa hanya "Validation error" -- oracleErrors.js tidak bisa lagi
+ * menerjemahkannya menjadi 409 dengan pesan ramah, dan klien menerima 500.
+ * Di sini error aslinya dipasang kembali ke .original/.parent.
+ *
+ * @param {Sequelize} instance
+ */
+function keepOracleErrorOnUniqueViolation(instance) {
+  const proto = instance.dialect.Query.prototype;
+  if (proto.formatError.keepsOracleError) return;
+  const formatError = proto.formatError;
+  proto.formatError = function formatErrorKeepingOriginal(err) {
+    const formatted = formatError.call(this, err);
+    if (formatted?.name === 'SequelizeUniqueConstraintError' && !formatted.original?.errorNum) {
+      formatted.original = err;
+      formatted.parent = err;
+    }
+    return formatted;
+  };
+  proto.formatError.keepsOracleError = true;
 }
 
 /**
- * Menjalankan satu query dengan koneksi pinjaman, lalu mengembalikannya.
+ * Membuat instance Sequelize dan menginisialisasi model. Dipanggil sekali saat
+ * aplikasi start (server.js) atau oleh skrip.
  *
- * Koneksi ditutup di blok finally. Satu koneksi yang lupa ditutup akan
- * menghabiskan pool setelah sekitar poolMax request, dan seluruh API menggantung
- * tanpa pesan error -- gejalanya terlihat seperti database mati, padahal bukan.
+ * @param {import('../config/env.js')['database']} config
  */
-async function query(sql, binds = {}, options = {}) {
-  const connection = await getPool().getConnection();
+async function initDatabase(config) {
+  if (sequelize) return sequelize;
+
+  const instance = new Sequelize({
+    dialect: 'oracle',
+    dialectModule: oracledb,
+    username: config.user,
+    password: config.password,
+    dialectOptions: { connectString: config.connectString },
+    pool: {
+      max: config.poolMax,
+      min: config.poolMin,
+      // poolTimeout (detik) = lama koneksi menganggur sebelum ditutup.
+      idle: (config.poolTimeout ?? 60) * 1000,
+      acquire: 30_000,
+    },
+    // SQL tidak dicatat: bind-nya bisa berisi data nasabah (walau terenkripsi).
+    logging: false,
+    hooks: {
+      afterConnect: async (connection) => {
+        await connection.execute(UTC_SESSION_SQL);
+      },
+    },
+  });
+
+  keepOracleErrorOnUniqueViolation(instance);
+  initModels(instance);
+  // Gagal cepat saat start kalau database tidak terjangkau atau kredensial
+  // salah, bukan saat request pertama.
+  await instance.authenticate();
+  sequelize = instance;
+  return sequelize;
+}
+
+function getSequelize() {
+  if (!sequelize) {
+    throw new Error('Database belum diinisialisasi. Panggil initDatabase() saat aplikasi start.');
+  }
+  return sequelize;
+}
+
+/**
+ * Meminjam satu koneksi node-oracledb mentah dari pool Sequelize, untuk
+ * pekerjaan yang tidak bisa lewat model (DDL di skrip migrasi). Koneksi selalu
+ * dikembalikan ke pool, juga saat `work` melempar.
+ *
+ * @template T
+ * @param {(connection: import('oracledb').Connection) => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+async function withConnection(work) {
+  const manager = getSequelize().connectionManager;
+  const connection = await manager.getConnection();
   try {
-    return await connection.execute(sql, binds, { autoCommit: false, ...options });
+    return await work(connection);
   } finally {
-    await connection.close();
+    await manager.releaseConnection(connection);
   }
 }
 
-/** Query yang langsung di-commit. Untuk penulisan tunggal di luar transaksi. */
-async function execute(sql, binds = {}, options = {}) {
-  return query(sql, binds, { autoCommit: true, ...options });
+async function closeDatabase() {
+  if (!sequelize) return;
+  const instance = sequelize;
+  sequelize = null;
+  await instance.close();
 }
 
-async function closePool() {
-  if (!pool) return;
-  // drainTime 10 detik: request yang sedang berjalan diberi waktu selesai
-  // sebelum koneksinya diputus.
-  await pool.close(10);
-  pool = null;
-}
-
-export {
-  oracledb,
-  POOL_ALIAS,
-  createPool,
-  getPool,
-  query,
-  execute,
-  closePool,
-};
+export { oracledb, QueryTypes, keepOracleErrorOnUniqueViolation, initDatabase, getSequelize, withConnection, closeDatabase };

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
+import 'dotenv/config';
 import bcrypt from 'bcryptjs';
+
+import FieldCipher from '../src/database/FieldCipher.js';
 
 /**
  * Membangkitkan hash bcrypt dan perintah UPDATE untuk memasangnya.
@@ -22,6 +25,18 @@ import bcrypt from 'bcryptjs';
  */
 
 const COST = 10;
+
+// Email di gry_app_users terenkripsi setelah auth start (PiiBackfill), jadi
+// baris dicari lewat email_hash juga. Sebelum itu, kolom email masih plaintext.
+const cipher = process.env.FIELD_ENCRYPTION_KEY ? new FieldCipher(process.env.FIELD_ENCRYPTION_KEY) : null;
+
+/** Klausa WHERE yang cocok untuk email plaintext maupun terenkripsi. */
+function whereEmail(emails) {
+  const plain = emails.map((e) => `'${e}'`).join(', ');
+  if (!cipher) return ` WHERE email IN (${plain})`;
+  const hashes = emails.map((e) => `'${cipher.blindIndex(e.trim().toLowerCase())}'`).join(',\n    ');
+  return ` WHERE email IN (${plain})\n    OR email_hash IN (${hashes})`;
+}
 
 const SEED_ACCOUNTS = [
   'admin@example.com',
@@ -53,11 +68,10 @@ async function main() {
   console.log('\nHash bcrypt (cost %d):\n  %s\n', COST, hash);
 
   if (target === '--all') {
-    const list = SEED_ACCOUNTS.map((e) => `'${e}'`).join(', ');
     console.log('Jalankan di SQL Developer:\n');
     console.log(`UPDATE gry_app_users`);
     console.log(`   SET password_hash = '${hash}'`);
-    console.log(` WHERE email IN (${list});`);
+    console.log(`${whereEmail(SEED_ACCOUNTS)};`);
     console.log('COMMIT;\n');
     console.log('Setelah itu ketiga akun seed bisa login dengan password yang sama.');
     console.log('Hanya untuk development -- jangan dipakai di mana pun selain laptop sendiri.\n');
@@ -68,7 +82,7 @@ async function main() {
   console.log('Jalankan di SQL Developer:\n');
   console.log(`UPDATE gry_app_users`);
   console.log(`   SET password_hash = '${hash}'`);
-  console.log(` WHERE email = '${email}';`);
+  console.log(`${whereEmail([email])};`);
   console.log('COMMIT;\n');
 }
 

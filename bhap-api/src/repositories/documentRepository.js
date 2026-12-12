@@ -1,5 +1,8 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel, toBoolean, outNumber } from '../database/mapper.js';
+import { plain, toBoolean } from '../database/mapper.js';
+import { AppUser, Document } from '../database/models/index.js';
+import { Op, now, toTimestampUtc } from '../database/sql.js';
+import pii from '../database/pii.js';
 import { DOCUMENT_STATUS } from '../constants.js';
 
 /**
@@ -13,59 +16,60 @@ import { DOCUMENT_STATUS } from '../constants.js';
  * perubahan status, bukan penghapusan baris.
  */
 
-const SELECT = `
-  SELECT d.documents_id, d.applications_id, d.doc_type, d.file_url, d.file_name,
-         d.file_size, d.mime_type, d.verification_status, d.verified_by, d.verified_at,
-         d.rejection_reason, d.uploaded_at, d.is_latest,
-         v.name AS verified_by_name
-    FROM gry_documents d
-    LEFT JOIN gry_app_users v ON v.app_users_id = d.verified_by`;
+const ATTRIBUTES = [
+  'documentsId', 'applicationsId', 'docType', 'fileUrl', 'fileName', 'fileSize', 'mimeType',
+  'verificationStatus', 'verifiedBy', 'verifiedAt', 'rejectionReason', 'uploadedAt', 'isLatest',
+];
+
+// LEFT JOIN ke verifikator untuk namanya.
+const WITH_VERIFIER = [{ model: AppUser, as: 'verifier', attributes: ['name'], required: false }];
 
 function toDocument(row) {
-  const r = toCamel(row);
-  return { ...r, verifiedByName: r.verifiedByName ?? null, isLatest: toBoolean(r.isLatest) ?? true };
+  const { verifier, ...r } = plain(row);
+  return { ...r, verifiedByName: pii().decrypt(verifier?.name ?? null), isLatest: toBoolean(r.isLatest) ?? true };
 }
 
 class DocumentRepository {
   #db = new BaseRepository();
+
+  /** Baris dokumen beserta nama verifikator. */
+  #find(where, { order, tx } = {}) {
+    return this.#db.run(() =>
+      Document.findAll({
+        attributes: ATTRIBUTES,
+        include: WITH_VERIFIER,
+        where,
+        order,
+        raw: true,
+        nest: true,
+        ...BaseRepository.options(tx),
+      })
+    );
+  }
 
   /**
    * tx diteruskan ke pembacaan ulang. Tanpa itu, pembacaan memakai koneksi
    * lain dan tidak melihat perubahan yang belum di-commit.
    */
   async findById(id, tx) {
-    const result = await this.#db.read(`${SELECT} WHERE d.documents_id = :id`, { id }, tx);
-    return BaseRepository.first(result, toDocument);
+    const [row] = await this.#find({ documentsId: id }, { tx });
+    return row ? toDocument(row) : null;
   }
 
   /** Semua versi; terbaru dulu per jenis. fileUrl dibuang di presenter. */
   async listByApplication(applicationsId) {
-    const result = await this.#db.read(
-      `${SELECT}
-        WHERE d.applications_id = :applicationsId
-        ORDER BY d.doc_type ASC, d.is_latest DESC, d.uploaded_at DESC, d.documents_id DESC`,
-      { applicationsId }
+    const rows = await this.#find(
+      { applicationsId },
+      { order: [['docType', 'ASC'], ['isLatest', 'DESC'], ['uploadedAt', 'DESC'], ['documentsId', 'DESC']] }
     );
-    return BaseRepository.all(result, toDocument);
+    return rows.map(toDocument);
   }
 
   /** Versi terbaru per jenis, dengan id tertentu. Dipakai ajukan ulang. */
   async findLatestByIds(applicationsId, ids, tx) {
     if (!ids.length) return [];
-    const binds = { applicationsId };
-    const names = ids.map((id, index) => {
-      binds[`id${index}`] = id;
-      return `:id${index}`;
-    });
-    const result = await this.#db.read(
-      `${SELECT}
-        WHERE d.applications_id = :applicationsId
-          AND d.is_latest = 1
-          AND d.documents_id IN (${names.join(', ')})`,
-      binds,
-      tx
-    );
-    return BaseRepository.all(result, toDocument);
+    const rows = await this.#find({ applicationsId, isLatest: 1, documentsId: { [Op.in]: ids } }, { tx });
+    return rows.map(toDocument);
   }
 
   /**
@@ -73,61 +77,63 @@ class DocumentRepository {
    * lebih dulu, di transaksi yang sama.
    */
   async create(data, tx) {
-    await this.#db.write(
-      `UPDATE gry_documents
-          SET is_latest = 0,
-              verification_status = '${DOCUMENT_STATUS.SUPERSEDED}'
-        WHERE applications_id = :applicationsId
-          AND doc_type = :docType
-          AND is_latest = 1`,
-      { applicationsId: data.applicationsId, docType: data.docType },
-      tx
+    await this.#db.run(() =>
+      Document.update(
+        { isLatest: 0, verificationStatus: DOCUMENT_STATUS.SUPERSEDED },
+        { where: { applicationsId: data.applicationsId, docType: data.docType, isLatest: 1 }, ...BaseRepository.options(tx) }
+      )
     );
 
-    const result = await this.#db.write(
-      `INSERT INTO gry_documents
-         (applications_id, doc_type, file_url, file_name, file_size, mime_type,
-          verification_status, verified_by, verified_at, is_latest)
-       VALUES (:applicationsId, :docType, :fileUrl, :fileName, :fileSize, :mimeType,
-               :verificationStatus, :verifiedBy,
-               CASE WHEN :verifiedBy IS NULL THEN NULL ELSE SYSTIMESTAMP END, 1)
-       RETURNING documents_id INTO :id`,
-      {
-        applicationsId: data.applicationsId,
-        docType: data.docType,
-        fileUrl: data.fileUrl,
-        fileName: data.fileName ? String(data.fileName).slice(0, 255) : null,
-        fileSize: data.fileSize ?? null,
-        mimeType: data.mimeType ?? null,
-        verificationStatus: data.verificationStatus ?? DOCUMENT_STATUS.PENDING,
-        verifiedBy: data.verifiedBy ?? null,
-        id: outNumber(),
-      },
-      tx
+    const verifiedBy = data.verifiedBy ?? null;
+    const created = await this.#db.run(() =>
+      Document.create(
+        {
+          applicationsId: data.applicationsId,
+          docType: data.docType,
+          fileUrl: data.fileUrl,
+          fileName: data.fileName ? String(data.fileName).slice(0, 255) : null,
+          fileSize: data.fileSize ?? null,
+          mimeType: data.mimeType ?? null,
+          verificationStatus: data.verificationStatus ?? DOCUMENT_STATUS.PENDING,
+          verifiedBy,
+          verifiedAt: verifiedBy === null ? null : now(),
+          isLatest: 1,
+        },
+        BaseRepository.options(tx)
+      )
     );
-    return this.findById(result.outBinds.id[0], tx);
+    return this.findById(created.documentsId, tx);
   }
 
   async verify(id, { verificationStatus, verifiedBy, rejectionReason }, tx) {
-    await this.#db.write(
-      `UPDATE gry_documents
-          SET verification_status = :verificationStatus,
-              verified_by = :verifiedBy,
-              verified_at = SYSTIMESTAMP,
-              rejection_reason = :rejectionReason
-        WHERE documents_id = :id`,
-      {
-        id,
-        verificationStatus,
-        verifiedBy,
-        // ck_gry_documents_reason mewajibkan alasan saat REJECTED; dikosongkan
-        // saat VERIFIED supaya alasan lama tidak tertinggal.
-        rejectionReason:
-          verificationStatus === DOCUMENT_STATUS.REJECTED ? rejectionReason : null,
-      },
-      tx
+    await this.#db.run(() =>
+      Document.update(
+        {
+          verificationStatus,
+          verifiedBy,
+          verifiedAt: now(),
+          // ck_gry_documents_reason mewajibkan alasan saat REJECTED; dikosongkan
+          // saat VERIFIED supaya alasan lama tidak tertinggal.
+          rejectionReason: verificationStatus === DOCUMENT_STATUS.REJECTED ? rejectionReason : null,
+        },
+        { where: { documentsId: id }, ...BaseRepository.options(tx) }
+      )
     );
     return this.findById(id, tx);
+  }
+
+  /** Jenis dokumen (versi terbaru) yang memenuhi syarat, tanpa duplikat. */
+  async #latestTypes(applicationsId, where, tx) {
+    const rows = await this.#db.run(() =>
+      Document.findAll({
+        attributes: ['docType'],
+        where: { applicationsId, isLatest: 1, ...where },
+        group: ['docType'],
+        raw: true,
+        ...BaseRepository.options(tx),
+      })
+    );
+    return rows.map((row) => row.docType);
   }
 
   /**
@@ -136,32 +142,14 @@ class DocumentRepository {
    * transaksi yang sama.
    */
   async verifiedTypes(applicationsId, tx) {
-    const result = await this.#db.read(
-      `SELECT DISTINCT doc_type
-         FROM gry_documents
-        WHERE applications_id = :applicationsId
-          AND is_latest = 1
-          AND verification_status = 'VERIFIED'`,
-      { applicationsId },
-      tx
-    );
-    return BaseRepository.all(result, (row) => toCamel(row).docType);
+    return this.#latestTypes(applicationsId, { verificationStatus: DOCUMENT_STATUS.VERIFIED }, tx);
   }
 
   /** Jenis dokumen yang versi terbarunya diunggah sesudah waktu tertentu. */
   async typesUploadedSince(applicationsId, since, tx) {
-    const result = await this.#db.read(
-      `SELECT DISTINCT doc_type
-         FROM gry_documents
-        WHERE applications_id = :applicationsId
-          AND is_latest = 1
-          AND uploaded_at >= TO_TIMESTAMP(:since, 'YYYY-MM-DD"T"HH24:MI:SS.FF3"Z"')`,
-      // Dikirim sebagai teks UTC: bind objek Date memakai zona lokal proses Node,
-      // sedangkan kolom TIMESTAMP menyimpan jam UTC.
-      { applicationsId, since: new Date(since).toISOString() },
-      tx
-    );
-    return BaseRepository.all(result, (row) => toCamel(row).docType);
+    // Dikirim sebagai teks UTC: objek Date memakai zona lokal proses Node,
+    // sedangkan kolom TIMESTAMP menyimpan jam UTC.
+    return this.#latestTypes(applicationsId, { uploadedAt: { [Op.gte]: toTimestampUtc(since) } }, tx);
   }
 }
 

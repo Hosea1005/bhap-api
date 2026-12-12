@@ -34,6 +34,17 @@ const applicationStatusChanged = z.object({
       name: z.string().min(1).max(150),
       email: z.string().email().max(150),
     }),
+    // Tujuan push (HP pemohon), disalin bhap-api dari gry_devices. Event lama
+    // tanpa field ini tetap sah: dianggap tidak ada HP terdaftar.
+    devices: z
+      .array(
+        z.object({
+          pushToken: z.string().min(1).max(512),
+          platform: z.enum(['android', 'ios']),
+        })
+      )
+      .max(20)
+      .default([]),
   }),
 });
 

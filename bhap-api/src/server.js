@@ -1,5 +1,5 @@
 import env from './config/env.js';
-import { createPool, closePool } from './database/connection.js';
+import { initDatabase, closeDatabase } from './database/connection.js';
 import { buildContainer } from './container.js';
 import { createApp } from './app.js';
 import logger from './utils/logger.js';
@@ -7,14 +7,15 @@ import logger from './utils/logger.js';
 /**
  * Titik masuk aplikasi.
  *
- * Urutannya penting: pool dibuat SEBELUM server mendengarkan. Kalau dibalik,
+ * Urutannya penting: koneksi database (Sequelize) disiapkan SEBELUM server
+ * mendengarkan. Kalau dibalik,
  * request pertama yang datang sebelum pool siap akan gagal dengan error yang
  * menyesatkan -- terlihat seperti query yang salah, padahal koneksinya yang
  * belum ada.
  */
 async function main() {
-  await createPool(env.database);
-  logger.info({ connectString: env.database.connectString }, 'pool database siap');
+  await initDatabase(env.database);
+  logger.info({ connectString: env.database.connectString }, 'database (sequelize) siap');
 
   const container = await buildContainer();
 
@@ -73,7 +74,7 @@ function setupGracefulShutdown(server, { eventPublisher, outboxRelay }) {
         // butuh koneksi untuk commit.
         await outboxRelay?.stop();
         await eventPublisher?.close();
-        await closePool();
+        await closeDatabase();
         logger.info('shutdown selesai');
         process.exit(0);
       } catch (error) {

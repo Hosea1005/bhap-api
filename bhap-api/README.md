@@ -100,14 +100,15 @@ di tabel miliknya sendiri, `gry_applicant_identities`.
 
 ```
 src/
-├── server.js            titik masuk: pool dulu, baru listen
+├── server.js            titik masuk: database (Sequelize) dulu, baru listen
 ├── app.js               perakitan Express
 ├── container.js         merakit repository, integrasi, dan service
 ├── routes/              satu *.routes.js per fitur, dirakit di index.js
 ├── controllers/         satu per fitur
 ├── services/            satu per fitur; shared/ untuk helper lintas service
-├── repositories/        satu per tabel/area, berisi SQL
-├── database/            pool, mapper, unit of work, terjemahan error ORA
+├── repositories/        satu per tabel/area, query lewat model Sequelize
+├── database/            Sequelize + models/ (satu per tabel), mapper, sql.js,
+│                        unit of work, terjemahan error ORA
 ├── models/              User, Application
 ├── rules/               perhitungan murni: anuitas, skor, status, pencocokan
 ├── integrations/        layanan luar: AI, e-KYC, biro kredit, storage, JWT/bcrypt
@@ -176,16 +177,45 @@ atas fungsi atau constructor-nya. Tanpa itu editor tidak tahu tipe parameternya.
 Jalankan `npm install` lebih dulu. `@types/*` di devDependencies yang membuat
 hover pada `req`, `res`, dan `oracledb` berisi keterangan.
 
+## Akses database: Sequelize
+
+Repository memakai model Sequelize (`src/database/models/`, satu file per
+tabel, digenerate dari skema database live). Model hanya memetakan tabel yang
+sudah ada: skema tetap dikelola skrip `sql/`, `sequelize.sync()` tidak pernah
+dipakai, dan relasi didefinisikan dengan `constraints: false`.
+
+- **Nama tabel/kolom ditulis HURUF BESAR** di model (`GRY_BRANCHES`,
+  `NAME`). Sequelize mengutip nama, dan Oracle membedakan huruf di nama
+  berkutip; huruf kecil berarti ORA-00942/ORA-00904.
+- **Kolom desimal memakai `DataTypes.DOUBLE`**, bukan `DECIMAL`: `DECIMAL`
+  dikembalikan dialect oracle sebagai teks (`'5.75'`).
+- **Transaksi**: `UnitOfWork.run(work)` membuka transaksi Sequelize dan
+  memberi `tx`; repository meneruskannya lewat `BaseRepository.options(tx)`.
+- **Jangan kirim objek `Date` sebagai nilai kolom.** Driver menulisnya dengan
+  zona lokal proses. Pakai `now()` (SYSTIMESTAMP), `toDate('YYYY-MM-DD')`,
+  atau `toTimestampUtc()` dari `database/sql.js`.
+- **Pencarian teks** memakai `containsText()` (INSTR + UPPER), bukan `LIKE`,
+  supaya `%` dan `_` dari klien dicari sebagai huruf.
+- **SQL mentah** hanya di dua tempat: agregat dashboard
+  (`BaseRepository.read` -> `sequelize.query`) dan `outboxRepository.lockPending`
+  (`FOR UPDATE SKIP LOCKED` dengan `maxRows`, lewat koneksi transaksi).
+
 ## Hal yang mudah salah, dan sudah ditangani
 
 **Kolom CLOB tidak kembali sebagai string.** Ada dua di schema ini:
 `gry_properties.description` dan `gry_scores.breakdown_json`. Tanpa
 `oracledb.fetchAsString = [oracledb.CLOB]`, keduanya kembali sebagai objek Lob
 dan JSON response berisi `{}` tanpa satu pun pesan error. Dipasang sekali di
-`database/connection.js`.
+`database/connection.js`, pada modul oracledb yang juga dipakai Sequelize.
 
-**Nama kolom kembali sebagai HURUF BESAR.** Diterjemahkan sekali oleh
-`toCamel()` di `mapper.js`, bukan lewat alias yang diketik ulang di tiap query.
+**Nama kolom.** Model memetakan kolom HURUF BESAR ke atribut camelCase
+(`APPLICATION_NUMBER` -> `applicationNumber`); untuk SQL mentah, `toCamel()` di
+`mapper.js` yang menerjemahkannya.
+
+**Zona waktu sesi.** Pool Sequelize tidak memakai `sessionCallback`
+node-oracledb, jadi `ALTER SESSION SET TIME_ZONE = '+00:00'` dipasang lewat
+hook `afterConnect` di `database/connection.js`. Tanpa itu perbandingan dengan
+SYSTIMESTAMP bergeser 7 jam.
 
 **Pembagi bunga 1200, bukan 12.** `interestRate` disimpan sebagai persen
 (`7.25`), bukan desimal. Salah pembagi menghasilkan angka yang tetap masuk akal,
@@ -515,7 +545,8 @@ pengajuan yang bersaing), jadi sengaja dibiarkan manual lewat
 adalah modul native yang perlu node-gyp dan toolchain C++ -- langkah yang paling
 sering gagal di laptop Windows.
 
-`oracledb` dipasang pada `^6.9.0`. Versi 26.x sudah tersedia dan boleh dipakai;
+`sequelize` dipasang pada `^6.37` (dialect `oracle`, memakai `oracledb` yang
+sama lewat `dialectModule`). `oracledb` dipasang pada `^6.9.0`. Versi 26.x sudah tersedia dan boleh dipakai;
 Thin mode sudah menjadi bawaan sejak 6.0 dan mensyaratkan Oracle Database 12.1
 atau lebih baru, jadi tidak perlu memasang Oracle Instant Client.
 

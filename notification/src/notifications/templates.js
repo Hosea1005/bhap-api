@@ -7,6 +7,9 @@
  * dilihat setelah login.
  *
  * Mengembalikan null untuk transisi yang tidak dikirimi email.
+ *
+ * push() adalah versi push notification-nya: satu kalimat pendek tanpa nama
+ * pemohon, karena push tampil di layar kunci HP.
  */
 
 import { renderEmail, formatDate, formatDateTimeWib } from './emailLayout.js';
@@ -17,6 +20,7 @@ const TEMPLATES = {
     title: 'Pengajuan KPR Diterima',
     statusLabel: 'Diterima',
     subject: (no) => `Pengajuan KPR ${no} sudah kami terima`,
+    push: (no) => `Pengajuan ${no} sudah kami terima. Unggah dokumen agar segera diverifikasi.`,
     lines: () => [
       'Pengajuan KPR kamu sudah kami terima.',
       'Langkah berikutnya: unggah KTP, NPWP, slip gaji 3 bulan terakhir, dan rekening koran 3 bulan lewat aplikasi agar pengajuan segera diverifikasi.',
@@ -27,6 +31,7 @@ const TEMPLATES = {
     title: 'Dokumen Sedang Diverifikasi',
     statusLabel: 'Verifikasi dokumen',
     subject: (no) => `Dokumen pengajuan KPR ${no} sedang diverifikasi`,
+    push: (no) => `Dokumen pengajuan ${no} sedang diverifikasi petugas.`,
     lines: () => [
       'Dokumen kamu sudah kami terima dan sedang diverifikasi oleh petugas.',
       'Kami akan mengabari kamu lagi setelah verifikasi selesai.',
@@ -37,6 +42,10 @@ const TEMPLATES = {
     title: 'Perbaikan Dokumen Diperlukan',
     statusLabel: 'Perlu perbaikan dokumen',
     subject: (no) => `Pengajuan KPR ${no} memerlukan perbaikan dokumen`,
+    push: (no, data) =>
+      data.revisionDueDate
+        ? `Pengajuan ${no} perlu perbaikan dokumen paling lambat ${formatDate(data.revisionDueDate)}.`
+        : `Pengajuan ${no} perlu perbaikan dokumen. Buka aplikasi untuk detailnya.`,
     lines: (data) => [
       'Petugas meminta perbaikan dokumen untuk pengajuan kamu.',
       data.revisionDueDate
@@ -49,6 +58,7 @@ const TEMPLATES = {
     title: 'Pengajuan Sedang Ditinjau',
     statusLabel: 'Ditinjau petugas',
     subject: (no) => `Pengajuan KPR ${no} sedang ditinjau`,
+    push: (no) => `Dokumen pengajuan ${no} lengkap dan sedang ditinjau petugas.`,
     lines: () => [
       'Seluruh dokumen kamu sudah terverifikasi.',
       'Pengajuan kamu kini sedang ditinjau petugas untuk diputuskan.',
@@ -59,6 +69,7 @@ const TEMPLATES = {
     title: 'Selamat, Pengajuan Disetujui',
     statusLabel: 'Disetujui',
     subject: (no) => `Selamat, pengajuan KPR ${no} disetujui`,
+    push: (no) => `Selamat! Pengajuan KPR ${no} disetujui. Petugas akan segera menghubungi kamu.`,
     lines: () => [
       'Selamat! Pengajuan KPR kamu mendapat persetujuan awal.',
       'Petugas kami akan menghubungi kamu untuk langkah selanjutnya.',
@@ -69,6 +80,7 @@ const TEMPLATES = {
     title: 'Keputusan Pengajuan KPR',
     statusLabel: 'Belum dapat disetujui',
     subject: (no) => `Keputusan pengajuan KPR ${no}`,
+    push: (no) => `Pengajuan KPR ${no} belum dapat disetujui. Buka aplikasi untuk informasi selengkapnya.`,
     lines: () => [
       'Mohon maaf, pengajuan KPR kamu belum dapat kami setujui saat ini.',
       'Masuk ke aplikasi untuk melihat saran dan informasi selengkapnya.',
@@ -112,6 +124,30 @@ function renderApplicationStatusEmail(data, { appBaseUrl }) {
 }
 
 /**
+ * Push notification untuk perubahan status, dengan template yang sama dengan
+ * email (null = transisi ini tidak dikirimi). `data` dipakai aplikasi mobile
+ * untuk membuka layar detail pengajuan saat notifikasi diketuk.
+ *
+ * @returns {{ template: string, title: string, body: string, data: Record<string, string> } | null}
+ */
+function renderApplicationStatusPush(data) {
+  const template = pickTemplate(data);
+  if (!template) return null;
+  const no = data.applicationNumber;
+  return {
+    template: template.id,
+    title: template.title,
+    body: template.push(no, data),
+    data: {
+      type: 'APPLICATION_STATUS',
+      applicationsId: String(data.applicationsId),
+      applicationNumber: no,
+      toStatus: data.toStatus,
+    },
+  };
+}
+
+/**
  * Email selamat datang setelah registrasi berhasil (event user.registered).
  * Tidak memuat kata sandi atau data lain selain nama dan email akun.
  *
@@ -147,4 +183,4 @@ function renderWelcomeEmail(data, { appBaseUrl, occurredAt }) {
   return { template: 'USER_REGISTERED', subject, text, html };
 }
 
-export { renderApplicationStatusEmail, renderWelcomeEmail };
+export { renderApplicationStatusEmail, renderApplicationStatusPush, renderWelcomeEmail };

@@ -1,37 +1,27 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { toCamel, parseJsonColumn, outNumber } from '../database/mapper.js';
+import { plain, parseJsonColumn } from '../database/mapper.js';
+import { Score } from '../database/models/index.js';
+
+const ATTRIBUTES = ['scoresId', 'applicationsId', 'score', 'riskTier', 'breakdownJson', 'ruleVersion', 'calculatedAt'];
 
 class ScoreRepository {
   #db = new BaseRepository();
 
   async create({ applicationsId, score, riskTier, breakdown, ruleVersion }, tx) {
-    const result = await this.#db.write(
-      `INSERT INTO gry_scores
-         (applications_id, score, risk_tier, breakdown_json, rule_version)
-       VALUES (:applicationsId, :score, :riskTier, :breakdownJson, :ruleVersion)
-       RETURNING scores_id INTO :id`,
-      {
-        applicationsId,
-        score,
-        riskTier,
-        breakdownJson: JSON.stringify(breakdown),
-        ruleVersion,
-        id: outNumber(),
-      },
-      tx
+    const created = await this.#db.run(() =>
+      Score.create(
+        { applicationsId, score, riskTier, breakdownJson: JSON.stringify(breakdown), ruleVersion },
+        BaseRepository.options(tx)
+      )
     );
-    return this.findById(result.outBinds.id[0], tx);
+    return this.findById(created.scoresId, tx);
   }
 
   async findById(id, tx) {
-    const result = await this.#db.read(
-      `SELECT scores_id, applications_id, score, risk_tier, breakdown_json,
-              rule_version, calculated_at
-         FROM gry_scores WHERE scores_id = :id`,
-      { id },
-      tx
+    const row = await this.#db.run(() =>
+      Score.findByPk(id, { attributes: ATTRIBUTES, raw: true, ...BaseRepository.options(tx) })
     );
-    return BaseRepository.first(result, toScore);
+    return row ? toScore(row) : null;
   }
 
   /**
@@ -41,21 +31,20 @@ class ScoreRepository {
    * diubah.
    */
   async findLatestByApplication(applicationsId) {
-    const result = await this.#db.read(
-      `SELECT scores_id, applications_id, score, risk_tier, breakdown_json,
-              rule_version, calculated_at
-         FROM gry_scores
-        WHERE applications_id = :applicationsId
-        ORDER BY calculated_at DESC, scores_id DESC
-        FETCH FIRST 1 ROWS ONLY`,
-      { applicationsId }
+    const row = await this.#db.run(() =>
+      Score.findOne({
+        attributes: ATTRIBUTES,
+        where: { applicationsId },
+        order: [['calculatedAt', 'DESC'], ['scoresId', 'DESC']],
+        raw: true,
+      })
     );
-    return BaseRepository.first(result, toScore);
+    return row ? toScore(row) : null;
   }
 }
 
 function toScore(row) {
-  const r = toCamel(row);
+  const r = plain(row);
   return {
     scoresId: r.scoresId,
     applicationsId: r.applicationsId,
@@ -64,7 +53,7 @@ function toScore(row) {
     riskTier: r.riskTier,
     ruleVersion: r.ruleVersion,
     calculatedAt: r.calculatedAt,
-    // CLOB sudah kembali sebagai string berkat fetchAsString di database/oracle/connection.js.
+    // CLOB kembali sebagai string berkat fetchAsString di database/connection.js.
     breakdown: parseJsonColumn(r.breakdownJson, {}),
   };
 }

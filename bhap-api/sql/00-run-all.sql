@@ -20,6 +20,8 @@
 -- Data SIM untuk kolom/tabel handoff (rekening koran, atribut properti, dst.).
 @@13-seed-handoff.sql
 @@14-devices.sql
+-- Informasi properti (cluster, listrik, sertifikat, dst.) dan fasilitas (F2).
+@@15-property-detail.sql
 @@04-test-data.sql
 @@05-laporan.sql
 @@07-index.sql

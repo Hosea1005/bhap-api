@@ -127,6 +127,19 @@ const PROPERTY_TYPE = Object.freeze({
   RUKO: 'RUKO',
 });
 
+// ck_gry_properties_cert: sertifikat unit (F2).
+const CERTIFICATE_TYPE = Object.freeze({
+  SHM: 'SHM',
+  SHGB: 'SHGB',
+  SHMSRS: 'SHMSRS',
+});
+
+// ck_gry_properties_subsidy: "Status Properti" di F2, bukan status ketersediaan.
+const SUBSIDY_STATUS = Object.freeze({
+  SUBSIDI: 'SUBSIDI',
+  NON_SUBSIDI: 'NON_SUBSIDI',
+});
+
 // ck_gry_status_history_event: baris timeline yang bukan perpindahan status.
 const TIMELINE_EVENT = Object.freeze({
   DOCUMENT_UPLOADED: 'DOCUMENT_UPLOADED',
@@ -209,6 +222,12 @@ const DEFAULT_SIMULATION_PARAMETERS = Object.freeze({
 const APPLICANT_MIN_AGE_YEARS = DEFAULT_SIMULATION_PARAMETERS.minAgeYears;
 const REVISION_DUE_DAYS = 7;
 
+// Push notification: hanya token yang didaftarkan ulang dalam 60 hari terakhir
+// yang ikut di event (aplikasi mobile mendaftarkan ulang setiap dibuka), dan
+// paling banyak 10 perangkat terbaru per nasabah.
+const PUSH_TOKEN_MAX_AGE_DAYS = 60;
+const PUSH_MAX_DEVICES = 10;
+
 export {
   ROLES,
   APPLICATION_STATUS,
@@ -229,6 +248,8 @@ export {
   MARITAL_STATUS,
   DP_SOURCE,
   PROPERTY_TYPE,
+  CERTIFICATE_TYPE,
+  SUBSIDY_STATUS,
   TIMELINE_EVENT,
   ACTOR_ROLE,
   AUDIT_ENTITY,
@@ -239,4 +260,6 @@ export {
   CONFIRMATION_TTL_SECONDS,
   DEFAULT_SIMULATION_PARAMETERS,
   REVISION_DUE_DAYS,
+  PUSH_TOKEN_MAX_AGE_DAYS,
+  PUSH_MAX_DEVICES,
 };

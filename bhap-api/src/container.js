@@ -5,6 +5,7 @@ import logger from './utils/logger.js';
 
 // Database & repository
 import UnitOfWork from './database/UnitOfWork.js';
+import { configurePii } from './database/pii.js';
 import UserRepository from './repositories/userRepository.js';
 import ApplicantIdentityRepository from './repositories/applicantIdentityRepository.js';
 import DeveloperRepository from './repositories/developerRepository.js';
@@ -75,6 +76,8 @@ const APP_VERSION = (() => {
  */
 async function buildContainer() {
   // --------------------------------------------------------------- repository
+  // Kolom data nasabah yang rahasia dienkripsi/didekripsi di repository.
+  configurePii(env.security.fieldEncryptionKey);
   const unitOfWork = new UnitOfWork();
 
   // gry_app_users milik service auth (Java). Di sini hanya dibaca: cek token

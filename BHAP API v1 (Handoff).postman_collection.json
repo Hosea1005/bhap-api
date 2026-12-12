@@ -134,7 +134,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"status\": \"ok\",\n    \"version\": \"1.0.0\",\n    \"services\": {\n      \"database\": \"up\"\n    },\n    \"time\": \"2026-12-10T02:45:54.494Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"status\": \"ok\",\n    \"version\": \"1.0.0\",\n    \"services\": {\n      \"database\": \"up\"\n    },\n    \"time\": \"2026-12-12T04:05:56.061Z\"\n  }\n}"
             }
           ]
         },
@@ -293,7 +293,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 4,\n      \"name\": \"SIM Andi Pratama\",\n      \"nickname\": \"Andi\",\n      \"email\": \"andi@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081200001111\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.205004Z\",\n      \"updatedAt\": \"2026-12-09T01:40:37.880085Z\",\n      \"dataConsentAt\": \"2026-12-02T02:05:34.205004Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"lastLoginAt\": \"2026-12-10T02:45:54.591025800Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900,\n    \"refreshToken\": \"<refreshToken>\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"refreshToken\": \"<refreshToken>\",\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 4,\n      \"name\": \"SIM Andi Pratama\",\n      \"nickname\": \"Andi\",\n      \"email\": \"andi@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081200001111\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.205004Z\",\n      \"updatedAt\": \"2026-12-09T01:40:37.880085Z\",\n      \"dataConsentAt\": \"2026-12-02T02:05:34.205004Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"lastLoginAt\": \"2026-12-12T04:05:56.211348400Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900\n  }\n}"
             }
           ]
         },
@@ -394,7 +394,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 2,\n      \"name\": \"SIM Hendra Wijaya\",\n      \"nickname\": \"Hendra\",\n      \"email\": \"staff1@example.com\",\n      \"role\": \"STAFF\",\n      \"phone\": \"02150000002\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.187944Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-10T02:46:01.594363700Z\",\n      \"branch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900,\n    \"refreshToken\": \"<refreshToken>\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"refreshToken\": \"<refreshToken>\",\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 2,\n      \"name\": \"SIM Hendra Wijaya\",\n      \"nickname\": \"Hendra\",\n      \"email\": \"staff1@example.com\",\n      \"role\": \"STAFF\",\n      \"phone\": \"02150000002\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.187944Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-12T04:06:03.184096300Z\",\n      \"branch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900\n  }\n}"
             }
           ]
         },
@@ -495,7 +495,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 1,\n      \"name\": \"SIM Admin Utama\",\n      \"nickname\": \"Admin\",\n      \"email\": \"admin@example.com\",\n      \"role\": \"ADMIN\",\n      \"phone\": \"02150000001\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.176605Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-10T02:46:08.610125800Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900,\n    \"refreshToken\": \"<refreshToken>\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"refreshToken\": \"<refreshToken>\",\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 1,\n      \"name\": \"SIM Admin Utama\",\n      \"nickname\": \"Admin\",\n      \"email\": \"admin@example.com\",\n      \"role\": \"ADMIN\",\n      \"phone\": \"02150000001\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.176605Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-12T04:06:10.191938500Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900\n  }\n}"
             }
           ]
         },
@@ -604,7 +604,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 102,\n    \"name\": \"Nasabah Uji Postman\",\n    \"nickname\": \"Nasabah\",\n    \"email\": \"nasabah.1796870768628@example.com\",\n    \"role\": \"NASABAH\",\n    \"phone\": \"081234567890\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:15.611898Z\",\n    \"updatedAt\": null,\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": null,\n    \"invitationStatus\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 225,\n    \"name\": \"Nasabah Uji Postman\",\n    \"nickname\": \"Nasabah\",\n    \"email\": \"nasabah.1797048370210@example.com\",\n    \"role\": \"NASABAH\",\n    \"phone\": \"081234567890\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-12T04:06:17.211272Z\",\n    \"updatedAt\": null,\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": null,\n    \"invitationStatus\": null\n  }\n}"
             }
           ]
         },
@@ -705,7 +705,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 102,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1796870768628@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T02:46:15.611898Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-10T02:46:22.610759Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900,\n    \"refreshToken\": \"<refreshToken>\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"refreshToken\": \"<refreshToken>\",\n    \"accessToken\": \"<accessToken>\",\n    \"user\": {\n      \"appUsersId\": 225,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1797048370210@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:06:17.211272Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-12T04:06:24.205714Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"expiresIn\": 900\n  }\n}"
             }
           ]
         },
@@ -992,13 +992,22 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"branchesId\": 5,\n      \"name\": \"KC Bandung (dummy)\",\n      \"address\": \"Jl. Asia Afrika No. 20, Bandung\",\n      \"city\": \"Bandung\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 1,\n      \"name\": \"KC Bekasi (dummy)\",\n      \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n      \"city\": \"Bekasi\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 2,\n      \"name\": \"KC Bekasi Timur (dummy)\",\n      \"address\": \"Jl. Chairil Anwar No. 10, Bekasi Timur\",\n      \"city\": \"Bekasi\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 3,\n      \"name\": \"KC Cikarang (dummy)\",\n      \"address\": \"Jl. Kasir Mangun No. 5, Cikarang Utara\",\n      \"city\": \"Cikarang\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 4,\n      \"name\": \"KC Jakarta Kota (dummy)\",\n      \"address\": \"Jl. Lada No. 1, Jakarta Barat\",\n      \"city\": \"Jakarta\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 6,\n      \"name\": \"KC Surabaya (dummy)\",\n      \"address\": \"Jl. Pemuda No. 50, Surabaya\",\n      \"city\": \"Surabaya\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"branchesId\": 5,\n      \"name\": \"KC Bandung (dummy)\",\n      \"address\": \"Jl. Asia Afrika No. 20, Bandung\",\n      \"city\": \"Bandung\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 1,\n      \"name\": \"KC Bekasi (dummy)\",\n      \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n      \"city\": \"Bekasi\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 2,\n      \"name\": \"KC Bekasi Timur (dummy)\",\n      \"address\": \"Jl. Chairil Anwar No. 10, Bekasi Timur\",\n      \"city\": \"Bekasi\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 3,\n      \"name\": \"KC Cikarang (dummy)\",\n      \"address\": \"Jl. Kasir Mangun No. 5, Cikarang Utara\",\n      \"city\": \"Cikarang\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 4,\n      \"name\": \"KC Jakarta Kota (dummy)\",\n      \"address\": \"Jl. Lada No. 1, Jakarta Barat\",\n      \"city\": \"Jakarta\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 6,\n      \"name\": \"KC Surabaya (dummy)\",\n      \"address\": \"Jl. Pemuda No. 50, Surabaya\",\n      \"city\": \"Surabaya\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": true\n    },\n    {\n      \"branchesId\": 7,\n      \"name\": \"KC Uji Postman\",\n      \"address\": \"Jl. Contoh No. 1\",\n      \"city\": \"Bekasi\",\n      \"estimatedProcessingDays\": 7,\n      \"isActive\": false\n    },\n    {\n      \"branchesId\": 35,\n      \"name\": \"KC Uji Sequelize 1797042720106\",\n      \"address\": \"Jl. Uji 1\",\n      \"city\": \"Bekasi\",\n      \"estimatedProcessingDays\": null,\n      \"isActive\": false\n    }\n  ]\n}"
             }
           ]
         },
         {
           "name": "D2 · Tambah cabang",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('branchSuffix', Date.now());"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1033,7 +1042,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"KC Uji Postman\",\n  \"address\": \"Jl. Contoh No. 1\",\n  \"city\": \"Bekasi\",\n  \"estimatedProcessingDays\": 7\n}",
+              "raw": "{\n  \"name\": \"KC Uji Postman {{branchSuffix}}\",\n  \"address\": \"Jl. Contoh No. 1\",\n  \"city\": \"Bekasi\",\n  \"estimatedProcessingDays\": 7\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1074,7 +1083,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"KC Uji Postman\",\n  \"address\": \"Jl. Contoh No. 1\",\n  \"city\": \"Bekasi\",\n  \"estimatedProcessingDays\": 7\n}",
+                  "raw": "{\n  \"name\": \"KC Uji Postman {{branchSuffix}}\",\n  \"address\": \"Jl. Contoh No. 1\",\n  \"city\": \"Bekasi\",\n  \"estimatedProcessingDays\": 7\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1101,7 +1110,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"branchesId\": 7,\n    \"name\": \"KC Uji Postman\",\n    \"address\": \"Jl. Contoh No. 1\",\n    \"city\": \"Bekasi\",\n    \"estimatedProcessingDays\": 7,\n    \"isActive\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"branchesId\": 39,\n    \"name\": \"KC Uji Postman 1797048384274\",\n    \"address\": \"Jl. Contoh No. 1\",\n    \"city\": \"Bekasi\",\n    \"estimatedProcessingDays\": 7,\n    \"isActive\": true\n  }\n}"
             }
           ]
         },
@@ -1208,7 +1217,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"branchesId\": 7,\n    \"name\": \"KC Uji Postman\",\n    \"address\": \"Jl. Contoh No. 1\",\n    \"city\": \"Bekasi\",\n    \"estimatedProcessingDays\": 7,\n    \"isActive\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"branchesId\": 39,\n    \"name\": \"KC Uji Postman 1797048384274\",\n    \"address\": \"Jl. Contoh No. 1\",\n    \"city\": \"Bekasi\",\n    \"estimatedProcessingDays\": 7,\n    \"isActive\": false\n  }\n}"
             }
           ]
         }
@@ -1293,7 +1302,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 4,\n    \"name\": \"SIM Andi Pratama\",\n    \"nickname\": \"Andi\",\n    \"email\": \"andi@example.com\",\n    \"role\": \"NASABAH\",\n    \"phone\": \"081200001111\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-02T02:05:34.205004Z\",\n    \"updatedAt\": \"2026-12-09T01:40:37.880085Z\",\n    \"dataConsentAt\": \"2026-12-02T02:05:34.205004Z\",\n    \"preferredBranch\": {\n      \"name\": \"KC Bekasi (dummy)\",\n      \"branchesId\": 1\n    },\n    \"lastLoginAt\": \"2026-12-10T02:45:54.591026Z\",\n    \"branch\": null,\n    \"invitationStatus\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 4,\n    \"name\": \"SIM Andi Pratama\",\n    \"nickname\": \"Andi\",\n    \"email\": \"andi@example.com\",\n    \"role\": \"NASABAH\",\n    \"phone\": \"081200001111\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-02T02:05:34.205004Z\",\n    \"updatedAt\": \"2026-12-09T01:40:37.880085Z\",\n    \"dataConsentAt\": \"2026-12-02T02:05:34.205004Z\",\n    \"preferredBranch\": {\n      \"name\": \"KC Bekasi (dummy)\",\n      \"branchesId\": 1\n    },\n    \"lastLoginAt\": \"2026-12-12T04:05:56.211348Z\",\n    \"branch\": null,\n    \"invitationStatus\": null\n  }\n}"
             }
           ]
         },
@@ -1400,7 +1409,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 102,\n    \"name\": \"Nasabah Uji Postman\",\n    \"nickname\": \"Nasabah\",\n    \"email\": \"nasabah.1796870768628@example.com\",\n    \"role\": \"NASABAH\",\n    \"phone\": \"081298765432\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:15.611898Z\",\n    \"updatedAt\": \"2026-12-10T02:46:22.772355100Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"lastLoginAt\": \"2026-12-10T02:46:22.610759Z\",\n    \"branch\": null,\n    \"invitationStatus\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 225,\n    \"name\": \"Nasabah Uji Postman\",\n    \"nickname\": \"Nasabah\",\n    \"email\": \"nasabah.1797048370210@example.com\",\n    \"role\": \"NASABAH\",\n    \"phone\": \"081298765432\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-12T04:06:17.211272Z\",\n    \"updatedAt\": \"2026-12-12T04:06:24.336530900Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"lastLoginAt\": \"2026-12-12T04:06:24.205714Z\",\n    \"branch\": null,\n    \"invitationStatus\": null\n  }\n}"
             }
           ]
         },
@@ -1509,7 +1518,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"dataConsentAt\": \"2026-12-10T02:46:22.804985600Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"dataConsentAt\": \"2026-12-12T04:06:24.358529700Z\"\n  }\n}"
             }
           ]
         },
@@ -1830,7 +1839,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"appUsersId\": 102,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1796870768628@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081298765432\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T02:46:15.611898Z\",\n      \"updatedAt\": \"2026-12-10T02:46:22.972831Z\",\n      \"dataConsentAt\": \"2026-12-10T02:46:22.804986Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"lastLoginAt\": \"2026-12-10T02:46:22.610759Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 101,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1796870733185@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T02:45:40.221698Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-10T02:45:47.178796Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 82,\n      \"name\": \"Staff Postman\",\n      \"nickname\": \"Staff\",\n      \"email\": \"staff.postman.1796780562@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": null,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-09T01:42:42.314802Z\",\n      \"updatedAt\": \"2026-12-09T01:45:20.859291Z\",\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 81,\n      \"name\": \"Nasabah Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"postman.1796779774@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-09T01:29:34.500498Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 61,\n      \"name\": \"felix\",\n      \"nickname\": \"felix\",\n      \"email\": \"felix@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": null,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-06T16:28:18.337687Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 41,\n      \"name\": \"jasmine\",\n      \"nickname\": \"jasmine\",\n      \"email\": \"jasmine@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081934147819\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-03T09:59:12.166731Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 10,\n      \"name\": \"SIM Galih Nugroho\",\n      \"nickname\": \"Galih\",\n      \"email\": \"galih@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081200000007\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.254789Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 9,\n      \"name\": \"SIM Fitri Handayani\",\n      \"nickname\": \"Fitri\",\n      \"email\": \"fitri@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081200000006\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.243852Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": \"2026-12-02T02:05:34.243852Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 8,\n      \"name\": \"SIM Rizky Ramadhan\",\n      \"nickname\": \"Rizky\",\n      \"email\": \"rizky@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081200000005\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.236069Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": \"2026-12-02T02:05:34.236069Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 7,\n      \"name\": \"SIM Dewi Lestari\",\n      \"nickname\": \"Dewi\",\n      \"email\": \"dewi@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081200000004\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.228591Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": \"2026-12-02T02:05:34.228591Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bekasi (dummy)\",\n        \"branchesId\": 1\n      },\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 16,\n    \"totalPages\": 2\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"appUsersId\": 225,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1797048370210@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081298765432\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:06:17.211272Z\",\n      \"updatedAt\": \"2026-12-12T04:06:24.635663Z\",\n      \"dataConsentAt\": \"2026-12-12T04:06:24.358530Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"lastLoginAt\": \"2026-12-12T04:06:24.205714Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 224,\n      \"name\": \"Petugas Uji Postman\",\n      \"nickname\": \"Petugas\",\n      \"email\": \"staff.1797048294131@example.com\",\n      \"role\": \"STAFF\",\n      \"phone\": null,\n      \"isActive\": false,\n      \"createdAt\": \"2026-12-12T04:04:54.226255Z\",\n      \"updatedAt\": \"2026-12-12T04:04:54.784340Z\",\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"invitationStatus\": \"PENDING\"\n    },\n    {\n      \"appUsersId\": 223,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1797048279614@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081298765432\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:04:46.656438Z\",\n      \"updatedAt\": \"2026-12-12T04:04:54.054939Z\",\n      \"dataConsentAt\": \"2026-12-12T04:04:53.873235Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"lastLoginAt\": \"2026-12-12T04:04:53.601260Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 222,\n      \"name\": \"Petugas Uji Postman\",\n      \"nickname\": \"Petugas\",\n      \"email\": \"staff.1797042633268@example.com\",\n      \"role\": \"STAFF\",\n      \"phone\": null,\n      \"isActive\": false,\n      \"createdAt\": \"2026-12-12T02:30:33.349608Z\",\n      \"updatedAt\": \"2026-12-12T02:30:33.768441Z\",\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"invitationStatus\": \"PENDING\"\n    },\n    {\n      \"appUsersId\": 221,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1797042618820@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081298765432\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T02:30:25.852490Z\",\n      \"updatedAt\": \"2026-12-12T02:30:33.194492Z\",\n      \"dataConsentAt\": \"2026-12-12T02:30:33.035636Z\",\n      \"preferredBranch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"lastLoginAt\": \"2026-12-12T02:30:32.811266Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 201,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1796967759265@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-11T05:42:39.550180Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 182,\n      \"name\": \"Uji Enkripsi\",\n      \"nickname\": \"Uji\",\n      \"email\": \"uji.enkripsi.1796955153662@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567899\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-11T02:12:33.775998Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 181,\n      \"name\": \"Nasabah Uji Postman\",\n      \"nickname\": \"Nasabah\",\n      \"email\": \"nasabah.1796954284922@example.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-11T01:58:05.551052Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 163,\n      \"name\": \"jasmine rian\",\n      \"nickname\": \"jasmine\",\n      \"email\": \"jasminehosearian@gmail.com\",\n      \"role\": \"NASABAH\",\n      \"phone\": \"081234567890\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T07:14:40.511774Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    {\n      \"appUsersId\": 103,\n      \"name\": \"Petugas Uji Postman\",\n      \"nickname\": \"Petugas\",\n      \"email\": \"staff.1796870783022@example.com\",\n      \"role\": \"STAFF\",\n      \"phone\": null,\n      \"isActive\": false,\n      \"createdAt\": \"2026-12-10T02:46:23.104244Z\",\n      \"updatedAt\": \"2026-12-10T02:46:23.646998Z\",\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": null,\n      \"branch\": {\n        \"name\": \"KC Bandung (dummy)\",\n        \"branchesId\": 5\n      },\n      \"invitationStatus\": \"PENDING\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 26,\n    \"totalPages\": 3\n  }\n}"
             }
           ]
         },
@@ -1948,7 +1957,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 103,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1796870783022@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.104244Z\",\n    \"updatedAt\": null,\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 226,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1797048384693@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-12T04:06:24.811573Z\",\n    \"updatedAt\": null,\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
             }
           ]
         },
@@ -2055,7 +2064,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 103,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1796870783022@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.104244Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.616984100Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 226,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1797048384693@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-12T04:06:24.811573Z\",\n    \"updatedAt\": \"2026-12-12T04:06:24.865075300Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
             }
           ]
         },
@@ -2164,7 +2173,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 103,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1796870783022@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": false,\n    \"createdAt\": \"2026-12-10T02:46:23.104244Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.646997700Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 226,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1797048384693@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": false,\n    \"createdAt\": \"2026-12-12T04:06:24.811573Z\",\n    \"updatedAt\": \"2026-12-12T04:06:24.904632200Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
             }
           ]
         },
@@ -2273,7 +2282,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"appUsersId\": 103,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1796870783022@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": false,\n    \"createdAt\": \"2026-12-10T02:46:23.104244Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.646998Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"appUsersId\": 226,\n    \"name\": \"Petugas Uji Postman\",\n    \"nickname\": \"Petugas\",\n    \"email\": \"staff.1797048384693@example.com\",\n    \"role\": \"STAFF\",\n    \"phone\": null,\n    \"isActive\": false,\n    \"createdAt\": \"2026-12-12T04:06:24.811573Z\",\n    \"updatedAt\": \"2026-12-12T04:06:24.904632Z\",\n    \"dataConsentAt\": null,\n    \"preferredBranch\": null,\n    \"lastLoginAt\": null,\n    \"branch\": {\n      \"name\": \"KC Bandung (dummy)\",\n      \"branchesId\": 5\n    },\n    \"invitationStatus\": \"PENDING\"\n  }\n}"
             }
           ]
         }
@@ -2346,7 +2355,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"propertyCount\": 3\n    },\n    {\n      \"developersId\": 64,\n      \"name\": \"SIM PT Cakrawala Properti\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 61,\n      \"name\": \"SIM PT Griya Sejahtera\",\n      \"propertyCount\": 3\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 121,\n      \"name\": \"Developer Uji 1797042633838\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 122,\n      \"name\": \"Developer Uji 1797048294874\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"propertyCount\": 3\n    },\n    {\n      \"developersId\": 64,\n      \"name\": \"SIM PT Cakrawala Properti\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 61,\n      \"name\": \"SIM PT Griya Sejahtera\",\n      \"propertyCount\": 3\n    }\n  ]\n}"
             }
           ]
         },
@@ -2443,7 +2452,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"contactPerson\": \"Rina\",\n      \"phone\": \"0215551111\",\n      \"email\": null,\n      \"address\": null,\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-09T01:48:47.113Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 63,\n      \"name\": \"SIM PT Anggrek Land\",\n      \"contactPerson\": \"SIM Agus Setiawan\",\n      \"phone\": \"02155510003\",\n      \"email\": \"anggrekland@example.com\",\n      \"address\": \"Jl. Anggrek Indah No. 1, Bekasi\",\n      \"pksValidUntil\": \"2026-11-09\",\n      \"propertyCount\": 2,\n      \"isActive\": false,\n      \"createdAt\": \"2026-12-02T02:05:34.291Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"contactPerson\": \"SIM Lina Marlina\",\n      \"phone\": \"02155510002\",\n      \"email\": \"bumipermataindah@example.com\",\n      \"address\": \"Jl. Raya Sawangan Km. 2, Depok\",\n      \"pksValidUntil\": \"2027-12-09\",\n      \"propertyCount\": 3,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.283Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 64,\n      \"name\": \"SIM PT Cakrawala Properti\",\n      \"contactPerson\": \"SIM Rina Oktaviani\",\n      \"phone\": \"02155510004\",\n      \"email\": \"cakrawalaproperti@example.com\",\n      \"address\": \"Jl. Cakrawala No. 9, Bogor\",\n      \"pksValidUntil\": \"2027-12-09\",\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.302Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 61,\n      \"name\": \"SIM PT Griya Sejahtera\",\n      \"contactPerson\": \"SIM Bambang Supriyadi\",\n      \"phone\": \"02155510001\",\n      \"email\": \"griyasejahtera@example.com\",\n      \"address\": \"Jl. Melati Raya No. 1, Bekasi\",\n      \"pksValidUntil\": \"2027-12-09\",\n      \"propertyCount\": 3,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.275Z\",\n      \"updatedAt\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 5,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n      \"updatedAt\": \"2026-12-10T02:46:23.741Z\"\n    },\n    {\n      \"developersId\": 121,\n      \"name\": \"Developer Uji 1797042633838\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797042633838@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T02:30:33.859Z\",\n      \"updatedAt\": \"2026-12-12T02:30:33.885Z\"\n    },\n    {\n      \"developersId\": 122,\n      \"name\": \"Developer Uji 1797048294874\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797048294874@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:04:54.889Z\",\n      \"updatedAt\": \"2026-12-12T04:04:54.913Z\"\n    },\n    {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"contactPerson\": \"Rina\",\n      \"phone\": \"0215551111\",\n      \"email\": null,\n      \"address\": null,\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-09T01:48:47.113Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 63,\n      \"name\": \"SIM PT Anggrek Land\",\n      \"contactPerson\": \"SIM Agus Setiawan\",\n      \"phone\": \"02155510003\",\n      \"email\": \"anggrekland@example.com\",\n      \"address\": \"Jl. Anggrek Indah No. 1, Bekasi\",\n      \"pksValidUntil\": \"2026-11-09\",\n      \"propertyCount\": 2,\n      \"isActive\": false,\n      \"createdAt\": \"2026-12-02T02:05:34.291Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"contactPerson\": \"SIM Lina Marlina\",\n      \"phone\": \"02155510002\",\n      \"email\": \"bumipermataindah@example.com\",\n      \"address\": \"Jl. Raya Sawangan Km. 2, Depok\",\n      \"pksValidUntil\": \"2027-12-09\",\n      \"propertyCount\": 3,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.283Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 64,\n      \"name\": \"SIM PT Cakrawala Properti\",\n      \"contactPerson\": \"SIM Rina Oktaviani\",\n      \"phone\": \"02155510004\",\n      \"email\": \"cakrawalaproperti@example.com\",\n      \"address\": \"Jl. Cakrawala No. 9, Bogor\",\n      \"pksValidUntil\": \"2027-12-09\",\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.302Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"developersId\": 61,\n      \"name\": \"SIM PT Griya Sejahtera\",\n      \"contactPerson\": \"SIM Bambang Supriyadi\",\n      \"phone\": \"02155510001\",\n      \"email\": \"griyasejahtera@example.com\",\n      \"address\": \"Jl. Melati Raya No. 1, Bekasi\",\n      \"pksValidUntil\": \"2027-12-09\",\n      \"propertyCount\": 3,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.275Z\",\n      \"updatedAt\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 8,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -2522,7 +2531,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"developersId\": 81,\n    \"name\": \"PT Postman Properti\",\n    \"contactPerson\": \"Rina\",\n    \"phone\": \"0215551111\",\n    \"email\": null,\n    \"address\": null,\n    \"pksValidUntil\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-09T01:48:47.113Z\",\n    \"updatedAt\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"developersId\": 101,\n    \"name\": \"Developer Uji 1796870783707\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1796870783707@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.741Z\"\n  }\n}"
             }
           ]
         },
@@ -2640,7 +2649,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"developersId\": 101,\n    \"name\": \"Developer Uji 1796870783707\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215551234\",\n    \"email\": \"dev1796870783707@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": \"2027-12-31\",\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n    \"updatedAt\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"developersId\": 123,\n    \"name\": \"Developer Uji 1797048385021\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215551234\",\n    \"email\": \"dev1797048385021@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": \"2027-12-31\",\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-12T04:06:25.039Z\",\n    \"updatedAt\": null\n  }\n}"
             }
           ]
         },
@@ -2747,7 +2756,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"developersId\": 101,\n    \"name\": \"Developer Uji 1796870783707\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1796870783707@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.741Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"developersId\": 123,\n    \"name\": \"Developer Uji 1797048385021\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1797048385021@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-12T04:06:25.039Z\",\n    \"updatedAt\": \"2026-12-12T04:06:25.063Z\"\n  }\n}"
             }
           ]
         }
@@ -3094,7 +3103,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('informasi properti dan fasilitas ada', () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data).to.include.keys('clusterTower', 'blockFloor', 'electricityWatt', 'hasPdamLine', 'hasPhoneLine', 'certificateType', 'subsidyStatus');",
+                  "    pm.expect(data.facilities).to.be.an('array');",
+                  "  });",
+                  "}"
                 ]
               }
             }
@@ -3147,7 +3163,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 262,\n    \"name\": \"Rumah Contoh Postman\",\n    \"price\": 750000000,\n    \"city\": \"Bekasi\",\n    \"area\": null,\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": null,\n    \"bathrooms\": null,\n    \"landArea\": null,\n    \"buildingArea\": null,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"developersId\": 63,\n    \"developerName\": \"SIM PT Anggrek Land\",\n    \"createdAt\": \"2026-12-09T02:13:11.387Z\",\n    \"updatedAt\": null,\n    \"description\": \"Dibuat dari Postman\",\n    \"address\": \"Jl. Contoh No. 1\",\n    \"developer\": {\n      \"developersId\": 63,\n      \"name\": \"SIM PT Anggrek Land\",\n      \"propertyCount\": 2\n    },\n    \"monthlyInstallmentFrom\": 4742256,\n    \"images\": [\n      {\n        \"propertyImagesId\": 21,\n        \"imageUrl\": \"/api/v1/properties/262/images/21/file\",\n        \"isPrimary\": true,\n        \"displayOrder\": 0\n      }\n    ],\n    \"primaryImageUrl\": \"/api/v1/properties/262/images/21/file\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 262,\n    \"name\": \"Rumah Contoh Postman\",\n    \"price\": 750000000,\n    \"city\": \"Bekasi\",\n    \"area\": null,\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": null,\n    \"bathrooms\": null,\n    \"landArea\": null,\n    \"buildingArea\": null,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"developersId\": 63,\n    \"developerName\": \"SIM PT Anggrek Land\",\n    \"createdAt\": \"2026-12-09T02:13:11.387Z\",\n    \"updatedAt\": null,\n    \"description\": \"Dibuat dari Postman\",\n    \"address\": \"Jl. Contoh No. 1\",\n    \"clusterTower\": null,\n    \"blockFloor\": null,\n    \"electricityWatt\": null,\n    \"hasPdamLine\": null,\n    \"hasPhoneLine\": null,\n    \"certificateType\": null,\n    \"subsidyStatus\": null,\n    \"facilities\": [],\n    \"developer\": {\n      \"developersId\": 63,\n      \"name\": \"SIM PT Anggrek Land\",\n      \"propertyCount\": 2\n    },\n    \"monthlyInstallmentFrom\": 4742256,\n    \"images\": [\n      {\n        \"propertyImagesId\": 21,\n        \"imageUrl\": \"/api/v1/properties/262/images/21/file\",\n        \"isPrimary\": true,\n        \"displayOrder\": 0\n      }\n    ],\n    \"primaryImageUrl\": \"/api/v1/properties/262/images/21/file\"\n  }\n}"
             }
           ]
         },
@@ -3259,7 +3275,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Griya Uji Postman Tipe 45\",\n  \"developersId\": {{developerId}},\n  \"price\": 850000000,\n  \"city\": \"Bekasi\",\n  \"province\": \"Jawa Barat\",\n  \"area\": \"Bekasi Timur\",\n  \"address\": \"Jl. Melati No. 12\",\n  \"description\": \"Rumah contoh dari Postman.\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 1,\n  \"landArea\": 72,\n  \"buildingArea\": 45,\n  \"type\": \"RUMAH\"\n}",
+              "raw": "{\n  \"name\": \"Griya Uji Postman Tipe 45\",\n  \"developersId\": {{developerId}},\n  \"price\": 850000000,\n  \"city\": \"Bekasi\",\n  \"province\": \"Jawa Barat\",\n  \"area\": \"Bekasi Timur\",\n  \"address\": \"Jl. Melati No. 12\",\n  \"description\": \"Rumah contoh dari Postman.\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 1,\n  \"landArea\": 72,\n  \"buildingArea\": 45,\n  \"type\": \"RUMAH\",\n  \"clusterTower\": \"KOMERSIL\",\n  \"blockFloor\": \"AA\",\n  \"electricityWatt\": 1300,\n  \"hasPdamLine\": true,\n  \"hasPhoneLine\": false,\n  \"certificateType\": \"SHGB\",\n  \"subsidyStatus\": \"NON_SUBSIDI\",\n  \"facilities\": [\n    \"Jalur Listrik\",\n    \"Jalur PDAM\",\n    \"Ruang Keluarga\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3300,7 +3316,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Griya Uji Postman Tipe 45\",\n  \"developersId\": {{developerId}},\n  \"price\": 850000000,\n  \"city\": \"Bekasi\",\n  \"province\": \"Jawa Barat\",\n  \"area\": \"Bekasi Timur\",\n  \"address\": \"Jl. Melati No. 12\",\n  \"description\": \"Rumah contoh dari Postman.\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 1,\n  \"landArea\": 72,\n  \"buildingArea\": 45,\n  \"type\": \"RUMAH\"\n}",
+                  "raw": "{\n  \"name\": \"Griya Uji Postman Tipe 45\",\n  \"developersId\": {{developerId}},\n  \"price\": 850000000,\n  \"city\": \"Bekasi\",\n  \"province\": \"Jawa Barat\",\n  \"area\": \"Bekasi Timur\",\n  \"address\": \"Jl. Melati No. 12\",\n  \"description\": \"Rumah contoh dari Postman.\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 1,\n  \"landArea\": 72,\n  \"buildingArea\": 45,\n  \"type\": \"RUMAH\",\n  \"clusterTower\": \"KOMERSIL\",\n  \"blockFloor\": \"AA\",\n  \"electricityWatt\": 1300,\n  \"hasPdamLine\": true,\n  \"hasPhoneLine\": false,\n  \"certificateType\": \"SHGB\",\n  \"subsidyStatus\": \"NON_SUBSIDI\",\n  \"facilities\": [\n    \"Jalur Listrik\",\n    \"Jalur PDAM\",\n    \"Ruang Keluarga\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3327,7 +3343,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 281,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 850000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 2,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"developersId\": 81,\n    \"developerName\": \"PT Postman Properti\",\n    \"createdAt\": \"2026-12-10T02:46:23.857Z\",\n    \"updatedAt\": null,\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"developer\": {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215551111\",\n      \"email\": null\n    },\n    \"monthlyInstallmentFrom\": 5374557,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 305,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 850000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 2,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-12T04:06:25.171Z\",\n    \"updatedAt\": null,\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": \"AA\",\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": false,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\"\n    },\n    \"monthlyInstallmentFrom\": 5374557,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -3339,7 +3355,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('facilities diganti seluruhnya', () => pm.expect(pm.response.json().data.facilities).to.eql(['Jalur Listrik', 'Jalur PDAM', 'Jalur Telepon', 'Ruang Keluarga']));",
+                  "}"
                 ]
               }
             }
@@ -3364,7 +3383,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"price\": 875000000,\n  \"bedrooms\": 3\n}",
+              "raw": "{\n  \"price\": 875000000,\n  \"bedrooms\": 3,\n  \"hasPhoneLine\": true,\n  \"facilities\": [\n    \"Jalur Listrik\",\n    \"Jalur PDAM\",\n    \"Jalur Telepon\",\n    \"Ruang Keluarga\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3406,7 +3425,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"price\": 875000000,\n  \"bedrooms\": 3\n}",
+                  "raw": "{\n  \"price\": 875000000,\n  \"bedrooms\": 3,\n  \"hasPhoneLine\": true,\n  \"facilities\": [\n    \"Jalur Listrik\",\n    \"Jalur PDAM\",\n    \"Jalur Telepon\",\n    \"Ruang Keluarga\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3434,7 +3453,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 281,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"developersId\": 81,\n    \"developerName\": \"PT Postman Properti\",\n    \"createdAt\": \"2026-12-10T02:46:23.857Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.899Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"developer\": {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215551111\",\n      \"email\": null\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 305,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-12T04:06:25.171Z\",\n    \"updatedAt\": \"2026-12-12T04:06:25.341Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": \"AA\",\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Jalur Telepon\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\"\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -3553,7 +3572,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertyImagesId\": 41,\n    \"imageUrl\": \"/api/v1/properties/281/images/41/file\",\n    \"isPrimary\": true,\n    \"displayOrder\": 1\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertyImagesId\": 63,\n    \"imageUrl\": \"/api/v1/properties/305/images/63/file\",\n    \"isPrimary\": true,\n    \"displayOrder\": 1\n  }\n}"
             }
           ]
         },
@@ -3698,7 +3717,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertyImagesId\": 41,\n    \"imageUrl\": \"/api/v1/properties/281/images/41/file\",\n    \"isPrimary\": true,\n    \"displayOrder\": 1\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertyImagesId\": 63,\n    \"imageUrl\": \"/api/v1/properties/305/images/63/file\",\n    \"isPrimary\": true,\n    \"displayOrder\": 1\n  }\n}"
             }
           ]
         },
@@ -3885,7 +3904,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 281,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"INACTIVE\",\n    \"developersId\": 81,\n    \"developerName\": \"PT Postman Properti\",\n    \"createdAt\": \"2026-12-10T02:46:23.857Z\",\n    \"updatedAt\": \"2026-12-10T02:46:26.257Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"developer\": {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215551111\",\n      \"email\": null\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 305,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"INACTIVE\",\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-12T04:06:25.171Z\",\n    \"updatedAt\": \"2026-12-12T04:06:26.982Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": \"AA\",\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Jalur Telepon\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\"\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -3953,7 +3972,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 281,\n    \"deleted\": true,\n    \"status\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 305,\n    \"deleted\": true,\n    \"status\": null\n  }\n}"
             }
           ]
         }
@@ -4115,7 +4134,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"ratesId\": 6,\n      \"rateName\": \"SIM KPR Subsidi\",\n      \"interestRate\": 5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.376Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 1,\n      \"rateName\": \"SIM KPR Fixed 1 Tahun\",\n      \"interestRate\": 5.75,\n      \"fixedPeriodMonths\": 12,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 120,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.327Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 5,\n      \"rateName\": \"SIM Promo Akhir Tahun\",\n      \"interestRate\": 6.25,\n      \"fixedPeriodMonths\": 24,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 180,\n      \"isActive\": false,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.364Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 2,\n      \"rateName\": \"SIM KPR Fixed 3 Tahun\",\n      \"interestRate\": 6.75,\n      \"fixedPeriodMonths\": 36,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 240,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.338Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 3,\n      \"rateName\": \"SIM KPR Fixed 5 Tahun\",\n      \"interestRate\": 7.25,\n      \"fixedPeriodMonths\": 60,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.347Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 21,\n      \"rateName\": \"KPR Postman Fixed\",\n      \"interestRate\": 7.5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": false,\n      \"effectiveDate\": \"2026-12-09\",\n      \"createdAt\": \"2026-12-09T01:58:45.039Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 4,\n      \"rateName\": \"SIM KPR Reguler\",\n      \"interestRate\": 9.5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 360,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.355Z\",\n      \"updatedAt\": null\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"ratesId\": 6,\n      \"rateName\": \"SIM KPR Subsidi\",\n      \"interestRate\": 5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.376Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 1,\n      \"rateName\": \"SIM KPR Fixed 1 Tahun\",\n      \"interestRate\": 5.75,\n      \"fixedPeriodMonths\": 12,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 120,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.327Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 5,\n      \"rateName\": \"SIM Promo Akhir Tahun\",\n      \"interestRate\": 6.25,\n      \"fixedPeriodMonths\": 24,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 180,\n      \"isActive\": false,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.364Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 63,\n      \"rateName\": \"KPR Uji Sequelize 1797042720106\",\n      \"interestRate\": 6.5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": false,\n      \"effectiveDate\": \"2026-12-12\",\n      \"createdAt\": \"2026-12-12T02:32:00.356Z\",\n      \"updatedAt\": \"2026-12-12T02:32:00.390Z\"\n    },\n    {\n      \"ratesId\": 2,\n      \"rateName\": \"SIM KPR Fixed 3 Tahun\",\n      \"interestRate\": 6.75,\n      \"fixedPeriodMonths\": 36,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 240,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.338Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 41,\n      \"rateName\": \"KPR Uji Postman Fixed 3 Tahun\",\n      \"interestRate\": 6.95,\n      \"fixedPeriodMonths\": 36,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": false,\n      \"effectiveDate\": \"2026-12-10\",\n      \"createdAt\": \"2026-12-10T02:46:26.323Z\",\n      \"updatedAt\": \"2026-12-10T02:46:26.344Z\"\n    },\n    {\n      \"ratesId\": 3,\n      \"rateName\": \"SIM KPR Fixed 5 Tahun\",\n      \"interestRate\": 7.25,\n      \"fixedPeriodMonths\": 60,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.347Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 21,\n      \"rateName\": \"KPR Postman Fixed\",\n      \"interestRate\": 7.5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 60,\n      \"maxTenorMonths\": 240,\n      \"isActive\": false,\n      \"effectiveDate\": \"2026-12-09\",\n      \"createdAt\": \"2026-12-09T01:58:45.039Z\",\n      \"updatedAt\": null\n    },\n    {\n      \"ratesId\": 4,\n      \"rateName\": \"SIM KPR Reguler\",\n      \"interestRate\": 9.5,\n      \"fixedPeriodMonths\": null,\n      \"minTenorMonths\": 12,\n      \"maxTenorMonths\": 360,\n      \"isActive\": true,\n      \"effectiveDate\": \"2026-12-02\",\n      \"createdAt\": \"2026-12-02T02:05:34.355Z\",\n      \"updatedAt\": null\n    }\n  ]\n}"
             }
           ]
         },
@@ -4188,6 +4207,15 @@
           "name": "G2 · Tambah produk bunga",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('rateSuffix', Date.now());"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -4221,7 +4249,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"rateName\": \"KPR Uji Postman Fixed 3 Tahun\",\n  \"interestRate\": 6.75,\n  \"fixedPeriodMonths\": 36,\n  \"minTenorMonths\": 60,\n  \"maxTenorMonths\": 240,\n  \"isActive\": false\n}",
+              "raw": "{\n  \"rateName\": \"KPR Uji Postman Fixed 3 Tahun {{rateSuffix}}\",\n  \"interestRate\": 6.75,\n  \"fixedPeriodMonths\": 36,\n  \"minTenorMonths\": 60,\n  \"maxTenorMonths\": 240,\n  \"isActive\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4262,7 +4290,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"rateName\": \"KPR Uji Postman Fixed 3 Tahun\",\n  \"interestRate\": 6.75,\n  \"fixedPeriodMonths\": 36,\n  \"minTenorMonths\": 60,\n  \"maxTenorMonths\": 240,\n  \"isActive\": false\n}",
+                  "raw": "{\n  \"rateName\": \"KPR Uji Postman Fixed 3 Tahun {{rateSuffix}}\",\n  \"interestRate\": 6.75,\n  \"fixedPeriodMonths\": 36,\n  \"minTenorMonths\": 60,\n  \"maxTenorMonths\": 240,\n  \"isActive\": false\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4289,7 +4317,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"ratesId\": 41,\n    \"rateName\": \"KPR Uji Postman Fixed 3 Tahun\",\n    \"interestRate\": 6.75,\n    \"fixedPeriodMonths\": 36,\n    \"minTenorMonths\": 60,\n    \"maxTenorMonths\": 240,\n    \"isActive\": false,\n    \"effectiveDate\": \"2026-12-10\",\n    \"createdAt\": \"2026-12-10T02:46:26.323Z\",\n    \"updatedAt\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"ratesId\": 65,\n    \"rateName\": \"KPR Uji Postman Fixed 3 Tahun 1797048387088\",\n    \"interestRate\": 6.75,\n    \"fixedPeriodMonths\": 36,\n    \"minTenorMonths\": 60,\n    \"maxTenorMonths\": 240,\n    \"isActive\": false,\n    \"effectiveDate\": \"2026-12-12\",\n    \"createdAt\": \"2026-12-12T04:06:27.099Z\",\n    \"updatedAt\": null\n  }\n}"
             }
           ]
         },
@@ -4396,7 +4424,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"ratesId\": 41,\n    \"rateName\": \"KPR Uji Postman Fixed 3 Tahun\",\n    \"interestRate\": 6.95,\n    \"fixedPeriodMonths\": 36,\n    \"minTenorMonths\": 60,\n    \"maxTenorMonths\": 240,\n    \"isActive\": false,\n    \"effectiveDate\": \"2026-12-10\",\n    \"createdAt\": \"2026-12-10T02:46:26.323Z\",\n    \"updatedAt\": \"2026-12-10T02:46:26.344Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"ratesId\": 65,\n    \"rateName\": \"KPR Uji Postman Fixed 3 Tahun 1797048387088\",\n    \"interestRate\": 6.95,\n    \"fixedPeriodMonths\": 36,\n    \"minTenorMonths\": 60,\n    \"maxTenorMonths\": 240,\n    \"isActive\": false,\n    \"effectiveDate\": \"2026-12-12\",\n    \"createdAt\": \"2026-12-12T04:06:27.099Z\",\n    \"updatedAt\": \"2026-12-12T04:06:27.129Z\"\n  }\n}"
             }
           ]
         },
@@ -4865,7 +4893,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"simulationsId\": 41,\n    \"appUsersId\": 102,\n    \"simulationType\": \"INSTALLMENT\",\n    \"createdAt\": \"2026-12-10T02:46:26.396Z\",\n    \"result\": {\n      \"propertyPrice\": 750000000,\n      \"tenorMonths\": 240,\n      \"interestRate\": 5,\n      \"dpAmount\": 150000000,\n      \"loanAmount\": 600000000,\n      \"monthlyInstallment\": 3959734,\n      \"totalPayment\": 950336160,\n      \"totalInterest\": 350336160,\n      \"dsrPercent\": 15.8,\n      \"dsrLimitPercent\": 40,\n      \"withinLimit\": true\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"simulationsId\": 63,\n    \"appUsersId\": 225,\n    \"simulationType\": \"INSTALLMENT\",\n    \"createdAt\": \"2026-12-12T04:06:27.202Z\",\n    \"result\": {\n      \"propertyPrice\": 750000000,\n      \"tenorMonths\": 240,\n      \"interestRate\": 5,\n      \"dpAmount\": 150000000,\n      \"loanAmount\": 600000000,\n      \"monthlyInstallment\": 3959734,\n      \"totalPayment\": 950336160,\n      \"totalInterest\": 350336160,\n      \"dsrPercent\": 15.8,\n      \"dsrLimitPercent\": 40,\n      \"withinLimit\": true\n    }\n  }\n}"
             }
           ]
         },
@@ -4964,7 +4992,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"simulationsId\": 41,\n      \"propertiesId\": 262,\n      \"ratesId\": 6,\n      \"simulationType\": \"INSTALLMENT\",\n      \"propertyPrice\": 750000000,\n      \"dpPercentage\": 20,\n      \"interestRateSnapshot\": 5,\n      \"tenorMonths\": 240,\n      \"monthlyIncome\": 25000000,\n      \"existingInstallment\": null,\n      \"monthlyInstallment\": 3959734,\n      \"maxAffordablePrice\": null,\n      \"createdAt\": \"2026-12-10T02:46:26.396Z\",\n      \"propertyName\": \"Rumah Contoh Postman\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"simulationsId\": 63,\n      \"propertiesId\": 262,\n      \"ratesId\": 6,\n      \"simulationType\": \"INSTALLMENT\",\n      \"propertyPrice\": 750000000,\n      \"dpPercentage\": 20,\n      \"interestRateSnapshot\": 5,\n      \"tenorMonths\": 240,\n      \"monthlyIncome\": 25000000,\n      \"existingInstallment\": null,\n      \"monthlyInstallment\": 3959734,\n      \"maxAffordablePrice\": null,\n      \"createdAt\": \"2026-12-12T04:06:27.202Z\",\n      \"propertyName\": \"Rumah Contoh Postman\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -5153,7 +5181,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"applicationNumber\": \"KPR-2026-0001\",\n    \"status\": \"SUBMITTED\",\n    \"loanAmount\": 600000000,\n    \"monthlyInstallment\": 3959734,\n    \"submittedAt\": \"2026-12-10T02:46:26.496Z\",\n    \"reusedDocuments\": []\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"applicationNumber\": \"KPR-2026-0004\",\n    \"status\": \"SUBMITTED\",\n    \"loanAmount\": 600000000,\n    \"monthlyInstallment\": 3959734,\n    \"submittedAt\": \"2026-12-12T04:06:27.272Z\",\n    \"reusedDocuments\": []\n  }\n}"
             }
           ]
         },
@@ -5423,7 +5451,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"status\": \"SUBMITTED\",\n      \"submittedAt\": \"2026-12-10T02:46:26.496Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 3959734,\n      \"applicantName\": \"Nasabah Uji Postman\",\n      \"propertyName\": \"Rumah Contoh Postman\",\n      \"propertyArea\": null,\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 41,\n      \"applicationNumber\": \"KPR-00008\",\n      \"status\": \"APPROVED\",\n      \"submittedAt\": \"2026-12-09T02:37:49.965Z\",\n      \"decidedAt\": \"2026-12-09T03:19:31.537Z\",\n      \"loanAmount\": 712000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 5630451,\n      \"applicantName\": \"SIM Andi Pratama\",\n      \"propertyName\": \"SIM Bukit Cemara Tipe 60\",\n      \"propertyArea\": \"Cibubur\",\n      \"city\": \"Depok\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 21,\n      \"applicationNumber\": \"KPR-00007\",\n      \"status\": \"UNDER_REVIEW\",\n      \"submittedAt\": \"2026-12-02T06:55:08.834Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 500000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 4564314,\n      \"applicantName\": \"SIM Andi Pratama\",\n      \"propertyName\": \"SIM Cluster Harmoni Tipe 45\",\n      \"propertyArea\": \"Bekasi Utara\",\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 4,\n      \"applicationNumber\": \"SIM-KPR-00004\",\n      \"status\": \"SUBMITTED\",\n      \"submittedAt\": \"2026-12-01T02:05:34.788Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 585000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 4623700,\n      \"applicantName\": \"SIM Dewi Lestari\",\n      \"propertyName\": \"SIM Green Valley Tipe 54\",\n      \"propertyArea\": \"Sawangan\",\n      \"city\": \"Depok\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 6,\n      \"applicationNumber\": \"SIM-KPR-00006\",\n      \"status\": \"CREDIT_SCORING\",\n      \"submittedAt\": \"2026-11-30T02:05:34.817Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 624000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 5696264,\n      \"applicantName\": \"SIM Fitri Handayani\",\n      \"propertyName\": \"SIM Green Valley Tipe 54\",\n      \"propertyArea\": \"Sawangan\",\n      \"city\": \"Depok\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 5,\n      \"applicationNumber\": \"SIM-KPR-00005\",\n      \"status\": \"DOCUMENT_REVISION\",\n      \"submittedAt\": \"2026-11-29T02:05:34.800Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 875000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 8156148,\n      \"applicantName\": \"SIM Rizky Ramadhan\",\n      \"propertyName\": \"SIM Grand Permata Tipe 70\",\n      \"propertyArea\": \"Pondok Aren\",\n      \"city\": \"Tangerang Selatan\",\n      \"branchName\": \"KC Jakarta Kota (dummy)\",\n      \"hasRequestedDocs\": true\n    },\n    {\n      \"applicationsId\": 2,\n      \"applicationNumber\": \"SIM-KPR-00002\",\n      \"status\": \"UNDER_REVIEW\",\n      \"submittedAt\": \"2026-11-26T02:05:34.764Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 531250000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 4951947,\n      \"applicantName\": \"SIM Siti Rahmawati\",\n      \"propertyName\": \"SIM Cluster Harmoni Tipe 45\",\n      \"propertyArea\": \"Bekasi Utara\",\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 3,\n      \"applicationNumber\": \"SIM-KPR-00003\",\n      \"status\": \"REJECTED\",\n      \"submittedAt\": \"2026-11-14T02:05:34.775Z\",\n      \"decidedAt\": \"2026-11-18T02:05:34.775Z\",\n      \"loanAmount\": 562500000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 5873764,\n      \"applicantName\": \"SIM Budi Hartono\",\n      \"propertyName\": \"SIM Cluster Harmoni Tipe 45\",\n      \"propertyArea\": \"Bekasi Utara\",\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Cikarang (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 1,\n      \"applicationNumber\": \"SIM-KPR-00001\",\n      \"status\": \"APPROVED\",\n      \"submittedAt\": \"2026-11-07T02:05:34.750Z\",\n      \"decidedAt\": \"2026-11-12T02:05:34.750Z\",\n      \"loanAmount\": 360000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 3286306,\n      \"applicantName\": \"SIM Andi Pratama\",\n      \"propertyName\": \"SIM Cluster Harmoni Tipe 36\",\n      \"propertyArea\": \"Bekasi Utara\",\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 9,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"applicationsId\": 83,\n      \"applicationNumber\": \"KPR-2026-0004\",\n      \"status\": \"SUBMITTED\",\n      \"submittedAt\": \"2026-12-12T04:06:27.272Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 3959734,\n      \"applicantName\": \"Nasabah Uji Postman\",\n      \"propertyName\": \"Rumah Contoh Postman\",\n      \"propertyArea\": null,\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 82,\n      \"applicationNumber\": \"KPR-2026-0003\",\n      \"status\": \"APPROVED\",\n      \"submittedAt\": \"2026-12-12T04:04:58.218Z\",\n      \"decidedAt\": \"2026-12-12T04:05:05.371Z\",\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 3959734,\n      \"applicantName\": \"Nasabah Uji Postman\",\n      \"propertyName\": \"Rumah Contoh Postman\",\n      \"propertyArea\": null,\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 81,\n      \"applicationNumber\": \"KPR-2026-0002\",\n      \"status\": \"APPROVED\",\n      \"submittedAt\": \"2026-12-12T02:30:36.550Z\",\n      \"decidedAt\": \"2026-12-12T02:30:44.547Z\",\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 3959734,\n      \"applicantName\": \"Nasabah Uji Postman\",\n      \"propertyName\": \"Rumah Contoh Postman\",\n      \"propertyArea\": null,\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"status\": \"APPROVED\",\n      \"submittedAt\": \"2026-12-10T02:46:26.496Z\",\n      \"decidedAt\": \"2026-12-10T02:46:34.561Z\",\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 3959734,\n      \"applicantName\": \"Nasabah Uji Postman\",\n      \"propertyName\": \"Rumah Contoh Postman\",\n      \"propertyArea\": null,\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 41,\n      \"applicationNumber\": \"KPR-00008\",\n      \"status\": \"APPROVED\",\n      \"submittedAt\": \"2026-12-09T02:37:49.965Z\",\n      \"decidedAt\": \"2026-12-09T03:19:31.537Z\",\n      \"loanAmount\": 712000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 5630451,\n      \"applicantName\": \"SIM Andi Pratama\",\n      \"propertyName\": \"SIM Bukit Cemara Tipe 60\",\n      \"propertyArea\": \"Cibubur\",\n      \"city\": \"Depok\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 21,\n      \"applicationNumber\": \"KPR-00007\",\n      \"status\": \"UNDER_REVIEW\",\n      \"submittedAt\": \"2026-12-02T06:55:08.834Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 500000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 4564314,\n      \"applicantName\": \"SIM Andi Pratama\",\n      \"propertyName\": \"SIM Cluster Harmoni Tipe 45\",\n      \"propertyArea\": \"Bekasi Utara\",\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 4,\n      \"applicationNumber\": \"SIM-KPR-00004\",\n      \"status\": \"SUBMITTED\",\n      \"submittedAt\": \"2026-12-01T02:05:34.788Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 585000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 4623700,\n      \"applicantName\": \"SIM Dewi Lestari\",\n      \"propertyName\": \"SIM Green Valley Tipe 54\",\n      \"propertyArea\": \"Sawangan\",\n      \"city\": \"Depok\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 6,\n      \"applicationNumber\": \"SIM-KPR-00006\",\n      \"status\": \"CREDIT_SCORING\",\n      \"submittedAt\": \"2026-11-30T02:05:34.817Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 624000000,\n      \"tenorMonths\": 180,\n      \"monthlyInstallment\": 5696264,\n      \"applicantName\": \"SIM Fitri Handayani\",\n      \"propertyName\": \"SIM Green Valley Tipe 54\",\n      \"propertyArea\": \"Sawangan\",\n      \"city\": \"Depok\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    },\n    {\n      \"applicationsId\": 5,\n      \"applicationNumber\": \"SIM-KPR-00005\",\n      \"status\": \"DOCUMENT_REVISION\",\n      \"submittedAt\": \"2026-11-29T02:05:34.800Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 875000000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 8156148,\n      \"applicantName\": \"SIM Rizky Ramadhan\",\n      \"propertyName\": \"SIM Grand Permata Tipe 70\",\n      \"propertyArea\": \"Pondok Aren\",\n      \"city\": \"Tangerang Selatan\",\n      \"branchName\": \"KC Jakarta Kota (dummy)\",\n      \"hasRequestedDocs\": true\n    },\n    {\n      \"applicationsId\": 2,\n      \"applicationNumber\": \"SIM-KPR-00002\",\n      \"status\": \"UNDER_REVIEW\",\n      \"submittedAt\": \"2026-11-26T02:05:34.764Z\",\n      \"decidedAt\": null,\n      \"loanAmount\": 531250000,\n      \"tenorMonths\": 240,\n      \"monthlyInstallment\": 4951947,\n      \"applicantName\": \"SIM Siti Rahmawati\",\n      \"propertyName\": \"SIM Cluster Harmoni Tipe 45\",\n      \"propertyArea\": \"Bekasi Utara\",\n      \"city\": \"Bekasi\",\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"hasRequestedDocs\": false\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 12,\n    \"totalPages\": 2\n  }\n}"
             }
           ]
         },
@@ -5502,7 +5530,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"application\": {\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"appUsersId\": 102,\n      \"propertiesId\": 262,\n      \"ratesId\": 6,\n      \"branchesId\": 5,\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"dpPercentage\": 20,\n      \"dpSource\": \"TABUNGAN\",\n      \"propertyPriceSnapshot\": 750000000,\n      \"interestRateSnapshot\": 5,\n      \"monthlyInstallment\": 3959734,\n      \"monthlyIncome\": 25000000,\n      \"existingInstallment\": 0,\n      \"birthDate\": \"1995-04-12\",\n      \"maritalStatus\": \"MENIKAH\",\n      \"address\": \"Jl. Melati No. 12, RT 03/RW 05, Bekasi Timur\",\n      \"employmentStatus\": \"KARYAWAN_TETAP\",\n      \"companyName\": \"PT Sinar Nusantara\",\n      \"position\": \"Staf\",\n      \"employmentDurationMonths\": 48,\n      \"statementsAccepted\": true,\n      \"previousApplicationsId\": null,\n      \"revisionDueDate\": null,\n      \"status\": \"SUBMITTED\",\n      \"submittedAt\": \"2026-12-10T02:46:26.496Z\",\n      \"decidedAt\": null,\n      \"createdAt\": null,\n      \"updatedAt\": null\n    },\n    \"property\": {\n      \"propertiesId\": 262,\n      \"name\": \"Rumah Contoh Postman\",\n      \"city\": \"Bekasi\",\n      \"area\": null,\n      \"province\": \"Jawa Barat\",\n      \"price\": 750000000\n    },\n    \"rate\": {\n      \"ratesId\": 6,\n      \"rateName\": \"SIM KPR Subsidi\",\n      \"interestRate\": 5\n    },\n    \"branch\": {\n      \"branchesId\": 5,\n      \"name\": \"KC Bandung (dummy)\",\n      \"address\": \"Jl. Asia Afrika No. 20, Bandung\",\n      \"city\": \"Bandung\"\n    },\n    \"applicant\": {\n      \"appUsersId\": 102,\n      \"name\": \"Nasabah Uji Postman\",\n      \"email\": \"nasabah.1796870768628@example.com\",\n      \"phone\": \"081298765432\",\n      \"nikMasked\": null\n    },\n    \"documents\": [],\n    \"score\": null,\n    \"decision\": null,\n    \"requestedDocs\": [],\n    \"revisionDueDate\": null,\n    \"simulations\": []\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"application\": {\n      \"applicationsId\": 83,\n      \"applicationNumber\": \"KPR-2026-0004\",\n      \"appUsersId\": 225,\n      \"propertiesId\": 262,\n      \"ratesId\": 6,\n      \"branchesId\": 5,\n      \"loanAmount\": 600000000,\n      \"tenorMonths\": 240,\n      \"dpPercentage\": 20,\n      \"dpSource\": \"TABUNGAN\",\n      \"propertyPriceSnapshot\": 750000000,\n      \"interestRateSnapshot\": 5,\n      \"monthlyInstallment\": 3959734,\n      \"monthlyIncome\": 25000000,\n      \"existingInstallment\": 0,\n      \"birthDate\": \"1995-04-12\",\n      \"maritalStatus\": \"MENIKAH\",\n      \"address\": \"Jl. Melati No. 12, RT 03/RW 05, Bekasi Timur\",\n      \"employmentStatus\": \"KARYAWAN_TETAP\",\n      \"companyName\": \"PT Sinar Nusantara\",\n      \"position\": \"Staf\",\n      \"employmentDurationMonths\": 48,\n      \"statementsAccepted\": true,\n      \"previousApplicationsId\": null,\n      \"revisionDueDate\": null,\n      \"status\": \"SUBMITTED\",\n      \"submittedAt\": \"2026-12-12T04:06:27.272Z\",\n      \"decidedAt\": null,\n      \"createdAt\": null,\n      \"updatedAt\": null\n    },\n    \"property\": {\n      \"propertiesId\": 262,\n      \"name\": \"Rumah Contoh Postman\",\n      \"city\": \"Bekasi\",\n      \"area\": null,\n      \"province\": \"Jawa Barat\",\n      \"price\": 750000000\n    },\n    \"rate\": {\n      \"ratesId\": 6,\n      \"rateName\": \"SIM KPR Subsidi\",\n      \"interestRate\": 5\n    },\n    \"branch\": {\n      \"branchesId\": 5,\n      \"name\": \"KC Bandung (dummy)\",\n      \"address\": \"Jl. Asia Afrika No. 20, Bandung\",\n      \"city\": \"Bandung\"\n    },\n    \"applicant\": {\n      \"appUsersId\": 225,\n      \"name\": \"Nasabah Uji Postman\",\n      \"email\": \"nasabah.1797048370210@example.com\",\n      \"phone\": \"081298765432\",\n      \"nikMasked\": null\n    },\n    \"documents\": [],\n    \"score\": null,\n    \"decision\": null,\n    \"requestedDocs\": [],\n    \"revisionDueDate\": null,\n    \"simulations\": []\n  }\n}"
             }
           ]
         },
@@ -5615,7 +5643,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"confirmationId\": \"cf-61-1796870786721\",\n    \"status\": \"PENDING\",\n    \"expiresAt\": \"2026-12-10T02:48:26.723Z\",\n    \"decidedAt\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"confirmationId\": \"cf-83-1797048387423\",\n    \"status\": \"PENDING\",\n    \"expiresAt\": \"2026-12-12T04:08:27.424Z\",\n    \"decidedAt\": null\n  }\n}"
             }
           ]
         },
@@ -5724,7 +5752,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"confirmationId\": \"cf-61-1796870786743\",\n    \"status\": \"APPROVED\",\n    \"expiresAt\": \"2026-12-10T02:48:26.743Z\",\n    \"decidedAt\": \"2026-12-10T02:46:26.743Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"confirmationId\": \"cf-83-1797048387455\",\n    \"status\": \"APPROVED\",\n    \"expiresAt\": \"2026-12-12T04:08:27.456Z\",\n    \"decidedAt\": \"2026-12-12T04:06:27.456Z\"\n  }\n}"
             }
           ]
         },
@@ -5807,7 +5835,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"confirmationId\": \"cf-61-1796870786721\",\n    \"status\": \"APPROVED\",\n    \"expiresAt\": \"2026-12-10T02:48:26.723Z\",\n    \"decidedAt\": \"2026-12-10T02:46:26.749Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"confirmationId\": \"cf-83-1797048387423\",\n    \"status\": \"APPROVED\",\n    \"expiresAt\": \"2026-12-12T04:08:27.424Z\",\n    \"decidedAt\": \"2026-12-12T04:06:27.464Z\"\n  }\n}"
             }
           ]
         }
@@ -5930,7 +5958,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 101,\n    \"applicationsId\": 61,\n    \"docType\": \"KTP\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"image/png\",\n    \"fileSize\": 68,\n    \"fileName\": \"contoh.png\",\n    \"uploadedAt\": \"2026-12-10T02:46:27.460Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 131,\n    \"applicationsId\": 83,\n    \"docType\": \"KTP\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"image/png\",\n    \"fileSize\": 68,\n    \"fileName\": \"contoh.png\",\n    \"uploadedAt\": \"2026-12-12T04:06:27.833Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
             }
           ]
         },
@@ -6047,7 +6075,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 102,\n    \"applicationsId\": 61,\n    \"docType\": \"NPWP\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:28.021Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 132,\n    \"applicationsId\": 83,\n    \"docType\": \"NPWP\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:28.333Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
             }
           ]
         },
@@ -6164,7 +6192,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 103,\n    \"applicationsId\": 61,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:28.547Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 133,\n    \"applicationsId\": 83,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:28.776Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
             }
           ]
         },
@@ -6281,7 +6309,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 104,\n    \"applicationsId\": 61,\n    \"docType\": \"REKENING_KORAN\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:29.076Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 134,\n    \"applicationsId\": 83,\n    \"docType\": \"REKENING_KORAN\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:29.356Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
             }
           ]
         },
@@ -6362,7 +6390,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"documentsId\": 101,\n      \"applicationsId\": 61,\n      \"docType\": \"KTP\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"image/png\",\n      \"fileSize\": 68,\n      \"fileName\": \"contoh.png\",\n      \"uploadedAt\": \"2026-12-10T02:46:27.460Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    },\n    {\n      \"documentsId\": 102,\n      \"applicationsId\": 61,\n      \"docType\": \"NPWP\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"application/pdf\",\n      \"fileSize\": 193,\n      \"fileName\": \"contoh.pdf\",\n      \"uploadedAt\": \"2026-12-10T02:46:28.021Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    },\n    {\n      \"documentsId\": 104,\n      \"applicationsId\": 61,\n      \"docType\": \"REKENING_KORAN\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"application/pdf\",\n      \"fileSize\": 193,\n      \"fileName\": \"contoh.pdf\",\n      \"uploadedAt\": \"2026-12-10T02:46:29.076Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    },\n    {\n      \"documentsId\": 103,\n      \"applicationsId\": 61,\n      \"docType\": \"SLIP_GAJI\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"application/pdf\",\n      \"fileSize\": 193,\n      \"fileName\": \"contoh.pdf\",\n      \"uploadedAt\": \"2026-12-10T02:46:28.547Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"documentsId\": 131,\n      \"applicationsId\": 83,\n      \"docType\": \"KTP\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"image/png\",\n      \"fileSize\": 68,\n      \"fileName\": \"contoh.png\",\n      \"uploadedAt\": \"2026-12-12T04:06:27.833Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    },\n    {\n      \"documentsId\": 132,\n      \"applicationsId\": 83,\n      \"docType\": \"NPWP\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"application/pdf\",\n      \"fileSize\": 193,\n      \"fileName\": \"contoh.pdf\",\n      \"uploadedAt\": \"2026-12-12T04:06:28.333Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    },\n    {\n      \"documentsId\": 134,\n      \"applicationsId\": 83,\n      \"docType\": \"REKENING_KORAN\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"application/pdf\",\n      \"fileSize\": 193,\n      \"fileName\": \"contoh.pdf\",\n      \"uploadedAt\": \"2026-12-12T04:06:29.356Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    },\n    {\n      \"documentsId\": 133,\n      \"applicationsId\": 83,\n      \"docType\": \"SLIP_GAJI\",\n      \"verificationStatus\": \"PENDING\",\n      \"mimeType\": \"application/pdf\",\n      \"fileSize\": 193,\n      \"fileName\": \"contoh.pdf\",\n      \"uploadedAt\": \"2026-12-12T04:06:28.776Z\",\n      \"rejectionReason\": null,\n      \"verifiedAt\": null,\n      \"verifiedByName\": null,\n      \"isLatest\": true\n    }\n  ]\n}"
             }
           ]
         },
@@ -6514,7 +6542,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 101,\n    \"docType\": \"KTP\",\n    \"extractedFields\": {\n      \"nik\": null,\n      \"name\": null,\n      \"placeOfBirth\": null,\n      \"birthDate\": null,\n      \"gender\": null,\n      \"bloodType\": null,\n      \"address\": null,\n      \"rtRw\": null,\n      \"village\": null,\n      \"district\": null,\n      \"religion\": null,\n      \"maritalStatus\": null,\n      \"occupation\": null,\n      \"nationality\": null,\n      \"validUntil\": null\n    },\n    \"extractionConfidence\": \"low\",\n    \"extractionWarnings\": [\n      \"Gambar benar-benar kosong atau hitam sepenuhnya, tidak ada KTP yang dapat dideteksi\"\n    ],\n    \"findings\": [\n      {\n        \"field\": \"nik\",\n        \"severity\": \"low\",\n        \"message\": \"NIK tidak terbaca dari KTP.\"\n      },\n      {\n        \"field\": \"birthDate\",\n        \"severity\": \"medium\",\n        \"message\": \"Tanggal lahir tidak terbaca dari KTP.\"\n      },\n      {\n        \"field\": \"name\",\n        \"severity\": \"low\",\n        \"message\": \"Nama tidak terbaca dari KTP.\"\n      },\n      {\n        \"field\": \"extractionConfidence\",\n        \"severity\": \"medium\",\n        \"message\": \"Keyakinan ekstraksi AI rendah -- hasil di atas sebaiknya ditinjau manual sebelum diputuskan.\"\n      }\n    ],\n    \"suggestion\": \"REVIEW_NEEDED\",\n    \"savedToProfile\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 131,\n    \"docType\": \"KTP\",\n    \"extractedFields\": {\n      \"nik\": null,\n      \"name\": null,\n      \"placeOfBirth\": null,\n      \"birthDate\": null,\n      \"gender\": null,\n      \"bloodType\": null,\n      \"address\": null,\n      \"rtRw\": null,\n      \"village\": null,\n      \"district\": null,\n      \"religion\": null,\n      \"maritalStatus\": null,\n      \"occupation\": null,\n      \"nationality\": null,\n      \"validUntil\": null\n    },\n    \"extractionConfidence\": \"low\",\n    \"extractionWarnings\": [\n      \"Image is completely black and no ID card details can be extracted.\"\n    ],\n    \"findings\": [\n      {\n        \"field\": \"nik\",\n        \"severity\": \"low\",\n        \"message\": \"NIK tidak terbaca dari KTP.\"\n      },\n      {\n        \"field\": \"birthDate\",\n        \"severity\": \"medium\",\n        \"message\": \"Tanggal lahir tidak terbaca dari KTP.\"\n      },\n      {\n        \"field\": \"name\",\n        \"severity\": \"low\",\n        \"message\": \"Nama tidak terbaca dari KTP.\"\n      },\n      {\n        \"field\": \"extractionConfidence\",\n        \"severity\": \"medium\",\n        \"message\": \"Keyakinan ekstraksi AI rendah -- hasil di atas sebaiknya ditinjau manual sebelum diputuskan.\"\n      }\n    ],\n    \"suggestion\": \"REVIEW_NEEDED\",\n    \"savedToProfile\": false\n  }\n}"
             }
           ]
         },
@@ -6627,7 +6655,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 103,\n    \"applicationsId\": 61,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"REJECTED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:28.547Z\",\n    \"rejectionReason\": \"Slip gaji buram, mohon unggah ulang.\",\n    \"verifiedAt\": \"2026-12-10T02:46:31.983Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_REVISION\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 133,\n    \"applicationsId\": 83,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"REJECTED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:28.776Z\",\n    \"rejectionReason\": \"Slip gaji buram, mohon unggah ulang.\",\n    \"verifiedAt\": \"2026-12-12T04:06:31.528Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_REVISION\"\n  }\n}"
             }
           ]
         },
@@ -6744,7 +6772,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 105,\n    \"applicationsId\": 61,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:32.647Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 135,\n    \"applicationsId\": 83,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:32.034Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
             }
           ]
         },
@@ -6825,7 +6853,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"status\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"status\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
             }
           ]
         },
@@ -6938,7 +6966,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 101,\n    \"applicationsId\": 61,\n    \"docType\": \"KTP\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"image/png\",\n    \"fileSize\": 68,\n    \"fileName\": \"contoh.png\",\n    \"uploadedAt\": \"2026-12-10T02:46:27.460Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-10T02:46:32.690Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 131,\n    \"applicationsId\": 83,\n    \"docType\": \"KTP\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"image/png\",\n    \"fileSize\": 68,\n    \"fileName\": \"contoh.png\",\n    \"uploadedAt\": \"2026-12-12T04:06:27.833Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-12T04:06:32.087Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
             }
           ]
         },
@@ -7051,7 +7079,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 102,\n    \"applicationsId\": 61,\n    \"docType\": \"NPWP\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:28.021Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-10T02:46:32.712Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 132,\n    \"applicationsId\": 83,\n    \"docType\": \"NPWP\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:28.333Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-12T04:06:32.112Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
             }
           ]
         },
@@ -7164,7 +7192,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 105,\n    \"applicationsId\": 61,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:32.647Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-10T02:46:32.732Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 135,\n    \"applicationsId\": 83,\n    \"docType\": \"SLIP_GAJI\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:32.034Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-12T04:06:32.136Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"DOCUMENT_VERIFICATION\"\n  }\n}"
             }
           ]
         },
@@ -7277,7 +7305,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"documentsId\": 104,\n    \"applicationsId\": 61,\n    \"docType\": \"REKENING_KORAN\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-10T02:46:29.076Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-10T02:46:32.748Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"UNDER_REVIEW\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"documentsId\": 134,\n    \"applicationsId\": 83,\n    \"docType\": \"REKENING_KORAN\",\n    \"verificationStatus\": \"VERIFIED\",\n    \"mimeType\": \"application/pdf\",\n    \"fileSize\": 193,\n    \"fileName\": \"contoh.pdf\",\n    \"uploadedAt\": \"2026-12-12T04:06:29.356Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": \"2026-12-12T04:06:32.159Z\",\n    \"verifiedByName\": \"SIM Hendra Wijaya\",\n    \"isLatest\": true,\n    \"applicationStatus\": \"UNDER_REVIEW\"\n  }\n}"
             }
           ]
         }
@@ -7364,7 +7392,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"scoresId\": 62,\n    \"score\": 90,\n    \"riskTier\": \"LOW\",\n    \"ruleVersion\": \"v1.0\",\n    \"calculatedAt\": \"2026-12-10T02:46:32.787Z\",\n    \"breakdown\": {\n      \"dsr\": 35,\n      \"dsrRatio\": 15.8,\n      \"employment\": 20,\n      \"dp\": 10,\n      \"tenure\": 15,\n      \"age\": 10,\n      \"dsrLimitPercent\": 40,\n      \"overDsrLimit\": false\n    },\n    \"dsrLimit\": 40\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"scoresId\": 86,\n    \"score\": 90,\n    \"riskTier\": \"LOW\",\n    \"ruleVersion\": \"v1.0\",\n    \"calculatedAt\": \"2026-12-12T04:06:32.212Z\",\n    \"breakdown\": {\n      \"dsr\": 35,\n      \"dsrRatio\": 15.8,\n      \"employment\": 20,\n      \"dp\": 10,\n      \"tenure\": 15,\n      \"age\": 10,\n      \"dsrLimitPercent\": 40,\n      \"overDsrLimit\": false\n    },\n    \"dsrLimit\": 40\n  }\n}"
             }
           ]
         },
@@ -7445,7 +7473,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"scoresId\": 62,\n    \"score\": 90,\n    \"riskTier\": \"LOW\",\n    \"ruleVersion\": \"v1.0\",\n    \"calculatedAt\": \"2026-12-10T02:46:32.787Z\",\n    \"breakdown\": {\n      \"dsr\": 35,\n      \"dsrRatio\": 15.8,\n      \"employment\": 20,\n      \"dp\": 10,\n      \"tenure\": 15,\n      \"age\": 10,\n      \"dsrLimitPercent\": 40,\n      \"overDsrLimit\": false\n    },\n    \"dsrLimit\": 40\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"scoresId\": 86,\n    \"score\": 90,\n    \"riskTier\": \"LOW\",\n    \"ruleVersion\": \"v1.0\",\n    \"calculatedAt\": \"2026-12-12T04:06:32.212Z\",\n    \"breakdown\": {\n      \"dsr\": 35,\n      \"dsrRatio\": 15.8,\n      \"employment\": 20,\n      \"dp\": 10,\n      \"tenure\": 15,\n      \"age\": 10,\n      \"dsrLimitPercent\": 40,\n      \"overDsrLimit\": false\n    },\n    \"dsrLimit\": 40\n  }\n}"
             }
           ]
         },
@@ -7517,7 +7545,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"score\": 90,\n    \"riskTier\": \"LOW\",\n    \"narrative\": \"Berdasarkan sistem, total skor kredit pemohon adalah 90 dari 100 dengan tingkat risiko LOW. Skor ini diangkat secara maksimal oleh komponen status pekerjaan yang menyumbang 20 dari 20, masa kerja 15 dari 15, DSR 35 dari 35 berdasarkan rasio cicilan 15.8%, serta usia 10 dari 10 dengan data masa kerja 48 bulan dan status karyawan tetap. Sebaliknya, komponen yang paling menekan skor adalah uang muka yang hanya memperoleh 10 dari 20 karena persentase uang muka saat ini baru mencapai 20%. Silakan gunakan rincian ini untuk membantu proses analisis lanjutan Anda.\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"score\": 90,\n    \"riskTier\": \"LOW\",\n    \"narrative\": \"Pengajuan ini memperoleh skor total 90 dari 100 dengan tingkat risiko LOW, di mana komponen DSR berkontribusi penuh 35 dari 35 karena rasio cicilan terhadap penghasilan berada di angka 15.8% yang jauh di bawah batas 40%. Status pekerjaan, masa kerja, dan usia juga memberikan kontribusi maksimal masing-masing 20 dari 20, 15 dari 15, dan 10 dari 10 dengan status KARYAWAN_TETAP serta masa kerja 48 bulan. Sementara itu, komponen yang paling menekan skor adalah uang muka yang hanya memperoleh 10 dari 20 karena persentase uang muka tercatat sebesar 20%.\"\n  }\n}"
             }
           ]
         },
@@ -7617,7 +7645,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"action\": \"APPROVE\",\n    \"draftNotes\": \"Pengajuan KPR atas nama pemohon dengan status pekerjaan karyawan tetap, masa kerja 48 bulan, dan uang muka 20% disetujui berdasarkan pencapaian skor total 90 dari 100 dengan tingkat risiko low. Evaluasi menunjukkan pemenuhan kriteria yang sangat baik, yang didukung oleh perolehan komponen DSR 35 dari 35 dengan rasio cicilan terhadap penghasilan sebesar 15.8% di bawah batas 40%, status pekerjaan 20 dari 20, uang muka 10 dari 20, masa kerja 15 dari 15, serta usia 10 dari 10. Catatan ini disimpan sebagai bagian dari riwayat keputusan yang dapat diaudit sesuai dengan data dan parameter yang telah ditetapkan.\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"action\": \"APPROVE\",\n    \"draftNotes\": \"Pengajuan KPR untuk status pekerjaan karyawan tetap dengan masa kerja 48 bulan dan uang muka 20% disetujui berdasarkan pencapaian skor total 90 dari 100 dengan tingkat risiko rendah. Evaluasi memenuhi seluruh kriteria penilaian yang mencakup rasio cicilan terhadap penghasilan 15.8% yang berada di bawah batas 40%, serta perolehan poin maksimal pada komponen DSR, status pekerjaan, masa kerja, dan usia.\"\n  }\n}"
             }
           ]
         },
@@ -7726,7 +7754,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"status\": \"APPROVED\",\n    \"decidedAt\": \"2026-12-10T02:46:34.561Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"status\": \"APPROVED\",\n    \"decidedAt\": \"2026-12-12T04:06:33.907Z\"\n  }\n}"
             }
           ]
         }
@@ -7813,7 +7841,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"fromStatus\": null,\n      \"toStatus\": \"SUBMITTED\",\n      \"changedAt\": \"2026-12-10T02:46:26.502Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"SUBMITTED\",\n      \"toStatus\": \"SUBMITTED\",\n      \"changedAt\": \"2026-12-10T02:46:27.468Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"KTP\"\n    },\n    {\n      \"fromStatus\": \"SUBMITTED\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:27.473Z\",\n      \"changedByName\": null,\n      \"actorRole\": \"SYSTEM\",\n      \"notes\": \"Dokumen pertama diunggah\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:28.024Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"NPWP\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:28.551Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:29.079Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"REKENING_KORAN\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:31.987Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": \"Slip gaji buram, mohon unggah ulang.\",\n      \"event\": \"DOCUMENT_REJECTED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_REVISION\",\n      \"changedAt\": \"2026-12-10T02:46:31.993Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": \"Slip gaji buram, mohon unggah ulang.\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_REVISION\",\n      \"toStatus\": \"DOCUMENT_REVISION\",\n      \"changedAt\": \"2026-12-10T02:46:32.649Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_REVISION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:32.672Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": \"Perbaikan dokumen dikirim\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:32.692Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"KTP\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:32.714Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"NPWP\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:32.733Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-10T02:46:32.749Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"REKENING_KORAN\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"CREDIT_SCORING\",\n      \"changedAt\": \"2026-12-10T02:46:32.754Z\",\n      \"changedByName\": null,\n      \"actorRole\": \"SYSTEM\",\n      \"notes\": \"Seluruh dokumen wajib terverifikasi\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"CREDIT_SCORING\",\n      \"toStatus\": \"UNDER_REVIEW\",\n      \"changedAt\": \"2026-12-10T02:46:32.769Z\",\n      \"changedByName\": null,\n      \"actorRole\": \"SYSTEM\",\n      \"notes\": \"Skor 90 (LOW)\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"UNDER_REVIEW\",\n      \"toStatus\": \"APPROVED\",\n      \"changedAt\": \"2026-12-10T02:46:34.566Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": \"Dokumen lengkap, DSR aman.\",\n      \"event\": null,\n      \"docType\": null\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"fromStatus\": null,\n      \"toStatus\": \"SUBMITTED\",\n      \"changedAt\": \"2026-12-12T04:06:27.280Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"SUBMITTED\",\n      \"toStatus\": \"SUBMITTED\",\n      \"changedAt\": \"2026-12-12T04:06:27.838Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"KTP\"\n    },\n    {\n      \"fromStatus\": \"SUBMITTED\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:27.842Z\",\n      \"changedByName\": null,\n      \"actorRole\": \"SYSTEM\",\n      \"notes\": \"Dokumen pertama diunggah\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:28.340Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"NPWP\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:28.783Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:29.363Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"REKENING_KORAN\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:31.531Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": \"Slip gaji buram, mohon unggah ulang.\",\n      \"event\": \"DOCUMENT_REJECTED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_REVISION\",\n      \"changedAt\": \"2026-12-12T04:06:31.535Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": \"Slip gaji buram, mohon unggah ulang.\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_REVISION\",\n      \"toStatus\": \"DOCUMENT_REVISION\",\n      \"changedAt\": \"2026-12-12T04:06:32.039Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_UPLOADED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_REVISION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:32.063Z\",\n      \"changedByName\": \"Nasabah Uji Postman\",\n      \"actorRole\": \"NASABAH\",\n      \"notes\": \"Perbaikan dokumen dikirim\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:32.090Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"KTP\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:32.116Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"NPWP\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:32.140Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"SLIP_GAJI\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"DOCUMENT_VERIFICATION\",\n      \"changedAt\": \"2026-12-12T04:06:32.162Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": null,\n      \"event\": \"DOCUMENT_VERIFIED\",\n      \"docType\": \"REKENING_KORAN\"\n    },\n    {\n      \"fromStatus\": \"DOCUMENT_VERIFICATION\",\n      \"toStatus\": \"CREDIT_SCORING\",\n      \"changedAt\": \"2026-12-12T04:06:32.167Z\",\n      \"changedByName\": null,\n      \"actorRole\": \"SYSTEM\",\n      \"notes\": \"Seluruh dokumen wajib terverifikasi\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"CREDIT_SCORING\",\n      \"toStatus\": \"UNDER_REVIEW\",\n      \"changedAt\": \"2026-12-12T04:06:32.182Z\",\n      \"changedByName\": null,\n      \"actorRole\": \"SYSTEM\",\n      \"notes\": \"Skor 90 (LOW)\",\n      \"event\": null,\n      \"docType\": null\n    },\n    {\n      \"fromStatus\": \"UNDER_REVIEW\",\n      \"toStatus\": \"APPROVED\",\n      \"changedAt\": \"2026-12-12T04:06:33.911Z\",\n      \"changedByName\": \"SIM Hendra Wijaya\",\n      \"actorRole\": \"STAFF\",\n      \"notes\": \"Dokumen lengkap, DSR aman.\",\n      \"event\": null,\n      \"docType\": null\n    }\n  ]\n}"
             }
           ]
         }
@@ -7917,7 +7945,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"nik\": \"3175011203980012\",\n    \"dukcapilFound\": true,\n    \"findings\": [\n      {\n        \"field\": \"nik\",\n        \"severity\": \"info\",\n        \"message\": \"NIK ditemukan dan terverifikasi di data Dukcapil.\"\n      },\n      {\n        \"field\": \"name\",\n        \"severity\": \"info\",\n        \"message\": \"Nama di Dukcapil cocok dengan nama akun nasabah.\"\n      },\n      {\n        \"field\": \"birthDate\",\n        \"severity\": \"info\",\n        \"message\": \"Tanggal lahir di Dukcapil cocok dengan data pengajuan.\"\n      }\n    ],\n    \"suggestion\": \"MATCH\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"nik\": \"3175011203980012\",\n    \"dukcapilFound\": true,\n    \"findings\": [\n      {\n        \"field\": \"nik\",\n        \"severity\": \"info\",\n        \"message\": \"NIK ditemukan dan terverifikasi di data Dukcapil.\"\n      },\n      {\n        \"field\": \"name\",\n        \"severity\": \"info\",\n        \"message\": \"Nama di Dukcapil cocok dengan nama akun nasabah.\"\n      },\n      {\n        \"field\": \"birthDate\",\n        \"severity\": \"info\",\n        \"message\": \"Tanggal lahir di Dukcapil cocok dengan data pengajuan.\"\n      }\n    ],\n    \"suggestion\": \"MATCH\"\n  }\n}"
             }
           ]
         },
@@ -8015,7 +8043,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 61,\n    \"nik\": \"3175011203980012\",\n    \"worstCollectibility\": 1,\n    \"asOfDate\": \"2026-12-10\",\n    \"findings\": [\n      {\n        \"field\": \"collectibility\",\n        \"severity\": \"info\",\n        \"message\": \"Kolektibilitas terburuk yang tercatat: 1 (Lancar) -- tergolong lancar.\"\n      }\n    ],\n    \"suggestion\": \"MATCH\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 83,\n    \"nik\": \"3175011203980012\",\n    \"worstCollectibility\": 1,\n    \"asOfDate\": \"2026-12-12\",\n    \"findings\": [\n      {\n        \"field\": \"collectibility\",\n        \"severity\": \"info\",\n        \"message\": \"Kolektibilitas terburuk yang tercatat: 1 (Lancar) -- tergolong lancar.\"\n      }\n    ],\n    \"suggestion\": \"MATCH\"\n  }\n}"
             }
           ]
         }
@@ -8132,7 +8160,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"notificationsId\": 7,\n      \"type\": \"APPROVED\",\n      \"title\": \"BHAP · Persetujuan awal\",\n      \"body\": \"Selamat! Pengajuan KPR-2026-0001 mendapat persetujuan awal. Petugas akan menghubungimu.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:34.568Z\",\n      \"readAt\": null\n    },\n    {\n      \"notificationsId\": 6,\n      \"type\": \"UNDER_REVIEW\",\n      \"title\": \"BHAP · Ditinjau petugas\",\n      \"body\": \"Pengajuan KPR-2026-0001 sedang ditinjau petugas.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:32.771Z\",\n      \"readAt\": null\n    },\n    {\n      \"notificationsId\": 5,\n      \"type\": \"CREDIT_SCORING\",\n      \"title\": \"BHAP · Penilaian kredit\",\n      \"body\": \"Dokumen KPR-2026-0001 sudah lengkap. Pengajuan sedang dinilai.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:32.756Z\",\n      \"readAt\": null\n    },\n    {\n      \"notificationsId\": 4,\n      \"type\": \"DOCUMENT_VERIFICATION\",\n      \"title\": \"BHAP · Dokumen sedang diverifikasi\",\n      \"body\": \"Dokumen untuk KPR-2026-0001 sedang diperiksa petugas.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:32.676Z\",\n      \"readAt\": null\n    },\n    {\n      \"notificationsId\": 3,\n      \"type\": \"REVISION_REQUESTED\",\n      \"title\": \"BHAP · Perlu perbaikan dokumen\",\n      \"body\": \"Petugas meminta perbaikan dokumen untuk KPR-2026-0001. Kirim perbaikan paling lambat 17 Desember 2026.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:31.996Z\",\n      \"readAt\": null\n    },\n    {\n      \"notificationsId\": 2,\n      \"type\": \"DOCUMENT_VERIFICATION\",\n      \"title\": \"BHAP · Dokumen sedang diverifikasi\",\n      \"body\": \"Dokumen untuk KPR-2026-0001 sedang diperiksa petugas.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:27.477Z\",\n      \"readAt\": null\n    },\n    {\n      \"notificationsId\": 1,\n      \"type\": \"APPLICATION_SUBMITTED\",\n      \"title\": \"BHAP · Pengajuan terkirim\",\n      \"body\": \"Pengajuan KPR-2026-0001 sudah kami terima. Unggah dokumen agar bisa segera diverifikasi.\",\n      \"applicationsId\": 61,\n      \"applicationNumber\": \"KPR-2026-0001\",\n      \"createdAt\": \"2026-12-10T02:46:26.529Z\",\n      \"readAt\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 7,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"notificationsId\": 41,\n      \"type\": \"APPROVED\",\n      \"title\": \"BHAP · Persetujuan awal\",\n      \"body\": \"Selamat! Pengajuan KPR-2026-0004 mendapat persetujuan awal. Petugas akan menghubungimu.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:33.918Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    },\n    {\n      \"notificationsId\": 40,\n      \"type\": \"UNDER_REVIEW\",\n      \"title\": \"BHAP · Ditinjau petugas\",\n      \"body\": \"Pengajuan KPR-2026-0004 sedang ditinjau petugas.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:32.189Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    },\n    {\n      \"notificationsId\": 39,\n      \"type\": \"CREDIT_SCORING\",\n      \"title\": \"BHAP · Penilaian kredit\",\n      \"body\": \"Dokumen KPR-2026-0004 sudah lengkap. Pengajuan sedang dinilai.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:32.173Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    },\n    {\n      \"notificationsId\": 38,\n      \"type\": \"DOCUMENT_VERIFICATION\",\n      \"title\": \"BHAP · Dokumen sedang diverifikasi\",\n      \"body\": \"Dokumen untuk KPR-2026-0004 sedang diperiksa petugas.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:32.068Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    },\n    {\n      \"notificationsId\": 37,\n      \"type\": \"REVISION_REQUESTED\",\n      \"title\": \"BHAP · Perlu perbaikan dokumen\",\n      \"body\": \"Petugas meminta perbaikan dokumen untuk KPR-2026-0004. Kirim perbaikan paling lambat 19 Desember 2026.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:31.542Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    },\n    {\n      \"notificationsId\": 36,\n      \"type\": \"DOCUMENT_VERIFICATION\",\n      \"title\": \"BHAP · Dokumen sedang diverifikasi\",\n      \"body\": \"Dokumen untuk KPR-2026-0004 sedang diperiksa petugas.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:27.848Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    },\n    {\n      \"notificationsId\": 35,\n      \"type\": \"APPLICATION_SUBMITTED\",\n      \"title\": \"BHAP · Pengajuan terkirim\",\n      \"body\": \"Pengajuan KPR-2026-0004 sudah kami terima. Unggah dokumen agar bisa segera diverifikasi.\",\n      \"applicationsId\": 83,\n      \"createdAt\": \"2026-12-12T04:06:27.292Z\",\n      \"readAt\": null,\n      \"applicationNumber\": \"KPR-2026-0004\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 7,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -8466,7 +8494,81 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"devicesId\": 41,\n    \"platform\": \"android\",\n    \"registeredAt\": \"2026-12-10T02:46:40.831Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"devicesId\": 63,\n    \"platform\": \"android\",\n    \"registeredAt\": \"2026-12-12T04:06:40.074Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "N6 · Hapus perangkat (logout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicantToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/devices/contoh-fcm-token-{{applicantUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices",
+                "contoh-fcm-token-{{applicantUserId}}"
+              ]
+            },
+            "description": "**N6** · `DELETE /devices/{pushToken}`\n\n**Peran:** NASABAH\n\nDipanggil aplikasi saat logout supaya HP itu tidak menerima push lagi. Token di-encode dengan `encodeURIComponent`. Selalu 204, termasuk untuk token yang tidak ada atau milik pengguna lain (tidak ada yang dihapus)."
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/devices/contoh-fcm-token-{{applicantUserId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "devices",
+                    "contoh-fcm-token-{{applicantUserId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
             }
           ]
         }
@@ -8587,7 +8689,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"totalApplications\": 9,\n    \"submitted\": 1,\n    \"documentVerification\": 0,\n    \"documentRevision\": 1,\n    \"creditScoring\": 1,\n    \"underReview\": 2,\n    \"approved\": 3,\n    \"rejected\": 1,\n    \"approvalRate\": 75,\n    \"avgProcessingDays\": 2.3,\n    \"totalApprovedLoan\": 1672000000,\n    \"period\": {\n      \"from\": null,\n      \"to\": null\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"totalApplications\": 12,\n    \"submitted\": 1,\n    \"documentVerification\": 0,\n    \"documentRevision\": 1,\n    \"creditScoring\": 1,\n    \"underReview\": 2,\n    \"approved\": 6,\n    \"rejected\": 1,\n    \"approvalRate\": 85.7,\n    \"avgProcessingDays\": 1.3,\n    \"totalApprovedLoan\": 3472000000,\n    \"period\": {\n      \"from\": null,\n      \"to\": null\n    }\n  }\n}"
             }
           ]
         },
@@ -8666,7 +8768,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"city\": \"Bekasi\",\n      \"totalApplications\": 5,\n      \"activeApplications\": 2,\n      \"approved\": 2,\n      \"rejected\": 1,\n      \"totalApprovedLoan\": 960000000\n    },\n    {\n      \"city\": \"Depok\",\n      \"totalApplications\": 3,\n      \"activeApplications\": 2,\n      \"approved\": 1,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 712000000\n    },\n    {\n      \"city\": \"Tangerang Selatan\",\n      \"totalApplications\": 1,\n      \"activeApplications\": 1,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"city\": \"Bekasi\",\n      \"totalApplications\": 8,\n      \"activeApplications\": 2,\n      \"approved\": 5,\n      \"rejected\": 1,\n      \"totalApprovedLoan\": 2760000000\n    },\n    {\n      \"city\": \"Depok\",\n      \"totalApplications\": 3,\n      \"activeApplications\": 2,\n      \"approved\": 1,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 712000000\n    },\n    {\n      \"city\": \"Tangerang Selatan\",\n      \"totalApplications\": 1,\n      \"activeApplications\": 1,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    }\n  ]\n}"
             }
           ]
         },
@@ -8824,7 +8926,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"branchesId\": 1,\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 1,\n      \"totalApplications\": 6,\n      \"activeApplications\": 4,\n      \"approved\": 2,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 1072000000\n    },\n    {\n      \"branchesId\": 2,\n      \"branchName\": \"KC Bekasi Timur (dummy)\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 1,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 3,\n      \"branchName\": \"KC Cikarang (dummy)\",\n      \"city\": \"Cikarang\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 1,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 1,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 4,\n      \"branchName\": \"KC Jakarta Kota (dummy)\",\n      \"city\": \"Jakarta\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 1,\n      \"activeApplications\": 1,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 5,\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"city\": \"Bandung\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 1,\n      \"activeApplications\": 0,\n      \"approved\": 1,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 600000000\n    },\n    {\n      \"branchesId\": 6,\n      \"branchName\": \"KC Surabaya (dummy)\",\n      \"city\": \"Surabaya\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 7,\n      \"branchName\": \"KC Uji Postman\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"branchesId\": 1,\n      \"branchName\": \"KC Bekasi (dummy)\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 1,\n      \"totalApplications\": 6,\n      \"activeApplications\": 4,\n      \"approved\": 2,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 1072000000\n    },\n    {\n      \"branchesId\": 2,\n      \"branchName\": \"KC Bekasi Timur (dummy)\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 1,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 3,\n      \"branchName\": \"KC Cikarang (dummy)\",\n      \"city\": \"Cikarang\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 1,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 1,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 4,\n      \"branchName\": \"KC Jakarta Kota (dummy)\",\n      \"city\": \"Jakarta\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 1,\n      \"activeApplications\": 1,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 5,\n      \"branchName\": \"KC Bandung (dummy)\",\n      \"city\": \"Bandung\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 4,\n      \"activeApplications\": 0,\n      \"approved\": 4,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 2400000000\n    },\n    {\n      \"branchesId\": 6,\n      \"branchName\": \"KC Surabaya (dummy)\",\n      \"city\": \"Surabaya\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 7,\n      \"branchName\": \"KC Uji Postman\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 35,\n      \"branchName\": \"KC Uji Sequelize 1797042720106\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    },\n    {\n      \"branchesId\": 39,\n      \"branchName\": \"KC Uji Postman 1797048384274\",\n      \"city\": \"Bekasi\",\n      \"activeStaff\": 0,\n      \"totalApplications\": 0,\n      \"activeApplications\": 0,\n      \"approved\": 0,\n      \"rejected\": 0,\n      \"totalApprovedLoan\": 0\n    }\n  ]\n}"
             }
           ]
         },
@@ -8903,7 +9005,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"status\": \"APPROVED\",\n      \"jumlah\": 3,\n      \"rataUmurHari\": 11.3\n    },\n    {\n      \"status\": \"UNDER_REVIEW\",\n      \"jumlah\": 2,\n      \"rataUmurHari\": 10.9\n    },\n    {\n      \"status\": \"CREDIT_SCORING\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 10\n    },\n    {\n      \"status\": \"DOCUMENT_REVISION\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 11\n    },\n    {\n      \"status\": \"REJECTED\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 26\n    },\n    {\n      \"status\": \"SUBMITTED\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 9\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"status\": \"APPROVED\",\n      \"jumlah\": 6,\n      \"rataUmurHari\": 6.7\n    },\n    {\n      \"status\": \"UNDER_REVIEW\",\n      \"jumlah\": 2,\n      \"rataUmurHari\": 13\n    },\n    {\n      \"status\": \"CREDIT_SCORING\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 12.1\n    },\n    {\n      \"status\": \"DOCUMENT_REVISION\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 13.1\n    },\n    {\n      \"status\": \"REJECTED\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 28.1\n    },\n    {\n      \"status\": \"SUBMITTED\",\n      \"jumlah\": 1,\n      \"rataUmurHari\": 11.1\n    }\n  ]\n}"
             }
           ]
         }
@@ -9028,7 +9130,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"auditId\": 26,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"interestRate\",\n      \"oldValue\": \"6.75\",\n      \"newValue\": \"6.95\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.346Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 25,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"isActive\",\n      \"oldValue\": null,\n      \"newValue\": \"false\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.330Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 24,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"maxTenorMonths\",\n      \"oldValue\": null,\n      \"newValue\": \"240\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.330Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 23,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"minTenorMonths\",\n      \"oldValue\": null,\n      \"newValue\": \"60\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.329Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 22,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"fixedPeriodMonths\",\n      \"oldValue\": null,\n      \"newValue\": \"36\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.329Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 21,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"interestRate\",\n      \"oldValue\": null,\n      \"newValue\": \"6.75\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.328Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 20,\n      \"entityType\": \"RATE\",\n      \"entityId\": 41,\n      \"field\": \"rateName\",\n      \"oldValue\": null,\n      \"newValue\": \"KPR Uji Postman Fixed 3 Tahun\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.327Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 19,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"status\",\n      \"oldValue\": \"AVAILABLE\",\n      \"newValue\": \"INACTIVE\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:26.258Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 18,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"bedrooms\",\n      \"oldValue\": \"2\",\n      \"newValue\": \"3\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.905Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 17,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"price\",\n      \"oldValue\": \"850000000\",\n      \"newValue\": \"875000000\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.904Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 16,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"buildingArea\",\n      \"oldValue\": null,\n      \"newValue\": \"45\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.880Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 15,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"landArea\",\n      \"oldValue\": null,\n      \"newValue\": \"72\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.879Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 14,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"bathrooms\",\n      \"oldValue\": null,\n      \"newValue\": \"1\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.878Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 13,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"bedrooms\",\n      \"oldValue\": null,\n      \"newValue\": \"2\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.878Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 12,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"address\",\n      \"oldValue\": null,\n      \"newValue\": \"Jl. Melati No. 12\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.877Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 11,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"province\",\n      \"oldValue\": null,\n      \"newValue\": \"Jawa Barat\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.876Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 10,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"area\",\n      \"oldValue\": null,\n      \"newValue\": \"Bekasi Timur\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.874Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 9,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"city\",\n      \"oldValue\": null,\n      \"newValue\": \"Bekasi\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.873Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 8,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"type\",\n      \"oldValue\": null,\n      \"newValue\": \"RUMAH\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.872Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 7,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 281,\n      \"field\": \"developersId\",\n      \"oldValue\": null,\n      \"newValue\": \"81\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-10T02:46:23.870Z\",\n      \"reason\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 26,\n    \"totalPages\": 2\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"auditId\": 235,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"interestRate\",\n      \"oldValue\": \"6.75\",\n      \"newValue\": \"6.95\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.134Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 234,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"isActive\",\n      \"oldValue\": null,\n      \"newValue\": \"false\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.112Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 233,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"maxTenorMonths\",\n      \"oldValue\": null,\n      \"newValue\": \"240\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.110Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 232,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"minTenorMonths\",\n      \"oldValue\": null,\n      \"newValue\": \"60\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.108Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 231,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"fixedPeriodMonths\",\n      \"oldValue\": null,\n      \"newValue\": \"36\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.107Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 230,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"interestRate\",\n      \"oldValue\": null,\n      \"newValue\": \"6.75\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.106Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 229,\n      \"entityType\": \"RATE\",\n      \"entityId\": 65,\n      \"field\": \"rateName\",\n      \"oldValue\": null,\n      \"newValue\": \"KPR Uji Postman Fixed 3 Tahun 1797048387088\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:27.105Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 228,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"status\",\n      \"oldValue\": \"AVAILABLE\",\n      \"newValue\": \"INACTIVE\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:26.985Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 227,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"facilities\",\n      \"oldValue\": \"Jalur Listrik, Jalur PDAM, Ruang Keluarga\",\n      \"newValue\": \"Jalur Listrik, Jalur PDAM, Jalur Telepon, Ruang Keluarga\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.369Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 226,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"hasPhoneLine\",\n      \"oldValue\": \"false\",\n      \"newValue\": \"true\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.365Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 225,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"bedrooms\",\n      \"oldValue\": \"2\",\n      \"newValue\": \"3\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.363Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 224,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"price\",\n      \"oldValue\": \"850000000\",\n      \"newValue\": \"875000000\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.359Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 223,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"facilities\",\n      \"oldValue\": null,\n      \"newValue\": \"Jalur Listrik, Jalur PDAM, Ruang Keluarga\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.275Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 222,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"subsidyStatus\",\n      \"oldValue\": null,\n      \"newValue\": \"NON_SUBSIDI\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.272Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 221,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"certificateType\",\n      \"oldValue\": null,\n      \"newValue\": \"SHGB\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.269Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 220,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"hasPhoneLine\",\n      \"oldValue\": null,\n      \"newValue\": \"false\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.266Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 219,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"hasPdamLine\",\n      \"oldValue\": null,\n      \"newValue\": \"true\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.263Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 218,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"electricityWatt\",\n      \"oldValue\": null,\n      \"newValue\": \"1300\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.260Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 217,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"blockFloor\",\n      \"oldValue\": null,\n      \"newValue\": \"AA\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.257Z\",\n      \"reason\": null\n    },\n    {\n      \"auditId\": 216,\n      \"entityType\": \"PROPERTY\",\n      \"entityId\": 305,\n      \"field\": \"clusterTower\",\n      \"oldValue\": null,\n      \"newValue\": \"KOMERSIL\",\n      \"changedByName\": \"SIM Admin Utama\",\n      \"changedAt\": \"2026-12-12T04:06:25.254Z\",\n      \"reason\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 118,\n    \"totalPages\": 6\n  }\n}"
             }
           ]
         }
@@ -9556,6 +9658,14 @@
     },
     {
       "key": "devSuffix",
+      "value": ""
+    },
+    {
+      "key": "rateSuffix",
+      "value": ""
+    },
+    {
+      "key": "branchSuffix",
       "value": ""
     },
     {

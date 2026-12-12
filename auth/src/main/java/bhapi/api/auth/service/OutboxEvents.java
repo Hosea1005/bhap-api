@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import bhapi.api.auth.config.RequestLoggingFilter;
 import bhapi.api.auth.model.AppUser;
+import bhapi.api.auth.security.FieldCrypto;
 
 /**
  * Mencatat event ke gry_auth_outbox_events (outbox milik auth, sql/02-outbox.sql).
@@ -20,7 +21,8 @@ import bhapi.api.auth.model.AppUser;
  * bhap-api.
  *
  * Payload sengaja minim: id, nama, dan email penerima. Tidak pernah password,
- * nomor HP, atau data lain.
+ * nomor HP, atau data lain. Nama dan email disimpan TERENKRIPSI di outbox;
+ * OutboxRelay mendekripsinya tepat sebelum publish ke RabbitMQ.
  */
 @Service
 public class OutboxEvents {
@@ -28,9 +30,11 @@ public class OutboxEvents {
     public static final String USER_REGISTERED = "user.registered";
 
     private final JdbcTemplate jdbc;
+    private final FieldCrypto crypto;
 
-    public OutboxEvents(JdbcTemplate jdbc) {
+    public OutboxEvents(JdbcTemplate jdbc, FieldCrypto crypto) {
         this.jdbc = jdbc;
+        this.crypto = crypto;
     }
 
     /** Wajib dipanggil di dalam transaksi register. */
@@ -43,7 +47,7 @@ public class OutboxEvents {
             USER_REGISTERED,
             MDC.get(RequestLoggingFilter.MDC_KEY),
             user.getId(),
-            user.getName(),
-            user.getEmail());
+            crypto.encrypt(user.getName()),
+            crypto.encrypt(user.getEmail()));
     }
 }

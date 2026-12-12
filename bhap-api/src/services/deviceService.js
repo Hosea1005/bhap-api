@@ -1,4 +1,4 @@
-/** N5. Pendaftaran token push perangkat nasabah. */
+/** N5/N6. Pendaftaran dan penghapusan token push perangkat nasabah. */
 class DeviceService {
   /**
    * @param {{ devices: import('../repositories/deviceRepository.js').default }} deps
@@ -14,6 +14,15 @@ class DeviceService {
       platform: device.platform,
       registeredAt: device.registeredAt,
     };
+  }
+
+  /**
+   * N6, dipanggil aplikasi saat logout. Idempoten: token yang sudah tidak
+   * ada atau milik orang lain tetap dijawab 204 tanpa mengubah apa pun,
+   * jadi klien tidak bisa memakai endpoint ini untuk menebak token.
+   */
+  async unregisterDevice({ actor, pushToken }) {
+    await this.devices.remove({ appUsersId: actor.appUsersId, pushToken });
   }
 }
 

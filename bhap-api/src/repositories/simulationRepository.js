@@ -1,16 +1,30 @@
 import BaseRepository from '../database/BaseRepository.js';
-import {
-  toCamel,
-  outNumber,
-  paginationClause,
-  paginationBinds,
-} from '../database/mapper.js';
+import { plain, pageOptions } from '../database/mapper.js';
+import { Property, Simulation } from '../database/models/index.js';
+import { Op } from '../database/sql.js';
+import pii from '../database/pii.js';
 
-const COLUMNS = `
-  simulations_id, app_users_id, properties_id, rates_id, simulation_type,
-  property_price, dp_percentage, interest_rate_snapshot, tenor_months,
-  monthly_income, existing_installment, monthly_installment,
-  max_affordable_price, created_at`;
+const ATTRIBUTES = [
+  'simulationsId', 'appUsersId', 'propertiesId', 'ratesId', 'simulationType',
+  'propertyPrice', 'dpPercentage', 'interestRateSnapshot', 'tenorMonths',
+  'monthlyIncome', 'existingInstallment', 'monthlyInstallment',
+  'maxAffordablePrice', 'createdAt',
+];
+
+// Daftar milik pengguna: tanpa appUsersId (sudah pasti pemanggil).
+const LIST_ATTRIBUTES = ATTRIBUTES.filter((name) => name !== 'appUsersId');
+
+/** Penghasilan dan cicilan berjalan tersimpan terenkripsi (scripts/encrypt-pii.js). */
+function toSimulation(row) {
+  const { property, ...r } = plain(row);
+  const out = {
+    ...r,
+    monthlyIncome: pii().decryptNumber(r.monthlyIncome ?? null),
+    existingInstallment: pii().decryptNumber(r.existingInstallment ?? null),
+  };
+  if (property !== undefined) out.propertyName = property?.name ?? null;
+  return out;
+}
 
 /**
  * Simulasi yang disimpan.
@@ -34,87 +48,57 @@ class SimulationRepository {
    * hasilnya null, untuk update hasilnya baris lama.
    */
   async findById(id, tx) {
-    const result = await this.#db.read(
-      `SELECT ${COLUMNS} FROM gry_simulations WHERE simulations_id = :id`,
-      { id },
-      tx
+    const row = await this.#db.run(() =>
+      Simulation.findByPk(id, { attributes: ATTRIBUTES, raw: true, ...BaseRepository.options(tx) })
     );
-    return BaseRepository.first(result, toCamel);
+    return row ? toSimulation(row) : null;
   }
 
   async create(data, tx) {
-    const result = await this.#db.write(
-      `INSERT INTO gry_simulations
-         (app_users_id, properties_id, rates_id, simulation_type,
-          property_price, dp_percentage, interest_rate_snapshot, tenor_months,
-          monthly_income, existing_installment, monthly_installment,
-          max_affordable_price)
-       VALUES
-         (:appUsersId, :propertiesId, :ratesId, :simulationType,
-          :propertyPrice, :dpPercentage, :interestRateSnapshot, :tenorMonths,
-          :monthlyIncome, :existingInstallment, :monthlyInstallment,
-          :maxAffordablePrice)
-       RETURNING simulations_id INTO :id`,
-      {
-        appUsersId: data.appUsersId ?? null,
-        propertiesId: data.propertiesId ?? null,
-        ratesId: data.ratesId,
-        simulationType: data.simulationType,
-        propertyPrice: data.propertyPrice ?? null,
-        dpPercentage: data.dpPercentage ?? null,
-        // Diambil dari gry_rates saat penyimpanan, tidak pernah dari body.
-        interestRateSnapshot: data.interestRateSnapshot,
-        tenorMonths: data.tenorMonths ?? null,
-        monthlyIncome: data.monthlyIncome ?? null,
-        existingInstallment: data.existingInstallment ?? null,
-        monthlyInstallment: data.monthlyInstallment ?? null,
-        maxAffordablePrice: data.maxAffordablePrice ?? null,
-        id: outNumber(),
-      },
-      tx
+    const created = await this.#db.run(() =>
+      Simulation.create(
+        {
+          appUsersId: data.appUsersId ?? null,
+          propertiesId: data.propertiesId ?? null,
+          ratesId: data.ratesId,
+          simulationType: data.simulationType,
+          propertyPrice: data.propertyPrice ?? null,
+          dpPercentage: data.dpPercentage ?? null,
+          // Diambil dari gry_rates saat penyimpanan, tidak pernah dari body.
+          interestRateSnapshot: data.interestRateSnapshot,
+          tenorMonths: data.tenorMonths ?? null,
+          monthlyIncome: pii().encrypt(data.monthlyIncome ?? null),
+          existingInstallment: pii().encrypt(data.existingInstallment ?? null),
+          monthlyInstallment: data.monthlyInstallment ?? null,
+          maxAffordablePrice: data.maxAffordablePrice ?? null,
+        },
+        BaseRepository.options(tx)
+      )
     );
-    return this.findById(result.outBinds.id[0], tx);
+    return this.findById(created.simulationsId, tx);
   }
 
   async listByUser(appUsersId, { simulationType, relatedPropertiesId }, page) {
-    const where = ['s.app_users_id = :appUsersId'];
-    const binds = { appUsersId };
-
-    if (simulationType) {
-      where.push('s.simulation_type = :simulationType');
-      binds.simulationType = simulationType;
-    }
-
+    const where = { appUsersId };
+    if (simulationType) where.simulationType = simulationType;
     if (relatedPropertiesId) {
-      where.push('(s.properties_id = :relatedPropertiesId OR s.properties_id IS NULL)');
-      binds.relatedPropertiesId = relatedPropertiesId;
+      where[Op.or] = [{ propertiesId: relatedPropertiesId }, { propertiesId: null }];
     }
 
-    const clause = where.join(' AND ');
-
-    const total = await this.#db.read(
-      `SELECT COUNT(*) AS total FROM gry_simulations s WHERE ${clause}`,
-      binds
+    const total = await this.#db.run(() => Simulation.count({ where }));
+    const rows = await this.#db.run(() =>
+      Simulation.findAll({
+        attributes: LIST_ATTRIBUTES,
+        include: [{ model: Property, as: 'property', attributes: ['name'], required: false }],
+        where,
+        order: [['createdAt', 'DESC'], ['simulationsId', 'DESC']],
+        ...pageOptions(page),
+        raw: true,
+        nest: true,
+      })
     );
 
-    const rows = await this.#db.read(
-      `SELECT s.simulations_id, s.properties_id, s.rates_id, s.simulation_type,
-              s.property_price, s.dp_percentage, s.interest_rate_snapshot,
-              s.tenor_months, s.monthly_income, s.existing_installment,
-              s.monthly_installment, s.max_affordable_price, s.created_at,
-              p.name AS property_name
-         FROM gry_simulations s
-         LEFT JOIN gry_properties p ON p.properties_id = s.properties_id
-        WHERE ${clause}
-        ORDER BY s.created_at DESC, s.simulations_id DESC
-        ${paginationClause()}`,
-      { ...binds, ...paginationBinds(page) }
-    );
-
-    return {
-      items: BaseRepository.all(rows, toCamel),
-      total: Number(toCamel(total.rows[0]).total),
-    };
+    return { items: rows.map(toSimulation), total };
   }
 
   /**
@@ -123,13 +107,9 @@ class SimulationRepository {
    * antara membaca dan menghapus; satu perintah menutupnya.
    */
   async remove(id, appUsersId, tx) {
-    const result = await this.#db.write(
-      `DELETE FROM gry_simulations
-        WHERE simulations_id = :id AND app_users_id = :appUsersId`,
-      { id, appUsersId },
-      tx
+    return this.#db.run(() =>
+      Simulation.destroy({ where: { simulationsId: id, appUsersId }, ...BaseRepository.options(tx) })
     );
-    return result.rowsAffected ?? 0;
   }
 }
 

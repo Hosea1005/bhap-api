@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>BHAP – Uji Push Notification</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    .muted { color: #6b7280; }
+    button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #0f766e; background: #0f766e; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #0f766e; }
+    button:disabled { opacity: .5; cursor: default; }
+    textarea { width: 100%; height: 90px; font: 12px/1.4 ui-monospace, monospace; padding: 8px; box-sizing: border-box; }
+    .box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 16px 0; }
+    .status { padding: 8px 12px; border-radius: 6px; background: #f3f4f6; }
+    .status.error { background: #fef2f2; color: #991b1b; }
+    .status.ok { background: #ecfdf5; color: #065f46; }
+    .msg { border-left: 3px solid #0f766e; padding: 6px 10px; margin: 8px 0; background: #f9fafb; }
+    pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+  </style>
+  <!-- config.js disalin dari config.example.js (lihat README). -->
+  <script src="./config.js" onerror="window.CONFIG_MISSING = true"></script>
+</head>
+<body>
+  <h1>Uji Push Notification BHAP</h1>
+  <p class="muted">Pengganti aplikasi mobile selama belum ada: browser ini menerima push FCM dari notification-service.</p>
+
+  <div id="opened" class="status ok" hidden></div>
+  <p id="status" class="status">Memeriksa konfigurasi…</p>
+
+  <div class="box">
+    <strong>1. Ambil token FCM</strong>
+    <p class="muted">Browser akan meminta izin menampilkan notifikasi.</p>
+    <button id="enable" disabled>Izinkan notifikasi &amp; ambil token</button>
+    <textarea id="token" readonly placeholder="Token muncul di sini"></textarea>
+    <button id="copy" class="secondary" disabled>Salin token</button>
+  </div>
+
+  <div class="box">
+    <strong>2. Daftarkan token ke backend</strong>
+    <p>Postman <code>N5 · Daftarkan perangkat</code> (login sebagai nasabah pemilik pengajuan) dengan body
+      <code>{"pushToken": "&lt;token&gt;", "platform": "android"}</code>,
+      atau kirim push langsung tanpa backend: <code>npm run push:test -- &lt;token&gt;</code>.</p>
+  </div>
+
+  <div class="box">
+    <strong>3. Push yang diterima</strong>
+    <p class="muted">Tab ini aktif: push dicatat di sini dan ditampilkan sebagai notifikasi. Tab tidak aktif/tertutup: notifikasi muncul dari service worker.</p>
+    <div id="messages"><p class="muted">Belum ada.</p></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js';
+
+    const $ = (id) => document.getElementById(id);
+    const setStatus = (text, kind = '') => { $('status').textContent = text; $('status').className = `status ${kind}`; };
+
+    const opened = new URLSearchParams(location.search).get('applicationsId');
+    if (opened) {
+      $('opened').hidden = false;
+      $('opened').textContent = `Dibuka dari notifikasi: aplikasi mobile akan membuka detail pengajuan applicationsId=${opened}.`;
+    }
+
+    function addMessage(source, payload) {
+      const list = $('messages');
+      if (list.querySelector('p.muted')) list.innerHTML = '';
+      const item = document.createElement('div');
+      item.className = 'msg';
+      const title = payload.notification?.title ?? '(tanpa judul)';
+      item.innerHTML = `<strong></strong> <span class="muted"></span><div></div><pre></pre>`;
+      item.querySelector('strong').textContent = title;
+      item.querySelector('span').textContent = `${new Date().toLocaleTimeString('id-ID')} · ${source}`;
+      item.querySelector('div').textContent = payload.notification?.body ?? '';
+      item.querySelector('pre').textContent = `data: ${JSON.stringify(payload.data ?? {}, null, 2)}`;
+      list.prepend(item);
+    }
+
+    async function main() {
+      const cfg = self.FIREBASE_CONFIG;
+      if (window.CONFIG_MISSING || !cfg?.apiKey || !cfg?.messagingSenderId || !cfg?.appId || !self.FIREBASE_VAPID_KEY) {
+        setStatus('config.js belum ada atau belum lengkap. Salin config.example.js menjadi config.js lalu isi firebaseConfig dan vapidKey.', 'error');
+        return;
+      }
+      if (!(await isSupported())) {
+        setStatus('Browser ini tidak mendukung push FCM. Pakai Chrome, Edge, atau Firefox di http://localhost.', 'error');
+        return;
+      }
+
+      const app = initializeApp(cfg);
+      const messaging = getMessaging(app);
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+
+      onMessage(messaging, (payload) => {
+        addMessage('tab aktif', payload);
+        // Saat tab aktif FCM tidak menampilkan notifikasi sendiri.
+        registration.showNotification(payload.notification?.title ?? 'BHAP', {
+          body: payload.notification?.body ?? '',
+          data: payload.data ?? {},
+        });
+      });
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.source === 'background') addMessage('service worker', event.data.payload);
+      });
+
+      $('enable').disabled = false;
+      setStatus(`Siap. Proyek Firebase: ${cfg.projectId}. Izin notifikasi: ${Notification.permission}.`);
+
+      $('enable').onclick = async () => {
+        try {
+          const permission = await Notification.requestPermission();
+          if (permission !== 'granted') {
+            setStatus('Izin notifikasi ditolak. Izinkan lewat ikon gembok di address bar, lalu coba lagi.', 'error');
+            return;
+          }
+          const token = await getToken(messaging, { vapidKey: self.FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration });
+          $('token').value = token;
+          $('copy').disabled = false;
+          setStatus('Token didapat. Daftarkan lewat N5 atau kirim push uji dengan npm run push:test.', 'ok');
+        } catch (error) {
+          setStatus(`Gagal mengambil token: ${error.message}`, 'error');
+        }
+      };
+      $('copy').onclick = async () => {
+        await navigator.clipboard.writeText($('token').value);
+        setStatus('Token disalin ke clipboard.', 'ok');
+      };
+    }
+
+    main().catch((error) => setStatus(`Error: ${error.message}`, 'error'));
+  </script>
+</body>
+</html>

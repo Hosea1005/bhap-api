@@ -89,6 +89,7 @@ export default Object.freeze({
   'PATCH /notifications/:id/read': ['Tandai satu notifikasi dibaca', 204],
   'PATCH /notifications/read-all': ['Tandai semua notifikasi dibaca', 204],
   'POST /devices': ['Daftarkan token push perangkat (nasabah)', 201],
+  'DELETE /devices/:pushToken': ['Hapus token push perangkat saat logout (nasabah); selalu 204', 204],
 
   'GET /audit-logs': ['Riwayat perubahan bunga, parameter, properti, pengguna'],
 

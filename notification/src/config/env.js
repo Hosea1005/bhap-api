@@ -33,6 +33,7 @@ function oneOf(name, allowed, fallback) {
 
 const isProduction = process.env.NODE_ENV === 'production';
 const emailProvider = oneOf('EMAIL_PROVIDER', ['smtp', 'log'], 'log');
+const pushProvider = oneOf('PUSH_PROVIDER', ['fcm', 'log'], 'log');
 
 const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -80,6 +81,16 @@ const env = Object.freeze({
             password: process.env.SMTP_PASSWORD || null,
           })
         : null,
+  }),
+
+  push: Object.freeze({
+    // log : tidak mengirim, hanya mencatat judul + ujung token (default).
+    // fcm : Firebase Cloud Messaging HTTP v1 (Android dan iOS).
+    provider: pushProvider,
+    // File JSON service account dari konsol Firebase (Project settings ->
+    // Service accounts -> Generate new private key). RAHASIA: simpan di
+    // secrets/ (diabaikan git), jangan di-commit.
+    serviceAccountFile: pushProvider === 'fcm' ? required('FIREBASE_SERVICE_ACCOUNT_FILE') : null,
   }),
 
   // Tautan di email menuju aplikasi web.

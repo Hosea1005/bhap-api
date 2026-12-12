@@ -18,6 +18,14 @@ const AUDITED_FIELDS = Object.freeze([
   'bathrooms',
   'landArea',
   'buildingArea',
+  'clusterTower',
+  'blockFloor',
+  'electricityWatt',
+  'hasPdamLine',
+  'hasPhoneLine',
+  'certificateType',
+  'subsidyStatus',
+  'facilities',
 ]);
 
 class PropertyService {
@@ -84,7 +92,7 @@ class PropertyService {
 
     const id = await this.unitOfWork.run(async (tx) => {
       const newId = await this.properties.create(data, tx);
-      const created = await this.properties.findById(newId, tx);
+      const created = await this.properties.findForAudit(newId, tx);
       await this.#audit(newId, {}, created, AUDITED_FIELDS, actor, tx);
       return newId;
     });
@@ -93,7 +101,7 @@ class PropertyService {
 
   /** F5. */
   async updateProperty({ id, actor, ...patch }) {
-    const before = await this.properties.findById(id);
+    const before = await this.properties.findForAudit(id);
     if (!before) throw new NotFoundError('Properti tidak ditemukan.');
 
     if (patch.developersId !== undefined && Number(patch.developersId) !== Number(before.developersId)) {
@@ -106,7 +114,7 @@ class PropertyService {
 
     await this.unitOfWork.run(async (tx) => {
       await this.properties.update(id, patch, tx);
-      const after = await this.properties.findById(id, tx);
+      const after = await this.properties.findForAudit(id, tx);
       const fields = AUDITED_FIELDS.filter((field) => patch[field] !== undefined);
       await this.#audit(id, before, after, fields, actor, tx);
     });

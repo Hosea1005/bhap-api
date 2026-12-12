@@ -14,7 +14,9 @@
     "dev": "node --watch src/server.js",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
-    "test": "node --test test/**/*.test.js"
+    "test": "node --test test/**/*.test.js",
+    "push:page": "node tools/push-test/serve.mjs",
+    "push:test": "node scripts/push-test.mjs"
   },
   "dependencies": {
     "amqplib": "^2.4.3",
@@ -23,6 +25,7 @@
     "oracledb": "^6.10.0",
     "pino": "^10.4.0",
     "pino-loki": "^2.6.0",
+    "sequelize": "^6.37.8",
     "zod": "^3.25.76"
   },
   "devDependencies": {

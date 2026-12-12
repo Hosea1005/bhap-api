@@ -108,6 +108,13 @@ const env = Object.freeze({
     audience: process.env.JWT_AUDIENCE || 'bhap-business',
   }),
 
+  // Kunci enkripsi kolom data nasabah (src/database/FieldCipher.js). HARUS
+  // sama dengan app.field-encryption-key di service auth: kolom phone
+  // ditulis auth dan dibaca bhap-api. Kunci hilang = data terenkripsi hilang.
+  security: Object.freeze({
+    fieldEncryptionKey: required('FIELD_ENCRYPTION_KEY'),
+  }),
+
   storage: Object.freeze({
     // 'local' (default, tanpa setup apa pun) atau 'supabase'. Lihat
     // src/container.js dan README bagian "Penyimpanan berkas".

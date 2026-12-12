@@ -1,6 +1,8 @@
 package bhapi.api.auth.model;
 
 import jakarta.persistence.*;
+import bhapi.api.auth.security.EncryptedStringConverter;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,11 +25,23 @@ public class AppUser {
     @Column(name = "app_users_id")
     private Long id;
 
+    /** Disimpan terenkripsi (sql/04-pii-name-email.sql); entity memegang nama aslinya. */
     @Column(nullable = false)
+    @Convert(converter = EncryptedStringConverter.class)
     private String name;
 
-    @Column(nullable = false, unique = true)
+    /**
+     * Disimpan terenkripsi. Karena ciphertext selalu berbeda, pencarian dan
+     * UNIQUE memakai {@link #emailHash}, yang diisi otomatis dari email ini.
+     */
+    @Column(nullable = false)
+    @Convert(converter = EncryptedStringConverter.class)
     private String email;
+
+    /** Blind index email (HMAC-SHA256, UNIQUE). Jangan diisi manual. */
+    @Column(name = "email_hash", nullable = false)
+    @Setter(AccessLevel.NONE)
+    private String emailHash;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
@@ -36,6 +50,8 @@ public class AppUser {
     @Column(nullable = false)
     private String role;
 
+    /** Disimpan terenkripsi (sql/03-pii-phone.sql); entity memegang nomor aslinya. */
+    @Convert(converter = EncryptedStringConverter.class)
     private String phone;
 
     /** Oracle NUMBER(1): 1 = aktif, 0 = nonaktif. Bukan boolean asli. */
@@ -79,6 +95,17 @@ public class AppUser {
      */
     public static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Blind index untuk email apa pun -- dipakai saat menyimpan DAN mencari. */
+    public static String emailIndex(String email) {
+        return EncryptedStringConverter.crypto().blindIndex(normalizeEmail(email));
+    }
+
+    @PrePersist
+    @PreUpdate
+    void refreshEmailHash() {
+        this.emailHash = emailIndex(email);
     }
 
     public boolean isActiveUser() {

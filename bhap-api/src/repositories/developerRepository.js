@@ -1,27 +1,27 @@
 import BaseRepository from '../database/BaseRepository.js';
-import {
-  toCamel,
-  toBoolean,
-  fromBoolean,
-  toDateOnly,
-  outNumber,
-  inNumber,
-  paginationClause,
-  paginationBinds,
-} from '../database/mapper.js';
+import { plain, toBoolean, fromBoolean, toDateOnly, pageOptions } from '../database/mapper.js';
+import { Developer } from '../database/models/index.js';
+import { now, toDate, subquery, equalsTrimIgnoreCase } from '../database/sql.js';
 
 /**
  * gry_developers: name, contact_person, phone, is_active, created_at
  * + email, address, pks_valid_until, updated_at (sql/12-handoff.sql).
  */
 
-const DEV_COLUMNS = `
-  d.developers_id, d.name, d.contact_person, d.phone, d.email, d.address,
-  d.pks_valid_until, d.is_active, d.created_at, d.updated_at,
-  (SELECT COUNT(*) FROM gry_properties p WHERE p.developers_id = d.developers_id) AS property_count`;
+const ATTRIBUTES = [
+  'developersId', 'name', 'contactPerson', 'phone', 'email', 'address',
+  'pksValidUntil', 'isActive', 'createdAt', 'updatedAt',
+  // Seluruh properti developer, termasuk yang INACTIVE.
+  subquery(
+    'SELECT COUNT(*) FROM gry_properties p WHERE p.developers_id = "Developer"."DEVELOPERS_ID"',
+    'propertyCount'
+  ),
+];
+
+const ORDER = [['name', 'ASC'], ['developersId', 'ASC']];
 
 function toDeveloper(row) {
-  const r = toCamel(row);
+  const r = plain(row);
   return {
     developersId: r.developersId,
     name: r.name,
@@ -42,36 +42,26 @@ class DeveloperRepository {
   #db = new BaseRepository();
 
   async findById(id, tx) {
-    const result = await this.#db.read(
-      `SELECT ${DEV_COLUMNS} FROM gry_developers d WHERE d.developers_id = :id`,
-      { id },
-      tx
+    const row = await this.#db.run(() =>
+      Developer.findByPk(id, { attributes: ATTRIBUTES, raw: true, ...BaseRepository.options(tx) })
     );
-    return BaseRepository.first(result, toDeveloper);
+    return row ? toDeveloper(row) : null;
   }
 
   async list(page) {
-    const total = await this.#db.read('SELECT COUNT(*) AS total FROM gry_developers');
-    const rows = await this.#db.read(
-      `SELECT ${DEV_COLUMNS} FROM gry_developers d
-        ORDER BY d.name ASC, d.developers_id ASC
-        ${paginationClause()}`,
-      paginationBinds(page)
+    const total = await this.#db.run(() => Developer.count());
+    const rows = await this.#db.run(() =>
+      Developer.findAll({ attributes: ATTRIBUTES, order: ORDER, ...pageOptions(page), raw: true })
     );
-    return {
-      items: BaseRepository.all(rows, toDeveloper),
-      total: Number(toCamel(total.rows[0]).total),
-    };
+    return { items: rows.map(toDeveloper), total };
   }
 
   /** E1 publik: developer aktif saja, untuk pilihan filter katalog. */
   async listPublic() {
-    const rows = await this.#db.read(
-      `SELECT ${DEV_COLUMNS} FROM gry_developers d
-        WHERE d.is_active = 1
-        ORDER BY d.name ASC, d.developers_id ASC`
+    const rows = await this.#db.run(() =>
+      Developer.findAll({ attributes: ATTRIBUTES, where: { isActive: 1 }, order: ORDER, raw: true })
     );
-    return BaseRepository.all(rows, (row) => {
+    return rows.map((row) => {
       const developer = toDeveloper(row);
       return {
         developersId: developer.developersId,
@@ -82,62 +72,50 @@ class DeveloperRepository {
   }
 
   async findByName(name, tx) {
-    const result = await this.#db.read(
-      `SELECT developers_id FROM gry_developers WHERE UPPER(TRIM(name)) = UPPER(TRIM(:name))`,
-      { name },
-      tx
+    const row = await this.#db.run(() =>
+      Developer.findOne({
+        attributes: ['developersId'],
+        where: equalsTrimIgnoreCase('Developer.NAME', name),
+        raw: true,
+        ...BaseRepository.options(tx),
+      })
     );
-    return BaseRepository.first(result, (row) => toCamel(row));
+    return row ? plain(row) : null;
   }
 
   async create({ name, contactPerson, phone, email, address, pksValidUntil }, tx) {
-    const result = await this.#db.write(
-      `INSERT INTO gry_developers (name, contact_person, phone, email, address, pks_valid_until)
-       VALUES (:name, :contactPerson, :phone, :email, :address, TO_DATE(:pksValidUntil, 'YYYY-MM-DD'))
-       RETURNING developers_id INTO :id`,
-      {
-        name,
-        contactPerson: contactPerson ?? null,
-        phone: phone ?? null,
-        email: email ?? null,
-        address: address ?? null,
-        pksValidUntil: pksValidUntil ?? null,
-        id: outNumber(),
-      },
-      tx
+    const created = await this.#db.run(() =>
+      Developer.create(
+        {
+          name,
+          contactPerson: contactPerson ?? null,
+          phone: phone ?? null,
+          email: email ?? null,
+          address: address ?? null,
+          pksValidUntil: toDate(pksValidUntil),
+        },
+        BaseRepository.options(tx)
+      )
     );
-    return this.findById(result.outBinds.id[0], tx);
+    return this.findById(created.developersId, tx);
   }
 
   /**
-   * pksValidUntil: undefined = tidak diubah, null = dikosongkan. Karena itu
-   * kolom ini tidak memakai COALESCE seperti kolom lain.
+   * PATCH: field null/undefined tidak diubah. pksValidUntil: undefined = tidak
+   * diubah, null = dikosongkan.
    */
   async update(id, { name, contactPerson, phone, email, address, pksValidUntil, isActive }, tx) {
-    await this.#db.write(
-      `UPDATE gry_developers
-          SET name = COALESCE(:name, name),
-              contact_person = COALESCE(:contactPerson, contact_person),
-              phone = COALESCE(:phone, phone),
-              email = COALESCE(:email, email),
-              address = COALESCE(:address, address),
-              pks_valid_until = CASE WHEN :pksSet = 1 THEN TO_DATE(:pksValidUntil, 'YYYY-MM-DD')
-                                     ELSE pks_valid_until END,
-              is_active = COALESCE(:isActive, is_active),
-              updated_at = SYSTIMESTAMP
-        WHERE developers_id = :id`,
-      {
-        id,
-        name: name ?? null,
-        contactPerson: contactPerson ?? null,
-        phone: phone ?? null,
-        email: email ?? null,
-        address: address ?? null,
-        pksSet: pksValidUntil === undefined ? 0 : 1,
-        pksValidUntil: pksValidUntil ?? null,
-        isActive: inNumber(fromBoolean(isActive)),
-      },
-      tx
+    const values = { updatedAt: now() };
+    if (name != null) values.name = name;
+    if (contactPerson != null) values.contactPerson = contactPerson;
+    if (phone != null) values.phone = phone;
+    if (email != null) values.email = email;
+    if (address != null) values.address = address;
+    if (pksValidUntil !== undefined) values.pksValidUntil = toDate(pksValidUntil);
+    if (isActive != null) values.isActive = fromBoolean(isActive);
+
+    await this.#db.run(() =>
+      Developer.update(values, { where: { developersId: id }, ...BaseRepository.options(tx) })
     );
     return this.findById(id, tx);
   }

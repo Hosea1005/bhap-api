@@ -1,22 +1,25 @@
+import fs from 'node:fs';
 import http from 'node:http';
 
 import env from './config/env.js';
 import logger from './utils/logger.js';
-import { createPool, closePool, ping } from './database/connection.js';
+import { initDatabase, closeDatabase, ping } from './database/connection.js';
 import NotificationRepository from './repositories/notificationRepository.js';
 import SmtpEmailSender from './email/SmtpEmailSender.js';
 import LogEmailSender from './email/LogEmailSender.js';
+import FcmPushSender from './push/FcmPushSender.js';
+import LogPushSender from './push/LogPushSender.js';
 import NotificationService from './notifications/notificationService.js';
 import NotificationConsumer from './messaging/consumer.js';
 
 /**
  * notification-service: mendengarkan event bhap-api di RabbitMQ dan
- * mengirim email ke pemohon. Tidak punya API publik -- hanya /health untuk
+ * mengirim email serta push notification ke pemohon. Tidak punya API publik -- hanya /health untuk
  * pemantauan (tidak lewat gateway).
  */
 async function main() {
-  await createPool(env.database);
-  logger.info({ connectString: env.database.connectString }, 'pool database siap');
+  await initDatabase(env.database);
+  logger.info({ connectString: env.database.connectString }, 'database (sequelize) siap');
 
   const emailSender =
     env.email.provider === 'smtp'
@@ -24,9 +27,14 @@ async function main() {
       : new LogEmailSender(logger);
   logger.info({ provider: env.email.provider }, 'pengirim email siap');
 
+  const pushSender =
+    env.push.provider === 'fcm' ? new FcmPushSender(readServiceAccount(env.push.serviceAccountFile)) : new LogPushSender(logger);
+  logger.info({ provider: env.push.provider }, 'pengirim push siap');
+
   const service = new NotificationService({
     notifications: new NotificationRepository(),
     emailSender,
+    pushSender,
     appBaseUrl: env.appBaseUrl,
     logger,
   });
@@ -36,6 +44,23 @@ async function main() {
 
   const health = startHealthServer(consumer);
   setupGracefulShutdown({ consumer, emailSender, health });
+}
+
+/**
+ * Membaca service account Firebase. Pesan error sengaja tidak memuat isi
+ * file (ada kunci privat di dalamnya).
+ */
+function readServiceAccount(file) {
+  let json;
+  try {
+    json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new Error(`FIREBASE_SERVICE_ACCOUNT_FILE tidak bisa dibaca sebagai JSON (${file}): ${error.code ?? error.name}`);
+  }
+  if (json.type !== 'service_account') {
+    throw new Error(`FIREBASE_SERVICE_ACCOUNT_FILE bukan service account Firebase (${file}).`);
+  }
+  return json;
 }
 
 /** GET /health -> 200 kalau RabbitMQ dan database tersambung, selain itu 503. */
@@ -79,7 +104,7 @@ function setupGracefulShutdown({ consumer, emailSender, health }) {
       await consumer.close();
       health.close();
       await emailSender.close();
-      await closePool();
+      await closeDatabase();
       logger.info('shutdown selesai');
       process.exit(0);
     } catch (error) {

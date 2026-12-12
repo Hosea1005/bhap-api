@@ -54,12 +54,14 @@ LEFT   JOIN gry_applications a ON a.rates_id = r.rates_id
 WHERE  a.applications_id IS NULL
 AND    r.rate_name NOT LIKE 'UJI%'
 UNION ALL
-SELECT 'nasabah tanpa pengajuan', u.name
+-- Nama dan email nasabah terenkripsi (enc:v1), jadi yang ditampilkan id-nya
+-- dan akun UJI dikenali dari password_hash simulasi buatan 04-test-data.sql.
+SELECT 'nasabah tanpa pengajuan', 'app_users_id ' || u.app_users_id
 FROM   gry_app_users u
 LEFT   JOIN gry_applications a ON a.app_users_id = u.app_users_id
 WHERE  a.applications_id IS NULL
 AND    u.role = 'NASABAH'
-AND    u.email NOT LIKE 'uji%';
+AND    u.password_hash <> 'HASH-SIMULASI-BUKAN-PASSWORD';
 
 
 -- =============================================================================
@@ -136,7 +138,8 @@ JOIN   gry_app_users u ON u.app_users_id = a.app_users_id
 WHERE  u.role <> 'NASABAH'
 UNION ALL
 -- 9. Verifikator dokumen dan pemutus pengajuan harus ber-role STAFF
-SELECT 'verifikator atau pemutus bukan staf', u.email
+-- (email terenkripsi, jadi yang ditampilkan id user)
+SELECT 'verifikator atau pemutus bukan staf', 'app_users_id ' || u.app_users_id
 FROM   gry_app_users u
 WHERE  u.role <> 'STAFF'
 AND    (EXISTS (SELECT 1 FROM gry_documents d WHERE d.verified_by = u.app_users_id)
@@ -156,7 +159,10 @@ AND    (EXISTS (SELECT 1 FROM gry_documents d WHERE d.verified_by = u.app_users_
 --    9 dari 50.000 itulah yang membuat perbedaan plan sebelum/sesudah index
 --    terlihat jelas.
 --    Nilai contoh: akun test uji0001, bulan Maret 2026.
---    Pada backend, email diganti id nasabah yang sedang login:
+--    Email terenkripsi (enc:v1, IV acak) sehingga tidak bisa dicari dengan "=";
+--    id uji0001 diambil dari pengajuan UJI-000500 miliknya (04-test-data.sql:
+--    pengajuan ke-n milik uji(MOD(n,500)+1)), lewat index unik application_number.
+--    Pada backend, subquery ini diganti id nasabah yang sedang login:
 --        WHERE a.app_users_id = :user_id AND a.submitted_at >= :dari AND ...
 -- =============================================================================
 CREATE OR REPLACE VIEW gry_query_utama AS
@@ -168,8 +174,8 @@ SELECT a.applications_id,
        a.submitted_at,
        a.decided_at
 FROM   gry_applications a
-WHERE  a.app_users_id = (SELECT u.app_users_id FROM gry_app_users u
-                         WHERE  u.email = 'uji0001@example.com')
+WHERE  a.app_users_id = (SELECT x.app_users_id FROM gry_applications x
+                         WHERE  x.application_number = 'UJI-000500')
 AND    a.submitted_at >= TIMESTAMP '2026-03-01 00:00:00'
 AND    a.submitted_at <  TIMESTAMP '2026-04-01 00:00:00';
 

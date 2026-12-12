@@ -5,4 +5,9 @@ const registerDevice = z.object({
   platform: z.enum(['android', 'ios']),
 });
 
-export { registerDevice };
+// N6: token di path, mis. DELETE /devices/{encodeURIComponent(token)}.
+const deviceTokenParams = z.object({
+  pushToken: registerDevice.shape.pushToken,
+});
+
+export { registerDevice, deviceTokenParams };

@@ -172,6 +172,7 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | N3 | `PATCH /notifications/read-all` | NASABAH | 204 |
 | N4 | `GET /notifications/unread-count` | NASABAH | 200 |
 | N5 | `POST /devices` | NASABAH | 201 |
+| N6 | `DELETE /devices/{pushToken}` | NASABAH | 204 |
 | O1 | `GET /dashboard/summary` | STAFF, ADMIN | 200 |
 | O2 | `GET /dashboard/by-city` | STAFF, ADMIN | 200 |
 | O3 | `GET /dashboard/attention` | ADMIN | 200 |
@@ -282,8 +283,27 @@ Contoh item F1:
 `monthlyInstallmentFrom` dihitung dari asumsi pratinjau G4 (`previewAssumption`: DP, tenor, produk bunga);
 `null` bila produk bunga pratinjau nonaktif.
 
-**F2** — bentuk F1 + `description`, `address`, `developer{developersId, name, propertyCount}`, `images[]`.
+**F2** — bentuk F1 + `description`, `address`, informasi properti, `facilities[]`,
+`developer{developersId, name, propertyCount}`, `images[]`.
 Untuk STAFF/ADMIN `developer` juga berisi `phone` dan `email`.
+
+Informasi properti dan fasilitas (semua boleh `null` untuk properti lama; label tampilan dibentuk FE):
+
+| Label di layar | Field | Contoh nilai → tampilan |
+|---|---|---|
+| Cluster/Tower | `clusterTower` | `"KOMERSIL"` |
+| Blok/Lantai | `blockFloor` | `"AA"` |
+| Alamat | `address` | `"Jl. Anak Air"` |
+| Jenis Properti | `type` | `"RUMAH"` → Rumah, `"RUKO"` → Ruko |
+| Daya Listrik | `electricityWatt` | `1300` → 1.300 Watt |
+| Jalur PDAM | `hasPdamLine` | `true` → Ada, `false` → Tidak Ada |
+| Jalur Telepon | `hasPhoneLine` | `true` → Ada, `false` → Tidak Ada |
+| Sertifikat Unit | `certificateType` | `"SHM"`, `"SHGB"`, `"SHMSRS"` |
+| Status Properti | `subsidyStatus` | `"SUBSIDI"` → Subsidi, `"NON_SUBSIDI"` → Non Subsidi |
+| Fasilitas | `facilities` | `["Jalur Listrik", "Jalur PDAM", "Ruang Keluarga"]` (urut tampil) |
+
+`subsidyStatus` berbeda dari `status` (ketersediaan: AVAILABLE/SOLD/INACTIVE).
+Field ini hanya ada di F2 (dan respons F4/F5/F6), tidak di daftar F1.
 Properti INACTIVE → 404 untuk publik dan NASABAH, terbaca oleh STAFF/ADMIN.
 
 **F3** — `[{ "propertyImagesId", "imageUrl", "isPrimary", "displayOrder" }]`. `imageUrl` relatif terhadap host gateway.
@@ -291,7 +311,10 @@ Properti INACTIVE → 404 untuk publik dan NASABAH, terbaca oleh STAFF/ADMIN.
 **F10** — `[{ "city", "province", "propertyCount" }]`, kota dengan properti AVAILABLE.
 
 **F4** — `name*`, `developersId*`, `price*`, `city*`, `province*`, `address*`, `bedrooms*`, `bathrooms*`,
-`landArea*`, `buildingArea*`, `type*`, `area`, `description`, `status`. **F5** — sama, opsional.
+`landArea*`, `buildingArea*`, `type*`, `area`, `description`, `status`, `clusterTower`, `blockFloor`,
+`electricityWatt`, `hasPdamLine`, `hasPhoneLine`, `certificateType`, `subsidyStatus`, `facilities`
+(array nama, maks. 30, tanpa duplikat). **F5** — sama, opsional; `facilities` yang dikirim mengganti
+seluruh daftar (`[]` mengosongkan), tidak dikirim berarti tidak berubah.
 **F6** — `status*`; INACTIVE ditolak 422 bila masih ada pengajuan aktif. Semua tercatat di audit log.
 
 **F7** — multipart, field berkas `file` (JPG/PNG ≤ 5 MB), `displayOrder`, `isPrimary`.
@@ -453,7 +476,23 @@ Baris dengan `event` terisi bukan perpindahan status (misalnya dokumen diunggah 
 **N5** — `pushToken*`, `platform*` (`android`/`ios`). Respons 201:
 `{ "devicesId": 1, "platform": "android", "registeredAt": "…" }`.
 Token yang sama didaftarkan ulang memperbarui baris yang sama dan memindahkannya ke pengguna yang login.
-Pengiriman push belum ada (MVP cukup in-app).
+Daftarkan ulang setiap kali aplikasi dibuka: hanya token yang didaftarkan dalam 60 hari terakhir yang dikirimi push.
+
+**N6** `DELETE /devices/{pushToken}` (NASABAH) — panggil saat logout; token di-encode dengan `encodeURIComponent`.
+Selalu 204, termasuk untuk token yang tidak ada atau milik pengguna lain (tidak ada yang dihapus).
+
+**Push notification** dikirim notification-service lewat Firebase Cloud Messaging setiap status pengajuan
+berubah (status yang sama dengan email), ke semua HP nasabah yang terdaftar:
+
+```json
+{ "notification": { "title": "Selamat, Pengajuan Disetujui",
+                    "body": "Selamat! Pengajuan KPR KPR-2026-0002 disetujui. Petugas akan segera menghubungi kamu." },
+  "data": { "type": "APPLICATION_STATUS", "applicationsId": "81",
+            "applicationNumber": "KPR-2026-0002", "toStatus": "APPROVED" } }
+```
+
+Saat notifikasi diketuk, buka detail pengajuan `data.applicationsId`. Semua nilai `data` berupa string (aturan FCM).
+Panduan integrasi lengkap untuk aplikasi mobile: [PUSH-NOTIFICATION-MOBILE.md](PUSH-NOTIFICATION-MOBILE.md).
 
 ### O. Dashboard
 
@@ -577,7 +616,7 @@ UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
 | T4 — STAFF dibatasi per cabang | STAFF melihat semua cabang |
 | T12 — email undangan & set password | akun dibuat `PENDING` dengan password acak; belum ada email |
 | Integrasi wondr (B3, I4, I5) | dari data BHAP sendiri (lihat atas) |
-| N5 — pengiriman push | token tersimpan; pengiriman belum ada |
+| N5 — pengiriman push | lewat FCM; butuh service account Firebase (`PUSH_PROVIDER=fcm`), tanpa itu hanya dicatat ke log |
 
 ## 12. Endpoint di luar handoff
 
