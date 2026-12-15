@@ -6,9 +6,9 @@ import {
   InvalidStateTransitionError,
   ValidationError,
   BusinessRuleError,
+  UnitQuotaExhaustedError,
 } from '../errors/index.js';
 import {
-  APPLICATION_STATUS,
   APPROVAL_ACTION,
   RISK_TIER,
   ACTOR_ROLE,
@@ -34,12 +34,24 @@ class DecisionService {
    *   scores: import('../repositories/scoreRepository.js').default,
    *   statusHistory: import('../repositories/statusHistoryRepository.js').default,
    *   revisionRequests?: import('../repositories/revisionRequestRepository.js').default,
+   *   properties?: import('../repositories/propertyRepository.js').default,
    *   unitOfWork: import('../database/UnitOfWork.js').default,
    *   parameters?: {get: () => Promise<object>},
    *   now?: () => number
    * }} deps
    */
-  constructor({ applications, approvals, scores, statusHistory, revisionRequests, unitOfWork, parameters, now = Date.now }) {
+  constructor({
+    applications,
+    approvals,
+    scores,
+    statusHistory,
+    revisionRequests,
+    properties,
+    unitOfWork,
+    parameters,
+    now = Date.now,
+  }) {
+    this.properties = properties;
     this.applications = applications;
     this.approvals = approvals;
     this.scores = scores;
@@ -55,9 +67,9 @@ class DecisionService {
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
 
     const to = statusMachine.statusForAction(action);
-    // Hanya saat UNDER_REVIEW. DOCUMENT_VERIFICATION -> DOCUMENT_REVISION memang
-    // sah di state machine, tapi itu jalur J4, bukan keputusan petugas.
-    if (application.status !== APPLICATION_STATUS.UNDER_REVIEW) {
+    // APPROVE/REQUEST_REVISION hanya saat UNDER_REVIEW; REJECT juga boleh dari
+    // SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION (statusMachine.DECISION_SOURCES).
+    if (!statusMachine.canDecide(application.status, action)) {
       throw new InvalidStateTransitionError(application.status, to);
     }
     statusMachine.assertTransition(application.status, to);
@@ -119,6 +131,8 @@ class DecisionService {
 
     const from = application.status;
     return this.unitOfWork.run(async (tx) => {
+      if (action === APPROVAL_ACTION.APPROVE) await this.#assertUnitAvailable(application.propertiesId, tx);
+
       const moved = await this.applications.transitionStatus(
         applicationsId,
         from,
@@ -133,6 +147,10 @@ class DecisionService {
       await this.approvals.create(record, tx);
       if (action === APPROVAL_ACTION.REQUEST_REVISION) {
         await this.revisionRequests?.createMany(applicationsId, requestedDocs, actor.appUsersId, tx);
+      }
+      if (action === APPROVAL_ACTION.REJECT) {
+        // Ditolak dari DOCUMENT_REVISION: permintaan revisi yang masih terbuka ditutup.
+        await this.revisionRequests?.resolveAll(applicationsId, tx);
       }
       await this.statusHistory.create(
         {
@@ -155,6 +173,23 @@ class DecisionService {
         decidedAt: updated?.decidedAt ?? null,
       };
     });
+  }
+
+  /**
+   * A1: properti berkuota harus masih punya unit. Baris properti dikunci
+   * (FOR UPDATE) sampai transaksi selesai, jadi dua approve untuk unit
+   * terakhir tidak bisa sama-sama lolos.
+   */
+  async #assertUnitAvailable(propertiesId, tx) {
+    if (!this.properties) return;
+    const quota = await this.properties.lockQuota(propertiesId, tx);
+    if (quota && quota.unitsRemaining === 0) {
+      throw new UnitQuotaExhaustedError({
+        propertiesId: Number(propertiesId),
+        unitQuota: quota.unitQuota,
+        unitsRemaining: 0,
+      });
+    }
   }
 }
 

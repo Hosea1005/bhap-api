@@ -40,6 +40,9 @@ const createApplication = z.object({
   }),
   previousApplicationsId: id.optional(),
   reuseDocumentIds: z.array(id).max(4).optional(),
+  // B1: id dari POST /confirmations yang sudah APPROVED. Wajib bila
+  // REQUIRE_APPLICATION_CONFIRMATION=true.
+  confirmationId: z.string().trim().min(1).max(40).optional(),
 });
 
 const SORTS = ['submittedAt', '-submittedAt', 'decidedAt', '-decidedAt'];
@@ -62,11 +65,16 @@ const requestConfirmation = z.object({
   wondrConfirmationToken: z.string().trim().min(1).max(500).optional(),
 });
 
-const confirmationParams = z.object({ id, confirmationId: z.string().trim().min(1).max(40) });
+const confirmationId = z.string().trim().min(1).max(40);
+const confirmationParams = z.object({ id, confirmationId });
+
+// B1: konfirmasi sebelum pengajuan, body sama dengan I4.
+const preConfirmationParams = z.object({ confirmationId });
 
 export {
   createApplication,
   searchApplications,
   requestConfirmation,
   confirmationParams,
+  preConfirmationParams,
 };

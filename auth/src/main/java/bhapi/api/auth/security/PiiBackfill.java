@@ -16,7 +16,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Saat start: mengenkripsi data akun lama yang masih plaintext di gry_app_users
- * (nama, email, nomor HP) dan mengisi email_hash (blind index untuk login).
+ * (nama, email, nomor HP, nomor rekening) dan mengisi email_hash (blind index
+ * untuk login).
  *
  * Idempoten (hanya baris tanpa prefix enc:v1: atau tanpa email_hash) dan murah
  * setelah putaran pertama. Kalau kolomnya belum disiapkan (sql/03-pii-phone.sql,
@@ -60,10 +61,27 @@ public class PiiBackfill implements ApplicationRunner {
                     row.get("APP_USERS_ID"));
             }
             if (!rows.isEmpty()) log.info("event=pii_backfill_done table=gry_app_users rows={}", rows.size());
+            encryptAccountNumbers();
             encryptOutboxPayloads();
         } catch (RuntimeException e) {
             log.error("event=pii_backfill_failed reason={}", e.getMessage());
         }
+    }
+
+    /** gry_app_users.account_number (sql/05-wondr-account.sql) yang masih plaintext. */
+    private void encryptAccountNumbers() {
+        Integer present = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM user_tab_columns WHERE table_name = 'GRY_APP_USERS' AND column_name = 'ACCOUNT_NUMBER'",
+            Integer.class);
+        if (present == null || present == 0) return;
+        List<Map<String, Object>> rows = jdbc.queryForList(
+            "SELECT app_users_id, account_number FROM gry_app_users "
+                + "WHERE account_number IS NOT NULL AND account_number" + NOT_ENCRYPTED);
+        for (Map<String, Object> row : rows) {
+            jdbc.update("UPDATE gry_app_users SET account_number = ? WHERE app_users_id = ?",
+                crypto.encrypt((String) row.get("ACCOUNT_NUMBER")), row.get("APP_USERS_ID"));
+        }
+        if (!rows.isEmpty()) log.info("event=pii_backfill_done table=gry_app_users column=account_number rows={}", rows.size());
     }
 
     /** Event lama di outbox auth menyimpan nama/email apa adanya; enkripsi field-nya. */

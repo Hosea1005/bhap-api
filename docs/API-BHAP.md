@@ -153,6 +153,8 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | H1 | `POST /simulations/installment` | Publik | 200 |
 | H2 | `POST /simulations/affordability` | Publik | 200 |
 | H3 | `POST /simulations` | NASABAH | 201 |
+| I0 | `POST /confirmations` | NASABAH | 201 |
+| I0b | `GET /confirmations/{confirmationId}` | NASABAH (pemilik) | 200 |
 | I1 | `POST /applications` | NASABAH (sudah C1) | 201 |
 | I2 | `GET /applications` | NASABAH (miliknya), STAFF, ADMIN | 200 |
 | I3 | `GET /applications/{id}` | Pemilik, STAFF, ADMIN | 200 |
@@ -224,7 +226,7 @@ menunggu SMTP, dan kegagalan SMTP tidak membatalkan registrasi.
 
 ```json
 { "data": {
-  "nikMasked": "3171 •••• •••• 0123", "accountMasked": null, "birthDate": "1986-02-18",
+  "nikMasked": "3171 •••• •••• 0123", "accountMasked": "•••• 7801", "birthDate": "1986-02-18",
   "address": "JL. PASTI CEPAT A7/66, RT/RW 007/008, PEGADUNGAN, KALIDERES",
   "maritalStatus": "MENIKAH", "companyName": null,
   "phoneMasked": "0812 •••• 1111", "emailMasked": "and•••@example.com"
@@ -232,22 +234,32 @@ menunggu SMTP, dan kegagalan SMTP tidak membatalkan registrasi.
 ```
 
 Sumber: pengajuan terakhir (didahulukan), lalu identitas hasil baca KTP, lalu akun.
-NIK utuh tidak pernah dikirim. Field tanpa sumber bernilai `null`. 403 CONSENT_REQUIRED bila C1 belum.
+`accountMasked` dari `gry_app_users.account_number` (terenkripsi; auth `sql/05-wondr-account.sql`), `null` bila belum diisi.
+NIK dan nomor rekening utuh tidak pernah dikirim. Field tanpa sumber bernilai `null`. 403 CONSENT_REQUIRED bila C1 belum.
 
 **B4** — query `role`, `isActive`, `q` (nama/email), `page`, `pageSize`. Daftar berpaginasi berisi bentuk B1.
 
 **B6** — `name*`, `email*`, `role*` (`STAFF`|`ADMIN`), `branchesId` (wajib untuk STAFF), `phone`, `password`.
-Tanpa `password` → `invitationStatus: "PENDING"` (email undangan belum ada, lihat §11).
+Dengan `password` (8–100 karakter) akun langsung aktif dan bisa login: ini cara yang dipakai web
+sekarang (admin menetapkan kata sandi awal, staf menggantinya lewat `PATCH /users/me/password`).
+Tanpa `password` → `invitationStatus: "PENDING"` dan belum bisa login (email undangan belum ada, lihat §11).
 
 **B7** — `role`, `branchesId` (minimal satu). **B5** — `isActive*`. Keduanya dicatat di audit log
 dan menonaktifkan akun mencabut semua sesinya.
 
 ### D. Cabang
 
-**D1** — query `city`, `q`, `includeInactive` (berlaku hanya dengan token ADMIN). Contoh item:
-`{ "branchesId": 1, "name": "KC Bekasi (dummy)", "address": "…", "city": "Bekasi", "estimatedProcessingDays": 7, "isActive": true }`.
+**D1** — query `city`, `q`, `includeInactive` (berlaku hanya dengan token ADMIN), `pageSize`, dan titik asal
+jarak: `propertiesId` (lokasi rumah) **atau** `latitude` + `longitude`. Contoh item:
+`{ "branchesId": 1, "name": "KC Bekasi (dummy)", "address": "…", "city": "Bekasi", "estimatedProcessingDays": 7, "isActive": true, "latitude": -6.2486, "longitude": 106.9919 }`.
 
-**D2** — `name*`, `address*`, `city*`, `estimatedProcessingDays` (1–90), `isActive`. **D3** — field yang sama, semua opsional.
+Dengan titik asal, setiap item juga membawa `distanceKm` (jarak garis lurus, 1 desimal, **bukan** jarak
+tempuh jalan) dan daftar diurutkan dari yang terdekat. Cabang tanpa koordinat ada di akhir dengan
+`distanceKm: null`; properti tanpa koordinat membuat semua `distanceKm` `null` (urut nama).
+Contoh: `GET /branches?propertiesId=247` → `[{ "name": "KC Bekasi (dummy)", …, "distanceKm": 1.8 }, …]`.
+
+**D2** — `name*`, `address*`, `city*`, `estimatedProcessingDays` (1–90), `isActive`, `latitude` + `longitude`
+(dikirim bersama). **D3** — field yang sama, semua opsional; `latitude: null, longitude: null` mengosongkan.
 
 ### E. Developer
 
@@ -264,7 +276,8 @@ STAFF/ADMIN: data lengkap (`contactPerson`, `phone`, `email`, `address`, `pksVal
 | Query | Isi |
 |---|---|
 | `q` | nama / area / kota |
-| `city`, `province`, `type` (`RUMAH`/`RUKO`), `developersId` | filter |
+| `city`, `province`, `type` (`RUMAH`/`RUKO`) | filter; boleh beberapa nilai dipisah koma, mis. `city=Bekasi,Bogor&type=RUMAH,RUKO` (OR di dalam satu filter, AND antar filter; maks. 20 nilai) |
+| `developersId` | filter |
 | `minPrice`, `maxPrice`, `minBedrooms` | rentang |
 | `sort` | `price`, `-price`, `newest` |
 | `status` | default `AVAILABLE`; `ALL`/`SOLD`/`INACTIVE` hanya untuk ADMIN |
@@ -275,13 +288,21 @@ Contoh item F1:
 { "propertiesId": 247, "name": "SIM Bukit Cemara Tipe 60", "price": 890000000,
   "city": "Depok", "area": "Cibubur", "province": "Jawa Barat",
   "bedrooms": 3, "bathrooms": 2, "landArea": 110, "buildingArea": 60, "type": "RUMAH",
-  "status": "AVAILABLE", "developersId": 62, "developerName": "SIM PT Bumi Permata Indah",
+  "status": "AVAILABLE", "unitQuota": 8, "unitsRemaining": 6, "latitude": -6.39, "longitude": 106.82,
+  "developersId": 62, "developerName": "SIM PT Bumi Permata Indah",
   "monthlyInstallmentFrom": 5631290, "primaryImageUrl": "/api/v1/properties/247/images/12/file",
   "createdAt": "…", "updatedAt": null }
 ```
 
 `monthlyInstallmentFrom` dihitung dari asumsi pratinjau G4 (`previewAssumption`: DP, tenor, produk bunga);
-`null` bila produk bunga pratinjau nonaktif.
+`null` bila produk bunga pratinjau nonaktif atau `effectiveDate`-nya belum tiba.
+
+`unitQuota` = jumlah unit yang dijual (`null` = tanpa batas). `unitsRemaining` = `unitQuota` − jumlah pengajuan
+APPROVED untuk properti itu, tidak pernah negatif (`null` bila tanpa kuota). `latitude`/`longitude` = lokasi
+properti (WGS84), `null` bila belum diisi.
+
+Properti milik developer nonaktif (`E3 isActive: false`) tidak muncul di F1/F10 dan 404 di F2 untuk publik
+dan NASABAH; STAFF/ADMIN tetap melihatnya.
 
 **F2** — bentuk F1 + `description`, `address`, informasi properti, `facilities[]`,
 `developer{developersId, name, propertyCount}`, `images[]`.
@@ -304,17 +325,22 @@ Informasi properti dan fasilitas (semua boleh `null` untuk properti lama; label 
 
 `subsidyStatus` berbeda dari `status` (ketersediaan: AVAILABLE/SOLD/INACTIVE).
 Field ini hanya ada di F2 (dan respons F4/F5/F6), tidak di daftar F1.
-Properti INACTIVE → 404 untuk publik dan NASABAH, terbaca oleh STAFF/ADMIN.
+Properti INACTIVE atau milik developer nonaktif → 404 untuk publik dan NASABAH, terbaca oleh STAFF/ADMIN
+(`developer.isActive` ikut untuk STAFF/ADMIN).
 
 **F3** — `[{ "propertyImagesId", "imageUrl", "isPrimary", "displayOrder" }]`. `imageUrl` relatif terhadap host gateway.
 
-**F10** — `[{ "city", "province", "propertyCount" }]`, kota dengan properti AVAILABLE.
+**F10** — `[{ "city", "province", "propertyCount" }]`, kota dengan properti AVAILABLE dari developer aktif.
 
 **F4** — `name*`, `developersId*`, `price*`, `city*`, `province*`, `address*`, `bedrooms*`, `bathrooms*`,
 `landArea*`, `buildingArea*`, `type*`, `area`, `description`, `status`, `clusterTower`, `blockFloor`,
 `electricityWatt`, `hasPdamLine`, `hasPhoneLine`, `certificateType`, `subsidyStatus`, `facilities`
-(array nama, maks. 30, tanpa duplikat). **F5** — sama, opsional; `facilities` yang dikirim mengganti
+(array nama, maks. 30, tanpa duplikat), `unitQuota` (≥ 1, `null`/tidak dikirim = tanpa batas),
+`latitude` + `longitude` (dikirim bersama). **F5** — sama, opsional; `facilities` yang dikirim mengganti
 seluruh daftar (`[]` mengosongkan), tidak dikirim berarti tidak berubah.
+Di F5, `null` **mengosongkan** field opsional: `area`, `description`, `clusterTower`, `blockFloor`,
+`electricityWatt`, `hasPdamLine`, `hasPhoneLine`, `certificateType`, `subsidyStatus`, `unitQuota`,
+`latitude`/`longitude` (keduanya `null`). `null` untuk field wajib (`name`, `price`, …) → 400.
 **F6** — `status*`; INACTIVE ditolak 422 bila masih ada pengajuan aktif. Semua tercatat di audit log.
 
 **F7** — multipart, field berkas `file` (JPG/PNG ≤ 5 MB), `displayOrder`, `isPrimary`.
@@ -322,7 +348,9 @@ Foto pertama otomatis utama. **F9** — bila foto utama dihapus, foto berikutnya
 
 ### G. Bunga dan parameter simulasi
 
-**G1** — produk aktif, tanpa paginasi; `includeInactive=true` hanya untuk ADMIN. Item:
+**G1** — produk aktif yang `effectiveDate`-nya sudah tiba (tanggal WIB hari ini atau sebelumnya), tanpa
+paginasi; `includeInactive=true` (hanya ADMIN) menampilkan semua, termasuk yang nonaktif dan terjadwal.
+Produk terjadwal juga ditolak 422 di H1–H3 dan I1 ("baru berlaku mulai …"). Item:
 `{ "ratesId", "rateName", "interestRate", "fixedPeriodMonths", "minTenorMonths", "maxTenorMonths", "isActive", "effectiveDate", "createdAt", "updatedAt" }`.
 
 **G2** — `rateName*`, `interestRate*` (0–100), `minTenorMonths*`, `maxTenorMonths*` (12–360),
@@ -377,9 +405,11 @@ Foto pertama otomatis utama. **F9** — bila foto utama dihapus, foto berikutnya
 | `employmentStatus*`, `companyName*`, `position`, `employmentDurationMonths*` | |
 | `statementsAccepted*` | harus `true` |
 | `previousApplicationsId`, `reuseDocumentIds` | ajukan ulang; dokumen KTP/NPWP boleh dipakai ulang |
+| `confirmationId` | dari I0 yang sudah `APPROVED`; wajib bila server diset `REQUIRE_APPLICATION_CONFIRMATION=true` |
 
 Urutan pemeriksaan: 403 CONSENT_REQUIRED → 409 ACTIVE_APPLICATION_EXISTS (`details.applicationsId`)
-→ 422 BUSINESS_RULE_VIOLATED. DSR di atas batas **tidak** menolak pengajuan; tier risiko menjadi HIGH dan STAFF yang memutuskan.
+→ 422 BUSINESS_RULE_VIOLATED / UNIT_QUOTA_EXHAUSTED (properti berkuota yang `unitsRemaining`-nya 0)
+→ 422 CONFIRMATION_REQUIRED / CONFIRMATION_NOT_APPROVED. DSR di atas batas **tidak** menolak pengajuan; tier risiko menjadi HIGH dan STAFF yang memutuskan.
 
 **I2** query: `status` (CSV), `city`, `branchesId`, `appUsersId`, `from`, `to`, `q` (nomor/nama),
 `sort` (`submittedAt`, `-submittedAt`, `decidedAt`, `-decidedAt`), `page`, `pageSize`. NASABAH hanya melihat miliknya.
@@ -393,7 +423,8 @@ Urutan pemeriksaan: 403 CONSENT_REQUIRED → 409 ACTIVE_APPLICATION_EXISTS (`det
 ```
 
 **I3** — objek gabungan: `application`, `property`, `rate`, `branch`, `applicant`, `documents`, `score`,
-`decision`, `requestedDocs`, `revisionDueDate`, `simulations`. STAFF juga menerima `applicant.identity`
+`decision`, `requestedDocs`, `revisionDueDate`, `simulations`. `property` berisi `propertiesId`, `name`, `city`,
+`area`, `province`, `price`, `unitQuota`, `unitsRemaining`, `latitude`, `longitude` (nilai saat ini). STAFF juga menerima `applicant.identity`
 (hasil baca KTP/NPWP, NIK tersamar).
 
 **I4** — `channel*` (`WONDR_PUSH`/`WONDR_PIN`), `wondrConfirmationToken` (untuk PIN; PIN tidak pernah dikirim ke BHAP).
@@ -410,6 +441,33 @@ Aturannya (semua status disimpan di database):
 - `WONDR_PIN` + `wondrConfirmationToken` → langsung `APPROVED`, dan semua `PENDING` untuk pengajuan
   yang sama ikut `APPROVED`. Inilah cara web (polling I5) menerima hasil konfirmasi dari aplikasi.
 - 409 INVALID_STATE_TRANSITION bila pengajuan sudah final.
+
+**I0 — konfirmasi wondr sebelum pengajuan dibuat.** Body sama dengan I4, tanpa id pengajuan:
+`POST /confirmations { "channel": "WONDR_PIN", "wondrConfirmationToken": "…" }`. Respons (I0 dan I0b
+`GET /confirmations/{confirmationId}`):
+
+```json
+{ "data": { "confirmationId": "cf-3f0c2a8e-6a51-4a0e-9a57-0d7e8f1b2c3d", "status": "APPROVED",
+  "channel": "WONDR_PIN", "applicationsId": null,
+  "expiresAt": "2026-12-15T02:09:20.560Z", "decidedAt": "2026-12-15T02:07:20.560Z" } }
+```
+
+Alur: (1) I0 → `PENDING` (push) atau langsung `APPROVED` (PIN + token); PIN juga menyetujui push milik
+nasabah yang masih menunggu, jadi web cukup polling I0b. (2) I1 dengan `confirmationId`. Konfirmasi
+dipakai sekali; setelah itu `applicationsId` terisi dan konfirmasi itu juga terbaca lewat I5.
+
+Aturan pakai di I1 (422 `CONFIRMATION_NOT_APPROVED`, `details.status`):
+
+| `details.status` | Arti |
+|---|---|
+| `NOT_FOUND` | id tidak ada atau milik nasabah lain |
+| `PENDING` | belum disetujui |
+| `EXPIRED` | push lewat 120 detik, atau sudah `APPROVED` tapi lebih dari 10 menit lalu |
+| `DECLINED` | ditolak di wondr |
+| `USED` | sudah dipakai pengajuan lain |
+
+409 ACTIVE_APPLICATION_EXISTS di I0 bila nasabah masih punya pengajuan aktif.
+I4/I5 tetap ada untuk konfirmasi atas pengajuan yang sudah dibuat.
 
 ### J. Dokumen
 
@@ -450,7 +508,18 @@ kembali ke DOCUMENT_VERIFICATION. 409 DOCUMENTS_INCOMPLETE bila belum.
 
 `dsrLimit` adalah batas DSR yang berlaku saat skor dihitung. **K1** menghitung ulang (201, bentuk sama).
 
-**L1** — STAFF saja, di status UNDER_REVIEW:
+**L1** — STAFF saja. Status asal yang boleh:
+
+| Aksi | Status asal |
+|---|---|
+| `APPROVE` | UNDER_REVIEW |
+| `REQUEST_REVISION` | UNDER_REVIEW |
+| `REJECT` | SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW |
+
+Selain itu → 409 INVALID_STATE_TRANSITION (CREDIT_SCORING hanya status sistem sesaat). REJECT dari
+DOCUMENT_REVISION menutup permintaan revisi yang masih terbuka. APPROVE untuk properti berkuota yang
+`unitsRemaining`-nya 0 → 422 UNIT_QUOTA_EXHAUSTED (`details: { propertiesId, unitQuota, unitsRemaining: 0 }`);
+pemeriksaan ini mengunci baris properti, jadi dua approve bersamaan untuk unit terakhir tidak sama-sama lolos.
 
 | Field | Isi |
 |---|---|
@@ -531,6 +600,7 @@ DOCUMENT_VERIFICATION ──(J4: 4 dokumen VERIFIED)──► CREDIT_SCORING ─
 UNDER_REVIEW ──(L1 APPROVE)──► APPROVED
 UNDER_REVIEW ──(L1 REJECT)──► REJECTED
 UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
+SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──► REJECTED
 ```
 
 - Status **aktif**: SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, CREDIT_SCORING, UNDER_REVIEW.
@@ -582,6 +652,9 @@ UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
 | FILE_TOO_LARGE / PAYLOAD_TOO_LARGE | 413 | berkas > 5 MB | "Ukuran file maksimal 5 MB." |
 | FILE_TYPE_UNSUPPORTED | 415 | format salah | "Format file belum didukung. Pakai PDF, JPG, atau PNG." |
 | BUSINESS_RULE_VIOLATED ★ | 422 | aturan bisnis (usia, DP, tenor, …) | pesan server |
+| UNIT_QUOTA_EXHAUSTED | 422 | I1 / L1 APPROVE: kuota unit properti habis | "Unit properti ini sudah habis terjual." |
+| CONFIRMATION_REQUIRED | 422 | I1 tanpa `confirmationId` padahal wajib | "Konfirmasi pengajuan di wondr dulu sebelum mengirim pengajuan." |
+| CONFIRMATION_NOT_APPROVED ★ | 422 | I1: `confirmationId` tidak bisa dipakai (`details.status`, lihat I0) | pesan server |
 | RATE_LIMITED | 429 | terlalu sering | "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi." |
 | INTERNAL_ERROR | 500 | galat server | "Terjadi kesalahan di server. Coba lagi beberapa saat lagi." |
 | SERVICE_UNAVAILABLE | 503 | service / database turun | "Layanan sedang tidak tersedia. Coba lagi beberapa saat lagi." |
@@ -600,8 +673,12 @@ UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
 
 **Berbeda dari mock handoff, sudah disepakati di kode**
 
-- **B3** dari data nasabah yang login (pengajuan terakhir, KTP, akun); `accountMasked` selalu `null`
-  karena BHAP tidak menyimpan rekening. Integrasi wondr sungguhan masih terbuka.
+- **B3** dari data nasabah yang login (pengajuan terakhir, KTP, akun); `accountMasked` dari kolom
+  `account_number` (terisi untuk nasabah SIM). Integrasi wondr sungguhan masih terbuka.
+- **I0/I4** `wondrConfirmationToken` belum diverifikasi ke wondr: token apa pun (termasuk dummy) diterima
+  untuk demo. Produksi wajib memverifikasinya ke wondr sebelum `APPROVED`.
+- **G2/G3** `fixedPeriodMonths` baru informasi produk: cicilan dihitung dengan satu suku bunga
+  (`interestRate`) sepanjang tenor. Bunga mengambang setelah masa fixed butuh angka dari bank (lihat §11 tabel).
 - **I4/I5** tanpa persetujuan otomatis: push menunggu PIN dari aplikasi, atau kedaluwarsa.
 - **O1** `approvalRate` 1 desimal (mengikuti §7.7; contoh `50` di handoff tetap valid sebagai number).
 - **A4** mewajibkan access token.
@@ -614,7 +691,9 @@ UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
 | T1 — login mobile lewat wondr (token exchange) | belum ada; mobile memakai A2 |
 | T3 — tolak otomatis bila tenggat revisi lewat | belum ada job; tenggat hanya disimpan |
 | T4 — STAFF dibatasi per cabang | STAFF melihat semua cabang |
-| T12 — email undangan & set password | akun dibuat `PENDING` dengan password acak; belum ada email |
+| T12 — email undangan & set password | akun dibuat `PENDING` dengan password acak; belum ada email. Sementara web mengirim `password` awal di B6 |
+| Konfirmasi wajib sebelum pengajuan | `REQUIRE_APPLICATION_CONFIRMATION` default `false` (demo); produksi sebaiknya `true` |
+| Bunga floating setelah masa fixed | belum dihitung; perlu suku bunga floating (atau acuan + margin) dari bank |
 | Integrasi wondr (B3, I4, I5) | dari data BHAP sendiri (lihat atas) |
 | N5 — pengiriman push | lewat FCM; butuh service account Firebase (`PUSH_PROVIDER=fcm`), tanpa itu hanya dicatat ke log |
 

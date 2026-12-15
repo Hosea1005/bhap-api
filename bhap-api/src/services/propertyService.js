@@ -3,6 +3,7 @@ import { PROPERTY_STATUS, ADMIN_ONLY_PROPERTY_STATUSES, AUDIT_ENTITY } from '../
 import { simulate } from '../rules/annuity.js';
 import { staticParameters } from './simulationParameterService.js';
 import { auditChanges } from './shared/audit.js';
+import { isEffective } from './shared/loadActiveRate.js';
 
 const AUDITED_FIELDS = Object.freeze([
   'name',
@@ -26,6 +27,9 @@ const AUDITED_FIELDS = Object.freeze([
   'certificateType',
   'subsidyStatus',
   'facilities',
+  'unitQuota',
+  'latitude',
+  'longitude',
 ]);
 
 class PropertyService {
@@ -59,7 +63,9 @@ class PropertyService {
     if (!actor?.isAdmin() && ADMIN_ONLY_PROPERTY_STATUSES.includes(filter.status)) {
       delete filter.status;
     }
-    const result = await this.properties.search(filter, page);
+    // Developer nonaktif: propertinya hilang dari katalog nasabah, ADMIN/STAFF tetap melihat.
+    const activeDeveloperOnly = !actor?.canSeeAllApplications?.();
+    const result = await this.properties.search({ ...filter, activeDeveloperOnly }, page);
     const preview = await this.#preview();
     return { ...result, items: result.items.map((item) => withInstallment(item, preview)) };
   }
@@ -70,12 +76,14 @@ class PropertyService {
   }
 
   /**
-   * F2. Properti INACTIVE disembunyikan dari selain ADMIN (404, sama seperti
-   * id yang tidak ada). SOLD tetap bisa dibuka, mis. dari riwayat pengajuan.
+   * F2. Properti INACTIVE, atau milik developer nonaktif, disembunyikan dari
+   * selain ADMIN/STAFF (404, sama seperti id yang tidak ada). SOLD tetap bisa
+   * dibuka, mis. dari riwayat pengajuan.
    */
   async getPropertyDetail({ id, actor }) {
     const detail = await this.properties.findDetailById(id);
-    if (!detail || (detail.status === PROPERTY_STATUS.INACTIVE && !actor?.canSeeAllApplications?.())) {
+    const hidden = detail && (detail.status === PROPERTY_STATUS.INACTIVE || detail.developer.isActive === false);
+    if (!detail || (hidden && !actor?.canSeeAllApplications?.())) {
       throw new NotFoundError('Properti tidak ditemukan.');
     }
     return this.#present(detail, { includeContact: Boolean(actor?.canSeeAllApplications?.()) });
@@ -220,7 +228,7 @@ class PropertyService {
     const params = await this.parameters.get();
     if (!this.rates || !params.previewRatesId) return null;
     const rate = await this.rates.findById(params.previewRatesId);
-    if (!rate || !rate.isActive) return null;
+    if (!rate || !rate.isActive || !isEffective(rate)) return null;
     return {
       dpPercentage: Number(params.previewDpPercent),
       tenorMonths: Number(params.previewTenorMonths),

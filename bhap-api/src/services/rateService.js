@@ -2,6 +2,7 @@ import { NotFoundError } from '../errors/index.js';
 import { AUDIT_ENTITY } from '../constants.js';
 import { assertTenorRange } from './shared/assertTenorRange.js';
 import { auditChanges } from './shared/audit.js';
+import { wibDatePlusDays } from './shared/views.js';
 
 const AUDITED_FIELDS = Object.freeze([
   'rateName',
@@ -26,9 +27,14 @@ class RateService {
     this.unitOfWork = unitOfWork;
   }
 
-  /** G1. Produk yang sudah dicabut hanya boleh dilihat ADMIN. */
+  /**
+   * G1. Produk yang sudah dicabut hanya boleh dilihat ADMIN. Produk yang
+   * effective_date-nya belum tiba (tanggal WIB) belum ditawarkan; ADMIN
+   * melihatnya lewat includeInactive=true.
+   */
   async listRates({ includeInactive, actor }) {
-    return this.rates.list({ includeInactive: Boolean(actor?.isAdmin()) && Boolean(includeInactive) });
+    const all = Boolean(actor?.isAdmin()) && Boolean(includeInactive);
+    return this.rates.list({ includeInactive: all, effectiveOn: all ? undefined : wibDatePlusDays(0) });
   }
 
   async getRate({ id }) {

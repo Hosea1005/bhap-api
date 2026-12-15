@@ -568,3 +568,7 @@ Kalau ada selisih antara kode dan DDL, DDL yang benar.
 | `09-identitas-pemohon.sql` | Tabel `gry_applicant_identities` (data KTP/NPWP pemohon) |
 | `10-hapus-identitas-lama.sql` | Hapus kolom identitas lama di `gry_app_users` (setelah 09 terbukti) |
 | `11-outbox.sql` | Tabel `gry_outbox_events` untuk event ke RabbitMQ |
+| `12-handoff.sql`, `13-seed-handoff.sql` | Skema dan data SIM API Handoff (cabang, parameter, audit, notifikasi, …) |
+| `14-devices.sql` | Tabel `gry_devices` (token push) |
+| `15-property-detail.sql` | Informasi properti dan `gry_property_facilities` (F2) |
+| `16-fe-requests.sql` | Kuota unit, koordinat properti/cabang, konfirmasi wondr sebelum pengajuan, perbaikan data SIM (skor, NIK, berkas) |

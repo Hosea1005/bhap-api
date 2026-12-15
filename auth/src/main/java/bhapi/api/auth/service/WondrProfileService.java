@@ -23,7 +23,8 @@ import bhapi.api.auth.security.Roles;
  * didahulukan karena itu yang terakhir dikonfirmasi nasabah; KTP menjadi
  * cadangan. Semua hanya dibaca. NIK, HP, dan email selalu disamarkan; NIK
  * utuh tidak pernah keluar dari server. Field yang tidak ada sumbernya
- * dikirim null (accountMasked: BHAP tidak menyimpan rekening).
+ * dikirim null. accountMasked dari gry_app_users.account_number
+ * (sql/05-wondr-account.sql), null bila kolom/nilainya belum ada.
  */
 @Service
 public class WondrProfileService {
@@ -55,7 +56,7 @@ public class WondrProfileService {
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("nikMasked", maskNik(text(identity.get("NIK"))));
-        data.put("accountMasked", null);
+        data.put("accountMasked", maskAccount(accountNumberOf(me.getId())));
         data.put("birthDate", date(identity.get("BIRTH_DATE"), application.get("BIRTH_DATE")));
         data.put("address", firstText(application.get("ADDRESS"), ktpAddress(identity)));
         data.put("maritalStatus", firstText(application.get("MARITAL_STATUS"),
@@ -95,6 +96,26 @@ public class WondrProfileService {
         String digits = nik.replaceAll("[^0-9]", "");
         if (digits.length() < 8) return null;
         return digits.substring(0, 4) + " " + BULLETS + " " + BULLETS + " " + digits.substring(digits.length() - 4);
+    }
+
+    /** Nomor rekening (didekripsi), atau null bila kolom belum dibuat / belum diisi. */
+    private String accountNumberOf(long appUsersId) {
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT account_number FROM gry_app_users WHERE app_users_id = ?", appUsersId);
+            return rows.isEmpty() ? null : crypto.decrypt(text(rows.get(0).get("ACCOUNT_NUMBER")));
+        } catch (org.springframework.jdbc.BadSqlGrammarException e) {
+            // ORA-00904: sql/05-wondr-account.sql belum dijalankan.
+            return null;
+        }
+    }
+
+    /** "1234567801" -> "•••• 7801". */
+    static String maskAccount(String account) {
+        if (account == null) return null;
+        String digits = account.replaceAll("[^0-9]", "");
+        if (digits.length() < 6) return null;
+        return BULLETS + " " + digits.substring(digits.length() - 4);
     }
 
     /** "0812 •••• 7781". */

@@ -48,7 +48,9 @@ export default Object.freeze({
   'GET /simulations': ['Simulasi tersimpan milik sendiri'],
   'DELETE /simulations/:id': ['Hapus simulasi milik sendiri', 204],
 
-  'POST /applications': ['Buat pengajuan KPR', 201],
+  'POST /confirmations': ['Minta konfirmasi wondr sebelum pengajuan dibuat (B1)', 201],
+  'GET /confirmations/:confirmationId': ['Status konfirmasi wondr sebelum pengajuan (B1)'],
+  'POST /applications': ['Buat pengajuan KPR; confirmationId (B1) opsional kecuali REQUIRE_APPLICATION_CONFIRMATION=true', 201],
   'GET /applications': ['Daftar pengajuan; nasabah hanya melihat miliknya'],
   'GET /applications/:id': ['Detail pengajuan, dokumen, skor, dan simulasi terkait (pemilik, STAFF, ADMIN); STAFF juga menerima applicant.identity'],
   'GET /applications/:id/timeline': ['Linimasa status (pemilik, STAFF, ADMIN)'],

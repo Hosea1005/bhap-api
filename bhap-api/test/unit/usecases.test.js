@@ -66,6 +66,7 @@ function fakes({ status, riskTier = 'LOW', verified = ALL_DOCS, moved = 1 } = {}
     approvals: { create: async (data) => log.push(`keputusan ${data.action}`) },
     revisionRequests: {
       createMany: async (id, docs) => log.push(`minta revisi ${docs.map((d) => d.docType).join(',')}`),
+      resolveAll: async () => log.push('tutup revisi'),
     },
     statusHistory: { create: async (data) => log.push(`riwayat ${data.toStatus}`) },
   };
@@ -105,10 +106,34 @@ test('permintaan revisi memindahkan ke DOCUMENT_REVISION dan mencatat dokumen ya
   assert.ok(!approval.log.some((line) => line.startsWith('minta revisi')));
 });
 
-test('keputusan hanya bisa diambil saat UNDER_REVIEW', async () => {
-  for (const status of ['DOCUMENT_VERIFICATION', 'APPROVED']) {
+test('APPROVE dan REQUEST_REVISION hanya saat UNDER_REVIEW', async () => {
+  for (const status of ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'CREDIT_SCORING', 'APPROVED']) {
+    for (const action of ['APPROVE', 'REQUEST_REVISION']) {
+      const deps = fakes({ status });
+      await assert.rejects(
+        decide(deps, action, 'Catatan', { requestedDocs: [{ docType: 'KTP', reason: 'Buram' }] }),
+        { code: 'INVALID_STATE_TRANSITION' },
+        `${action} dari ${status}`
+      );
+      assert.deepEqual(deps.log, []);
+    }
+  }
+});
+
+test('REJECT boleh dari SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW', async () => {
+  for (const status of ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'UNDER_REVIEW']) {
     const deps = fakes({ status });
-    await assert.rejects(decide(deps, 'REJECT', 'Tidak memenuhi'), { code: 'INVALID_STATE_TRANSITION' });
+    await decide(deps, 'REJECT', 'Dokumen tidak sah');
+    assert.deepEqual(deps.log, [
+      `status ${status}>REJECTED`,
+      'keputusan REJECT',
+      'tutup revisi',
+      'riwayat REJECTED',
+    ]);
+  }
+  for (const status of ['CREDIT_SCORING', 'APPROVED', 'REJECTED']) {
+    const deps = fakes({ status });
+    await assert.rejects(decide(deps, 'REJECT', 'Tidak memenuhi'), { code: 'INVALID_STATE_TRANSITION' }, status);
     assert.deepEqual(deps.log, []);
   }
 });

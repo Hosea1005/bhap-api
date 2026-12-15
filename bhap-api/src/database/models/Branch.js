@@ -21,6 +21,9 @@ class Branch extends Model {
         isActive: { type: DataTypes.INTEGER, field: 'IS_ACTIVE' }, // NUMBER(1) NOT NULL DEFAULT 1
         createdAt: { type: DataTypes.DATE, field: 'CREATED_AT' }, // TIMESTAMP(6) NOT NULL DEFAULT SYSTIMESTAMP
         updatedAt: { type: DataTypes.DATE, field: 'UPDATED_AT' }, // TIMESTAMP(6)
+        // sql/16-fe-requests.sql
+        latitude: { type: DataTypes.DOUBLE, field: 'LATITUDE' }, // NUMBER(9,6)
+        longitude: { type: DataTypes.DOUBLE, field: 'LONGITUDE' }, // NUMBER(9,6)
       },
       { sequelize, modelName: 'Branch', tableName: 'GRY_BRANCHES', timestamps: false }
     );

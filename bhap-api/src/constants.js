@@ -189,6 +189,8 @@ const CONFIRMATION_STATUS = Object.freeze({
   DECLINED: 'DECLINED',
 });
 const CONFIRMATION_TTL_SECONDS = 120;
+// B1: konfirmasi APPROVED harus dipakai POST /applications paling lama 10 menit sesudah disetujui.
+const CONFIRMATION_USE_WINDOW_SECONDS = 600;
 
 /**
  * Dokumen wajib per status pekerjaan (handoff §5: keempatnya wajib untuk
@@ -258,6 +260,7 @@ export {
   CONFIRMATION_CHANNEL,
   CONFIRMATION_STATUS,
   CONFIRMATION_TTL_SECONDS,
+  CONFIRMATION_USE_WINDOW_SECONDS,
   DEFAULT_SIMULATION_PARAMETERS,
   REVISION_DUE_DAYS,
   PUSH_TOKEN_MAX_AGE_DAYS,

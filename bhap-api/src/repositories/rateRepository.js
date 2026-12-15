@@ -1,7 +1,7 @@
 import BaseRepository from '../database/BaseRepository.js';
 import { plain, toBoolean, fromBoolean, toDateOnly } from '../database/mapper.js';
 import { Rate } from '../database/models/index.js';
-import { now, toDate } from '../database/sql.js';
+import { Op, now, toDate } from '../database/sql.js';
 
 /**
  * gry_rates: rate_name, interest_rate, min/max_tenor_months, is_active,
@@ -43,13 +43,16 @@ class RateRepository {
   /**
    * Default hanya produk aktif. Produk lama tetap di tabel karena masih
    * direferensikan pengajuan historis, tapi tidak boleh ditawarkan lagi.
-   * Daftarnya pendek, jadi tidak dipaginasi (G1).
+   * effectiveOn ('YYYY-MM-DD'): hanya produk yang effective_date-nya sudah
+   * lewat atau hari itu. Daftarnya pendek, jadi tidak dipaginasi (G1).
    */
-  async list({ includeInactive = false } = {}) {
+  async list({ includeInactive = false, effectiveOn } = {}) {
+    const where = includeInactive ? {} : { isActive: 1 };
+    if (effectiveOn) where.effectiveDate = { [Op.lte]: toDate(effectiveOn) };
     const rows = await this.#db.run(() =>
       Rate.findAll({
         attributes: ATTRIBUTES,
-        where: includeInactive ? {} : { isActive: 1 },
+        where,
         order: [['interestRate', 'ASC'], ['ratesId', 'ASC']],
         raw: true,
       })

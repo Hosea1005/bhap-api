@@ -12,18 +12,20 @@ const S = APPLICATION_STATUS;
  * meloloskan transisi terlarang.
  *
  *   SUBMITTED             -> DOCUMENT_VERIFICATION  (J1 pertama, SYSTEM)
+ *   SUBMITTED             -> REJECTED               (L1 REJECT lebih awal, STAFF)
  *   DOCUMENT_VERIFICATION -> DOCUMENT_REVISION      (J4 REJECTED, STAFF)
  *   DOCUMENT_VERIFICATION -> CREDIT_SCORING         (keempat dokumen VERIFIED, SYSTEM)
+ *   DOCUMENT_VERIFICATION -> REJECTED               (L1 REJECT lebih awal, STAFF)
  *   DOCUMENT_REVISION     -> DOCUMENT_VERIFICATION  (J5, NASABAH)
- *   DOCUMENT_REVISION     -> REJECTED               (tenggat lewat, SYSTEM)
+ *   DOCUMENT_REVISION     -> REJECTED               (tenggat lewat SYSTEM, atau L1 REJECT STAFF)
  *   CREDIT_SCORING        -> UNDER_REVIEW           (K1)
  *   UNDER_REVIEW          -> APPROVED | REJECTED | DOCUMENT_REVISION (L1, STAFF)
  *
  * APPROVED dan REJECTED final.
  */
 const TRANSITIONS = Object.freeze({
-  [S.SUBMITTED]: Object.freeze([S.DOCUMENT_VERIFICATION]),
-  [S.DOCUMENT_VERIFICATION]: Object.freeze([S.DOCUMENT_REVISION, S.CREDIT_SCORING]),
+  [S.SUBMITTED]: Object.freeze([S.DOCUMENT_VERIFICATION, S.REJECTED]),
+  [S.DOCUMENT_VERIFICATION]: Object.freeze([S.DOCUMENT_REVISION, S.CREDIT_SCORING, S.REJECTED]),
   [S.DOCUMENT_REVISION]: Object.freeze([S.DOCUMENT_VERIFICATION, S.REJECTED]),
   [S.CREDIT_SCORING]: Object.freeze([S.UNDER_REVIEW]),
   [S.UNDER_REVIEW]: Object.freeze([S.APPROVED, S.REJECTED, S.DOCUMENT_REVISION]),
@@ -59,6 +61,26 @@ function requiresDecidedAt(status) {
   return DECIDED_STATUSES.includes(status);
 }
 
+/**
+ * Status asal yang boleh menerima setiap aksi keputusan STAFF (L1).
+ *
+ * APPROVE dan REQUEST_REVISION hanya saat UNDER_REVIEW: keduanya butuh skor
+ * dan dokumen lengkap. REJECT boleh lebih awal (mis. dokumen palsu atau
+ * pemohon jelas tidak memenuhi syarat), tetapi tidak dari CREDIT_SCORING yang
+ * hanya status sistem sesaat. DOCUMENT_VERIFICATION -> DOCUMENT_REVISION tetap
+ * jalur J4 (dokumen ditolak), bukan keputusan.
+ */
+const DECISION_SOURCES = Object.freeze({
+  APPROVE: Object.freeze([S.UNDER_REVIEW]),
+  REQUEST_REVISION: Object.freeze([S.UNDER_REVIEW]),
+  REJECT: Object.freeze([S.SUBMITTED, S.DOCUMENT_VERIFICATION, S.DOCUMENT_REVISION, S.UNDER_REVIEW]),
+});
+
+/** Apakah aksi keputusan boleh diambil di status ini. */
+function canDecide(status, action) {
+  return DECISION_SOURCES[action]?.includes(status) ?? false;
+}
+
 /** Status tujuan untuk setiap aksi keputusan STAFF. */
 function statusForAction(action) {
   switch (action) {
@@ -75,6 +97,8 @@ function statusForAction(action) {
 
 export {
   TRANSITIONS,
+  DECISION_SOURCES,
+  canDecide,
   INITIAL_STATUS,
   canTransition,
   assertTransition,

@@ -39,6 +39,16 @@ function list(name, fallback) {
     .filter(Boolean);
 }
 
+/** "true"/"false" (juga 1/0, yes/no); kosong = fallback. */
+function bool(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = raw.trim().toLowerCase();
+  if (['true', '1', 'yes'].includes(value)) return true;
+  if (['false', '0', 'no'].includes(value)) return false;
+  throw new Error(`Konfigurasi ${name} harus true atau false, bukan "${raw}".`);
+}
+
 /** Nilai string terbatas pada daftar tertentu, dengan fallback kalau kosong. */
 function oneOf(name, allowed, fallback) {
   const raw = process.env[name];
@@ -138,6 +148,10 @@ const env = Object.freeze({
     dsrLimitPercent: number('DSR_LIMIT_PERCENT', 35),
     scoringRuleVersion: process.env.SCORING_RULE_VERSION || 'v1.0',
     applicationNumberPrefix: process.env.APPLICATION_NUMBER_PREFIX || 'KPR',
+    // B1: true = POST /applications wajib membawa confirmationId wondr yang APPROVED.
+    // Default false supaya klien lama dan demo tetap jalan; confirmationId yang
+    // dikirim tetap selalu diperiksa.
+    requireApplicationConfirmation: bool('REQUIRE_APPLICATION_CONFIRMATION', false),
   }),
 
   // Opsional dengan sengaja: aplikasi harus tetap boot dan semua fitur lain

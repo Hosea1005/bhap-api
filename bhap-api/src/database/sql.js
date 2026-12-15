@@ -56,6 +56,13 @@ function equalsIgnoreCase(column, text) {
   return Sequelize.where(Sequelize.fn('UPPER', Sequelize.col(column)), String(text).toUpperCase());
 }
 
+/** Kolom sama dengan salah satu teks, tanpa peduli huruf besar-kecil (UPPER(kolom) IN (...)). */
+function inIgnoreCase(column, texts) {
+  return Sequelize.where(Sequelize.fn('UPPER', Sequelize.col(column)), {
+    [Op.in]: texts.map((text) => String(text).toUpperCase()),
+  });
+}
+
 /** UPPER(TRIM(kolom)) = UPPER(TRIM(teks)): spasi di ujung dan huruf diabaikan. */
 function equalsTrimIgnoreCase(column, text) {
   return Sequelize.where(
@@ -64,4 +71,15 @@ function equalsTrimIgnoreCase(column, text) {
   );
 }
 
-export { Op, now, literal, toDate, toTimestampUtc, subquery, containsText, equalsIgnoreCase, equalsTrimIgnoreCase };
+export {
+  Op,
+  now,
+  literal,
+  toDate,
+  toTimestampUtc,
+  subquery,
+  containsText,
+  equalsIgnoreCase,
+  inIgnoreCase,
+  equalsTrimIgnoreCase,
+};

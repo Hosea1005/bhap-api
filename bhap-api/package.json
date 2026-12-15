@@ -14,6 +14,7 @@
     "dev": "nodemon src/server.js",
     "check": "node --check src/server.js",
     "db:encrypt-pii": "node scripts/encrypt-pii.js",
+    "seed:files": "node scripts/seed-files.js",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "test": "node --test test/**/*.test.js"

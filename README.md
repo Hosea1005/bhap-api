@@ -179,10 +179,14 @@ Isi dulu kunci yang **sama** di `bhap-api/.env` (`FIELD_ENCRYPTION_KEY`) dan
 `auth/secrets.yaml` (`app.field-encryption-key`), buat dengan `openssl rand -base64 32`:
 
 1. `auth/sql/02-outbox.sql`, `auth/sql/03-pii-phone.sql`, `auth/sql/04-pii-name-email.sql`,
-   dan `notification/sql/02-mask-recipient.sql` (Run Script, sebagai user aplikasi, auth berhenti)
-2. `cd bhap-api; npm run db:encrypt-pii` — dengan bhap-api **berhenti**
-3. Nama, email, dan nomor HP lama dienkripsi otomatis oleh auth saat start (termasuk
+   `auth/sql/05-wondr-account.sql`, dan `notification/sql/02-mask-recipient.sql` (Run Script, sebagai
+   user aplikasi, auth berhenti)
+2. `cd bhap-api; npm run db:encrypt-pii` — dengan bhap-api **berhenti** (termasuk NIK contoh dari
+   `sql/16-fe-requests.sql`)
+3. Nama, email, nomor HP, dan nomor rekening lama dienkripsi otomatis oleh auth saat start (termasuk
    mengisi `email_hash` untuk login).
+4. `cd bhap-api; npm run seed:files` — berkas placeholder (PDF/PNG) untuk dokumen dan foto SIM, supaya
+   unduh dokumen contoh tidak 404 (hanya `STORAGE_PROVIDER=local`, tidak menimpa berkas yang ada).
 
 ### 5. Jalankan service
 

@@ -463,37 +463,29 @@ VALUES ((SELECT applications_id FROM gry_applications WHERE application_number =
 -- =============================================================================
 -- 9. GRY_SCORES (child dari GRY_APPLICATIONS) - 3 baris
 -- Bobot: rasio cicilan 35 · status pekerjaan 20 · DP 20 · lama bekerja 15 · usia 10
+-- breakdown_json = bentuk keluaran src/rules/creditScoring.js (poin per komponen).
 -- Batas tier: LOW >= 80, MEDIUM 60-79, HIGH < 60
 -- =============================================================================
 
 INSERT INTO gry_scores (applications_id, score, risk_tier, rule_version, breakdown_json, calculated_at)
 VALUES ((SELECT applications_id FROM gry_applications WHERE application_number = 'SIM-KPR-00001'),
         88.00, 'LOW', 'v1.0',
-        '{"dsr":{"nilai":"35.7%","bobot":35,"poin":30},' ||
-        '"status_pekerjaan":{"nilai":"KARYAWAN_TETAP","bobot":20,"poin":20},' ||
-        '"dp":{"nilai":"20%","bobot":20,"poin":16},' ||
-        '"lama_bekerja":{"nilai":"72 bulan","bobot":15,"poin":13},' ||
-        '"usia":{"nilai":"34 tahun","bobot":10,"poin":9},"total":88}',
+        '{"dsr":30,"employment":20,"dp":16,"tenure":12,"age":10,' ||
+        '"dsrRatio":35.7,"dsrLimitPercent":40,"overDsrLimit":false}',
         SYSTIMESTAMP - INTERVAL '22' DAY);
 
 INSERT INTO gry_scores (applications_id, score, risk_tier, rule_version, breakdown_json, calculated_at)
 VALUES ((SELECT applications_id FROM gry_applications WHERE application_number = 'SIM-KPR-00002'),
         76.00, 'MEDIUM', 'v1.0',
-        '{"dsr":{"nilai":"38.6%","bobot":35,"poin":27},' ||
-        '"status_pekerjaan":{"nilai":"KARYAWAN_TETAP","bobot":20,"poin":20},' ||
-        '"dp":{"nilai":"15%","bobot":20,"poin":12},' ||
-        '"lama_bekerja":{"nilai":"36 bulan","bobot":15,"poin":9},' ||
-        '"usia":{"nilai":"29 tahun","bobot":10,"poin":8},"total":76}',
+        '{"dsr":27,"employment":20,"dp":12,"tenure":7,"age":10,' ||
+        '"dsrRatio":38.6,"dsrLimitPercent":40,"overDsrLimit":false}',
         SYSTIMESTAMP - INTERVAL '5' DAY);
 
 INSERT INTO gry_scores (applications_id, score, risk_tier, rule_version, breakdown_json, calculated_at)
 VALUES ((SELECT applications_id FROM gry_applications WHERE application_number = 'SIM-KPR-00003'),
         37.00, 'HIGH', 'v1.0',
-        '{"dsr":{"nilai":"93.0%","bobot":35,"poin":3},' ||
-        '"status_pekerjaan":{"nilai":"WIRASWASTA","bobot":20,"poin":10},' ||
-        '"dp":{"nilai":"10%","bobot":20,"poin":8},' ||
-        '"lama_bekerja":{"nilai":"24 bulan","bobot":15,"poin":6},' ||
-        '"usia":{"nilai":"41 tahun","bobot":10,"poin":10},"total":37}',
+        '{"dsr":0,"employment":12,"dp":10,"tenure":5,"age":10,' ||
+        '"dsrRatio":93,"dsrLimitPercent":40,"overDsrLimit":true}',
         SYSTIMESTAMP - INTERVAL '16' DAY);
 
 

@@ -38,6 +38,10 @@ class Property extends Model {
         hasPhoneLine: { type: DataTypes.INTEGER, field: 'HAS_PHONE_LINE' }, // NUMBER(1)
         certificateType: { type: DataTypes.STRING(10), field: 'CERTIFICATE_TYPE' }, // VARCHAR2(10)
         subsidyStatus: { type: DataTypes.STRING(12), field: 'SUBSIDY_STATUS' }, // VARCHAR2(12)
+        // sql/16-fe-requests.sql
+        unitQuota: { type: DataTypes.INTEGER, field: 'UNIT_QUOTA' }, // NUMBER(6), NULL = tanpa batas
+        latitude: { type: DataTypes.DOUBLE, field: 'LATITUDE' }, // NUMBER(9,6)
+        longitude: { type: DataTypes.DOUBLE, field: 'LONGITUDE' }, // NUMBER(9,6)
       },
       { sequelize, modelName: 'Property', tableName: 'GRY_PROPERTIES', timestamps: false }
     );

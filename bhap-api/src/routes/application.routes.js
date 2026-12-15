@@ -21,6 +21,21 @@ function registerApplicationRoutes(router, { controllers, middlewares }) {
     validate({ body: S.createApplication }),
     h(application.create)
   );
+  // B1: konfirmasi wondr sebelum pengajuan dibuat.
+  router.post(
+    '/confirmations',
+    requireAuth,
+    authorize(NASABAH),
+    validate({ body: S.requestConfirmation }),
+    h(application.requestPreConfirmation)
+  );
+  router.get(
+    '/confirmations/:confirmationId',
+    requireAuth,
+    authorize(NASABAH),
+    validate({ params: S.preConfirmationParams }),
+    h(application.preConfirmation)
+  );
   router.get(
     '/applications',
     requireAuth,

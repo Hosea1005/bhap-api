@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id, money, pagination } from './common.schemas.js';
+import { id, money, pagination, csv } from './common.schemas.js';
 import { CERTIFICATE_TYPE, PROPERTY_STATUS, PROPERTY_TYPE, SUBSIDY_STATUS } from '../constants.js';
 
 const count = z.coerce.number().int().min(0).max(99);
@@ -21,15 +21,19 @@ const facilities = z
     });
   });
 
+// A4: beberapa nilai dipisah koma, mis. city=Bekasi,Bogor&type=RUMAH,RUKO.
+const manyOf = (item) =>
+  csv(item).refine((values) => values.length <= 20, { message: 'Maksimal 20 nilai.' });
+
 const searchProperties = pagination.extend({
   q: z.string().trim().min(1).max(200).optional(),
-  city: z.string().trim().max(100).optional(),
-  province: z.string().trim().max(100).optional(),
+  city: manyOf(z.string().trim().min(1).max(100)).optional(),
+  province: manyOf(z.string().trim().min(1).max(100)).optional(),
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   minBedrooms: count.optional(),
   developersId: id.optional(),
-  type: z.nativeEnum(PROPERTY_TYPE).optional(),
+  type: manyOf(z.nativeEnum(PROPERTY_TYPE)).optional(),
   // 'ALL' melewati penyaringan status; SOLD/INACTIVE/ALL hanya ADMIN.
   status: z.union([z.nativeEnum(PROPERTY_STATUS), z.literal('ALL')]).optional(),
   sort: z.enum(['price', '-price', 'newest']).optional(),
@@ -62,15 +66,45 @@ const createProperty = z.object({
   subsidyStatus: z.nativeEnum(SUBSIDY_STATUS).optional(),
   // PATCH: bila dikirim, mengganti seluruh daftar; [] mengosongkan.
   facilities: facilities.optional(),
+  // A1: jumlah unit yang dijual. Tidak dikirim/null = tanpa batas.
+  unitQuota: z.coerce.number().int().min(1).max(999_999).nullable().optional(),
+  // A2: koordinat WGS84, dikirim berpasangan.
+  latitude: z.coerce.number().min(-90).max(90).nullable().optional(),
+  longitude: z.coerce.number().min(-180).max(180).nullable().optional(),
 });
 
-const updateProperty = createProperty.partial();
+/** latitude dan longitude dikirim bersama (keduanya angka atau keduanya null). */
+const pairedCoordinates = (value, ctx) => {
+  const hasLat = value.latitude !== undefined;
+  const hasLng = value.longitude !== undefined;
+  if (hasLat !== hasLng || (hasLat && (value.latitude === null) !== (value.longitude === null))) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [hasLat ? 'longitude' : 'latitude'],
+      message: 'latitude dan longitude harus dikirim bersama.',
+    });
+  }
+};
+
+// D: field opsional ini boleh null di PATCH untuk mengosongkannya.
+const CLEARABLE = [
+  'area', 'description', 'clusterTower', 'blockFloor', 'electricityWatt', 'hasPdamLine',
+  'hasPhoneLine', 'certificateType', 'subsidyStatus',
+];
+
+const createPropertyBody = createProperty.superRefine(pairedCoordinates);
+
+const updateProperty = createProperty
+  .partial()
+  .extend(Object.fromEntries(CLEARABLE.map((field) => [field, createProperty.shape[field].unwrap().nullable().optional()])))
+  .superRefine(pairedCoordinates);
 
 const setPropertyStatus = z.object({ status: z.nativeEnum(PROPERTY_STATUS) });
 
 export {
   searchProperties,
-  createProperty,
+  CLEARABLE as CLEARABLE_PROPERTY_FIELDS,
+  createPropertyBody as createProperty,
   updateProperty,
   setPropertyStatus,
 };

@@ -38,6 +38,17 @@ function createApplicationController({ applicationService }) {
       );
     },
 
+    async requestPreConfirmation(req, res) {
+      return created(res, await applicationService.requestPreConfirmation({ actor: req.user, ...req.body }));
+    },
+
+    async preConfirmation(req, res) {
+      return ok(
+        res,
+        await applicationService.getPreConfirmation({ actor: req.user, confirmationId: req.params.confirmationId })
+      );
+    },
+
     async confirmation(req, res) {
       return ok(
         res,

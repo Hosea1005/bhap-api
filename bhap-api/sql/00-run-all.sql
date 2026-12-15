@@ -22,6 +22,8 @@
 @@14-devices.sql
 -- Informasi properti (cluster, listrik, sertifikat, dst.) dan fasilitas (F2).
 @@15-property-detail.sql
+-- Permintaan FE: kuota unit, koordinat, konfirmasi sebelum pengajuan, perbaikan seed.
+@@16-fe-requests.sql
 @@04-test-data.sql
 @@05-laporan.sql
 @@07-index.sql

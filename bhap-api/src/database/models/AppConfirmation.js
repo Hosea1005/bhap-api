@@ -14,7 +14,9 @@ class AppConfirmation extends Model {
     return AppConfirmation.init(
       {
         confirmationId: { type: DataTypes.STRING(40), primaryKey: true, field: 'CONFIRMATION_ID' }, // VARCHAR2(40)
-        applicationsId: { type: DataTypes.INTEGER, field: 'APPLICATIONS_ID' }, // NUMBER NOT NULL
+        // NULL = konfirmasi sebelum pengajuan yang belum dipakai (sql/16-fe-requests.sql).
+        applicationsId: { type: DataTypes.INTEGER, field: 'APPLICATIONS_ID' }, // NUMBER
+        appUsersId: { type: DataTypes.INTEGER, field: 'APP_USERS_ID' }, // NUMBER NOT NULL
         channel: { type: DataTypes.STRING(20), field: 'CHANNEL' }, // VARCHAR2(20) NOT NULL
         status: { type: DataTypes.STRING(20), field: 'STATUS' }, // VARCHAR2(20) NOT NULL DEFAULT 'PENDING'
         createdAt: { type: DataTypes.DATE, field: 'CREATED_AT' }, // TIMESTAMP(6) NOT NULL DEFAULT SYSTIMESTAMP

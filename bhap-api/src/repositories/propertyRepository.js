@@ -1,14 +1,15 @@
 import BaseRepository from '../database/BaseRepository.js';
 import { plain, pageOptions, toBoolean, fromBoolean } from '../database/mapper.js';
 import { Application, Developer, Property, PropertyFacility, Simulation } from '../database/models/index.js';
-import { Op, now, literal, subquery, containsText, equalsIgnoreCase } from '../database/sql.js';
-import { PROPERTY_STATUS } from '../constants.js';
+import { Op, now, literal, subquery, containsText, inIgnoreCase } from '../database/sql.js';
+import { APPLICATION_STATUS, PROPERTY_STATUS } from '../constants.js';
 
 /**
  * Properti katalog (F1-F10). Kolom area, bedrooms, bathrooms, land_area,
  * building_area, type ditambahkan sql/12-handoff.sql; informasi properti
  * (cluster_tower s.d. subsidy_status) dan gry_property_facilities oleh
- * sql/15-property-detail.sql.
+ * sql/15-property-detail.sql; unit_quota, latitude, longitude oleh
+ * sql/16-fe-requests.sql.
  */
 
 // Informasi properti F2. has* disimpan 0/1, di JSON boolean.
@@ -17,6 +18,9 @@ const INFO_ATTRIBUTES = [
   'certificateType', 'subsidyStatus',
 ];
 const BOOLEAN_INFO = new Set(['hasPdamLine', 'hasPhoneLine']);
+
+// Field opsional yang bisa dikosongkan lewat PATCH (kirim null).
+const CLEARABLE_FIELDS = ['area', 'description', ...INFO_ATTRIBUTES, 'unitQuota', 'latitude', 'longitude'];
 
 function toInfo(r) {
   return {
@@ -33,11 +37,27 @@ function toInfo(r) {
 /** Nilai kolom dari body API (boolean -> 0/1). */
 const toColumn = (field, value) => (BOOLEAN_INFO.has(field) ? fromBoolean(value) : value);
 
+// A1: unit terjual = pengajuan APPROVED untuk properti ini.
+const APPROVED_COUNT_SQL = `SELECT COUNT(*) FROM gry_applications a
+      WHERE a.properties_id = "Property"."PROPERTIES_ID" AND a.status = '${APPLICATION_STATUS.APPROVED}'`;
+
+// Properti dari developer nonaktif tidak tampil di katalog (selain ADMIN/STAFF).
+const DEVELOPER_ACTIVE_SQL = `EXISTS (SELECT 1 FROM gry_developers d
+      WHERE d.developers_id = "Property"."DEVELOPERS_ID" AND d.is_active = 1)`;
+
+/** Sisa unit: null bila tanpa kuota, tidak pernah negatif. */
+function unitsRemaining(unitQuota, approvedCount) {
+  if (unitQuota === null || unitQuota === undefined) return null;
+  return Math.max(0, Number(unitQuota) - Number(approvedCount ?? 0));
+}
+
 // Daftar sengaja tidak mengambil description: CLOB-nya hanya untuk detail.
 const LIST_ATTRIBUTES = [
   'propertiesId', 'developersId', 'name', 'price', 'city', 'area', 'province',
   'bedrooms', 'bathrooms', 'landArea', 'buildingArea', 'type', 'status',
+  'unitQuota', 'latitude', 'longitude',
   'createdAt', 'updatedAt',
+  subquery(APPROVED_COUNT_SQL, 'approvedCount'),
   subquery(
     `SELECT MIN(i.property_images_id) FROM gry_property_images i
       WHERE i.properties_id = "Property"."PROPERTIES_ID" AND i.is_primary = 1`,
@@ -46,7 +66,7 @@ const LIST_ATTRIBUTES = [
 ];
 
 // INNER JOIN developer (setiap properti punya developer).
-const developerJoin = (attributes = ['name']) => [
+const developerJoin = (attributes = ['name', 'isActive']) => [
   { model: Developer, as: 'developer', attributes, required: true },
 ];
 
@@ -70,6 +90,10 @@ function toListItem(r) {
     buildingArea: r.buildingArea ?? null,
     type: r.type,
     status: r.status,
+    unitQuota: r.unitQuota ?? null,
+    unitsRemaining: unitsRemaining(r.unitQuota, r.approvedCount),
+    latitude: r.latitude ?? null,
+    longitude: r.longitude ?? null,
     developersId: r.developersId,
     developerName: r.developer?.name,
     primaryImageId: r.primaryImageId ?? null,
@@ -102,7 +126,7 @@ class PropertyRepository {
    */
   async findById(id, tx) {
     const r = await this.#findOne(id, { attributes: [...LIST_ATTRIBUTES, 'address'], tx });
-    return r ? { ...toListItem(r), address: r.address ?? null } : null;
+    return r ? { ...toListItem(r), address: r.address ?? null, developerActive: toBoolean(r.developer.isActive) } : null;
   }
 
   /**
@@ -166,7 +190,7 @@ class PropertyRepository {
           'developerPropertyCount'
         ),
       ],
-      developerAttributes: ['name', 'phone', 'email'],
+      developerAttributes: ['name', 'phone', 'email', 'isActive'],
       tx,
     });
     if (!r) return null;
@@ -183,7 +207,36 @@ class PropertyRepository {
         propertyCount: Number(r.developerPropertyCount ?? 0),
         phone: r.developer.phone ?? null,
         email: r.developer.email ?? null,
+        isActive: toBoolean(r.developer.isActive),
       },
+    };
+  }
+
+  /**
+   * A1: kunci baris properti (SELECT ... FOR UPDATE) lalu hitung sisa unit.
+   * Dipakai saat approve, di dalam transaksi keputusan: dua staf yang
+   * menyetujui unit terakhir bersamaan akan berurutan, bukan sama-sama lolos.
+   * @returns {Promise<{unitQuota: number|null, approvedCount: number, unitsRemaining: number|null}|null>}
+   */
+  async lockQuota(id, tx) {
+    const options = BaseRepository.options(tx);
+    const row = await this.#db.run(() =>
+      Property.findOne({
+        attributes: ['propertiesId', 'unitQuota'],
+        where: { propertiesId: id },
+        lock: true,
+        raw: true,
+        ...options,
+      })
+    );
+    if (!row) return null;
+    const approvedCount = await this.#db.run(() =>
+      Application.count({ where: { propertiesId: id, status: APPLICATION_STATUS.APPROVED }, ...options })
+    );
+    return {
+      unitQuota: row.unitQuota ?? null,
+      approvedCount,
+      unitsRemaining: unitsRemaining(row.unitQuota, approvedCount),
     };
   }
 
@@ -210,12 +263,17 @@ class PropertyRepository {
     return { items: rows.map((row) => toListItem(plain(row))), total };
   }
 
-  /** F10: kota yang punya properti tersedia, beserta jumlahnya. */
+  /** F10: kota yang punya properti tersedia (developer aktif), beserta jumlahnya. */
   async locations() {
     const rows = await this.#db.run(() =>
       Property.findAll({
         attributes: ['city', [literal('MIN("Property"."PROVINCE")'), 'province'], [literal('COUNT(*)'), 'propertyCount']],
-        where: { status: PROPERTY_STATUS.AVAILABLE, name: { [Op.notLike]: 'UJI%' } },
+        where: {
+          [Op.and]: [
+            { status: PROPERTY_STATUS.AVAILABLE, name: { [Op.notLike]: 'UJI%' } },
+            literal(DEVELOPER_ACTIVE_SQL),
+          ],
+        },
         group: ['city'],
         order: [[literal('COUNT(*)'), 'DESC'], ['city', 'ASC']],
         raw: true,
@@ -242,6 +300,9 @@ class PropertyRepository {
           buildingArea: data.buildingArea ?? null,
           type: data.type ?? 'RUMAH',
           status: data.status ?? PROPERTY_STATUS.AVAILABLE,
+          unitQuota: data.unitQuota ?? null,
+          latitude: data.latitude ?? null,
+          longitude: data.longitude ?? null,
           ...Object.fromEntries(INFO_ATTRIBUTES.map((field) => [field, toColumn(field, data[field] ?? null)])),
         },
         BaseRepository.options(tx)
@@ -251,15 +312,22 @@ class PropertyRepository {
     return created.propertiesId;
   }
 
-  /** PATCH: field null/undefined tidak diubah; facilities (bila ada) mengganti seluruh daftar. */
+  /**
+   * PATCH: field yang tidak dikirim tidak diubah. Field wajib yang dikirim
+   * null juga diabaikan; field opsional (CLEARABLE_FIELDS) yang dikirim null
+   * dikosongkan. facilities (bila ada) mengganti seluruh daftar.
+   */
   async update(id, patch, tx) {
-    const fields = [
-      'name', 'price', 'address', 'city', 'area', 'province', 'description', 'developersId',
-      'bedrooms', 'bathrooms', 'landArea', 'buildingArea', 'type', 'status', ...INFO_ATTRIBUTES,
+    const required = [
+      'name', 'price', 'address', 'city', 'province', 'developersId',
+      'bedrooms', 'bathrooms', 'landArea', 'buildingArea', 'type', 'status',
     ];
     const values = { updatedAt: now() };
-    for (const field of fields) {
-      if (patch[field] != null) values[field] = toColumn(field, patch[field]);
+    for (const field of required) {
+      if (patch[field] != null) values[field] = patch[field];
+    }
+    for (const field of CLEARABLE_FIELDS) {
+      if (patch[field] !== undefined) values[field] = patch[field] === null ? null : toColumn(field, patch[field]);
     }
     await this.#db.run(() =>
       Property.update(values, { where: { propertiesId: id }, ...BaseRepository.options(tx) })
@@ -298,19 +366,29 @@ class PropertyRepository {
   }
 }
 
-/** Filter katalog -> where Sequelize. Semua kolom milik gry_properties. */
-function buildPropertyFilter({ city, province, minPrice, maxPrice, minBedrooms, type, status, developersId, q }) {
+/** Nilai tunggal atau daftar (A4, city=Bekasi,Bogor) -> daftar. */
+const asList = (value) => (Array.isArray(value) ? value : [value]);
+
+/**
+ * Filter katalog -> where Sequelize. Semua kolom milik gry_properties.
+ * city/province/type boleh beberapa nilai (OR di dalam satu filter, AND antar filter).
+ * activeDeveloperOnly: sembunyikan properti developer nonaktif (katalog publik).
+ */
+function buildPropertyFilter({
+  city, province, minPrice, maxPrice, minBedrooms, type, status, developersId, q, activeDeveloperOnly,
+}) {
   const and = [];
 
   // Rumah yang sudah terjual tidak muncul di pencarian nasabah: default-nya
   // hanya AVAILABLE. ADMIN memakai status=ALL.
   if (status !== 'ALL') and.push({ status: status ?? PROPERTY_STATUS.AVAILABLE });
-  if (city) and.push(equalsIgnoreCase('Property.CITY', city));
-  if (province) and.push(equalsIgnoreCase('Property.PROVINCE', province));
+  if (activeDeveloperOnly) and.push(literal(DEVELOPER_ACTIVE_SQL));
+  if (city) and.push(inIgnoreCase('Property.CITY', asList(city)));
+  if (province) and.push(inIgnoreCase('Property.PROVINCE', asList(province)));
   if (minPrice !== undefined && minPrice !== null) and.push({ price: { [Op.gte]: minPrice } });
   if (maxPrice !== undefined && maxPrice !== null) and.push({ price: { [Op.lte]: maxPrice } });
   if (minBedrooms !== undefined && minBedrooms !== null) and.push({ bedrooms: { [Op.gte]: minBedrooms } });
-  if (type) and.push({ type });
+  if (type) and.push({ type: { [Op.in]: asList(type) } });
   if (developersId) and.push({ developersId });
   if (q) {
     // Nama, area, atau kota. Karakter % dan _ dari klien dicari sebagai huruf.

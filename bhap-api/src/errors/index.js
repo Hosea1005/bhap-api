@@ -170,6 +170,43 @@ class ActiveApplicationExistsError extends AppError {
   }
 }
 
+/** A1: kuota unit properti sudah habis (unitsRemaining = 0). */
+class UnitQuotaExhaustedError extends AppError {
+  constructor(details) {
+    super('UNIT_QUOTA_EXHAUSTED', 'Unit properti ini sudah habis terjual.', details);
+  }
+}
+
+/**
+ * B1: konfirmasi wondr untuk POST /applications.
+ *
+ *   CONFIRMATION_REQUIRED      confirmationId wajib (REQUIRE_APPLICATION_CONFIRMATION=true) tapi tidak dikirim
+ *   CONFIRMATION_NOT_APPROVED  confirmationId dikirim tapi tidak bisa dipakai;
+ *                              details.status = NOT_FOUND | PENDING | EXPIRED | DECLINED | USED
+ */
+class ConfirmationRequiredError extends AppError {
+  constructor() {
+    super('CONFIRMATION_REQUIRED', 'Konfirmasi pengajuan di wondr dulu sebelum mengirim pengajuan.');
+  }
+}
+
+const CONFIRMATION_MESSAGES = Object.freeze({
+  NOT_FOUND: 'Konfirmasi wondr tidak ditemukan. Minta konfirmasi baru.',
+  PENDING: 'Konfirmasi wondr belum disetujui.',
+  EXPIRED: 'Konfirmasi wondr sudah kedaluwarsa. Minta konfirmasi baru.',
+  DECLINED: 'Konfirmasi wondr ditolak.',
+  USED: 'Konfirmasi wondr ini sudah dipakai untuk pengajuan lain. Minta konfirmasi baru.',
+});
+
+class ConfirmationNotApprovedError extends AppError {
+  constructor(status) {
+    super('CONFIRMATION_NOT_APPROVED', CONFIRMATION_MESSAGES[status] ?? CONFIRMATION_MESSAGES.NOT_FOUND, {
+      field: 'confirmationId',
+      status,
+    });
+  }
+}
+
 class ServiceUnavailableError extends AppError {
   constructor(message = 'Layanan sedang tidak tersedia. Coba lagi beberapa saat lagi.') {
     super('SERVICE_UNAVAILABLE', message);
@@ -180,6 +217,9 @@ export {
   AppError,
   ConsentRequiredError,
   ActiveApplicationExistsError,
+  UnitQuotaExhaustedError,
+  ConfirmationRequiredError,
+  ConfirmationNotApprovedError,
   ServiceUnavailableError,
   ValidationError,
   UnauthorizedError,

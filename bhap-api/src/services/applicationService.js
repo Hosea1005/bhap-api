@@ -7,7 +7,11 @@ import {
   ConsentRequiredError,
   ActiveApplicationExistsError,
   InvalidStateTransitionError,
+  UnitQuotaExhaustedError,
+  ConfirmationRequiredError,
+  ConfirmationNotApprovedError,
 } from '../errors/index.js';
+import crypto from 'node:crypto';
 import {
   PROPERTY_STATUS,
   APPLICATION_STATUS,
@@ -17,6 +21,7 @@ import {
   CONFIRMATION_CHANNEL,
   CONFIRMATION_STATUS,
   CONFIRMATION_TTL_SECONDS,
+  CONFIRMATION_USE_WINDOW_SECONDS,
 } from '../constants.js';
 import { loadActiveRate } from './shared/loadActiveRate.js';
 import { staticParameters } from './simulationParameterService.js';
@@ -46,6 +51,7 @@ class ApplicationService {
    *   simulations: import('../repositories/simulationRepository.js').default,
    *   identities: import('../repositories/applicantIdentityRepository.js').default,
    *   parameters?: {get: () => Promise<object>},
+   *   requireConfirmation?: boolean,
    *   now?: () => number
    * }} deps
    */
@@ -64,8 +70,10 @@ class ApplicationService {
     simulations,
     identities,
     parameters,
+    requireConfirmation = false,
     now = Date.now,
   }) {
+    this.requireConfirmation = requireConfirmation;
     this.applications = applications;
     this.properties = properties;
     this.rates = rates;
@@ -99,8 +107,15 @@ class ApplicationService {
     const { propertiesId, ratesId, branchesId, tenorMonths, dpPercentage } = input;
 
     const property = await this.properties.findById(propertiesId);
-    if (!property || property.status !== PROPERTY_STATUS.AVAILABLE) {
+    if (!property || property.status !== PROPERTY_STATUS.AVAILABLE || property.developerActive === false) {
       throw new BusinessRuleError('Properti tersebut sudah tidak tersedia.', { field: 'propertiesId' });
+    }
+    if (property.unitsRemaining === 0) {
+      throw new UnitQuotaExhaustedError({
+        field: 'propertiesId',
+        unitQuota: property.unitQuota,
+        unitsRemaining: 0,
+      });
     }
     const rate = await loadActiveRate(this.rates, ratesId, tenorMonths).catch((error) => {
       if (error instanceof NotFoundError) throw new BusinessRuleError('Produk bunga tidak ditemukan.');
@@ -137,6 +152,12 @@ class ApplicationService {
     }
 
     const reused = await this.#checkReapply(appUsersId, input);
+    const { confirmationId } = input;
+    if (confirmationId) {
+      await this.#assertConfirmationUsable(appUsersId, confirmationId);
+    } else if (this.requireConfirmation) {
+      throw new ConfirmationRequiredError();
+    }
 
     // Dihitung server, tidak pernah diterima dari body: kalau klien boleh
     // mengirim loanAmount atau snapshot, seluruh guna snapshot hilang.
@@ -165,6 +186,21 @@ class ApplicationService {
         },
         tx
       );
+
+      if (confirmationId) {
+        // Bersyarat (belum dipakai, masih dalam jendela waktu): dua POST
+        // bersamaan dengan confirmationId yang sama, hanya satu yang lolos.
+        const used = await this.confirmations.consume(
+          {
+            confirmationId,
+            appUsersId,
+            applicationsId: created.applicationsId,
+            useWindowSeconds: CONFIRMATION_USE_WINDOW_SECONDS,
+          },
+          tx
+        );
+        if (used === 0) throw new ConfirmationNotApprovedError(await this.#unusableReason(confirmationId));
+      }
 
       // Baris riwayat pertama wajib: aturan 7 di gry_cek_validasi
       // mensyaratkan riwayat terakhir sama dengan status pengajuan.
@@ -221,6 +257,29 @@ class ApplicationService {
     });
   }
 
+  /**
+   * B1: confirmationId harus milik nasabah ini, APPROVED, dan belum dipakai.
+   * Jendela waktu (CONFIRMATION_USE_WINDOW_SECONDS) diperiksa lagi saat
+   * consume() dengan jam database.
+   */
+  async #assertConfirmationUsable(appUsersId, confirmationId) {
+    await this.confirmations.expireDueForUser(appUsersId);
+    const confirmation = await this.confirmations.findById(confirmationId);
+    if (!confirmation || Number(confirmation.appUsersId) !== Number(appUsersId)) {
+      throw new ConfirmationNotApprovedError('NOT_FOUND');
+    }
+    if (confirmation.applicationsId) throw new ConfirmationNotApprovedError('USED');
+    if (confirmation.status !== CONFIRMATION_STATUS.APPROVED) {
+      throw new ConfirmationNotApprovedError(confirmation.status);
+    }
+  }
+
+  /** Alasan consume() gagal: sudah dipakai, atau lewat jendela waktu. */
+  async #unusableReason(confirmationId) {
+    const confirmation = await this.confirmations.findById(confirmationId);
+    return confirmation?.applicationsId ? 'USED' : 'EXPIRED';
+  }
+
   /** Aturan 9: ajukan ulang hanya dari pengajuan sendiri yang REJECTED. */
   async #checkReapply(appUsersId, { previousApplicationsId, reuseDocumentIds = [] }) {
     if (!previousApplicationsId) {
@@ -271,7 +330,7 @@ class ApplicationService {
 
     const { appUsersId, propertiesId } = detail.application;
     const staffView = actor.canSeeAllApplications();
-    const [documents, score, decision, requestedDocs, identity, simulations] = await Promise.all([
+    const [documents, score, decision, requestedDocs, identity, simulations, property] = await Promise.all([
       this.documents.listByApplication(id),
       this.scores.findLatestByApplication(id),
       this.approvals?.findLatestByApplication(id) ?? null,
@@ -282,10 +341,19 @@ class ApplicationService {
         { relatedPropertiesId: propertiesId },
         { page: 1, pageSize: RELATED_SIMULATION_LIMIT }
       ),
+      this.properties?.findById(propertiesId) ?? null,
     ]);
 
     const result = {
       ...detail,
+      // A1/A2: kuota dan koordinat properti saat ini.
+      property: {
+        ...detail.property,
+        unitQuota: property?.unitQuota ?? null,
+        unitsRemaining: property?.unitsRemaining ?? null,
+        latitude: property?.latitude ?? null,
+        longitude: property?.longitude ?? null,
+      },
       applicant: { ...detail.applicant, nikMasked: maskNik(identity?.ktp?.nik ?? null) },
       documents: documents.map(documentView),
       score: staffView ? scoreView(score) : nasabahScoreView(score),
@@ -346,6 +414,7 @@ class ApplicationService {
         {
           confirmationId: `cf-${id}-${this.now()}`,
           applicationsId: id,
+          appUsersId: actor.appUsersId,
           channel,
           status: approvedNow ? CONFIRMATION_STATUS.APPROVED : CONFIRMATION_STATUS.PENDING,
           ttlSeconds: CONFIRMATION_TTL_SECONDS,
@@ -368,6 +437,49 @@ class ApplicationService {
     }
     if (confirmation.status === CONFIRMATION_STATUS.PENDING) {
       await this.confirmations.expireDue(id);
+      confirmation = await this.confirmations.findById(confirmationId);
+    }
+    return confirmationView(confirmation);
+  }
+
+  /**
+   * B1. Konfirmasi wondr SEBELUM pengajuan dibuat. Aturannya sama dengan I4:
+   * WONDR_PIN + wondrConfirmationToken langsung APPROVED (dan ikut menyetujui
+   * WONDR_PUSH milik nasabah yang masih menunggu); selain itu PENDING.
+   * confirmationId yang APPROVED dikirim di body POST /applications.
+   */
+  async requestPreConfirmation({ actor, channel, wondrConfirmationToken }) {
+    const active = await this.applications.findActiveByUser(actor.appUsersId);
+    if (active) throw new ActiveApplicationExistsError(active.applicationsId);
+
+    const approvedNow = channel === CONFIRMATION_CHANNEL.WONDR_PIN && Boolean(wondrConfirmationToken);
+    const confirmation = await this.unitOfWork.run(async (tx) => {
+      await this.confirmations.expireDueForUser(actor.appUsersId, tx);
+      const created = await this.confirmations.create(
+        {
+          // Acak, bukan berurutan: id ini menjadi bukti persetujuan di POST /applications.
+          confirmationId: `cf-${crypto.randomUUID()}`,
+          appUsersId: actor.appUsersId,
+          channel,
+          status: approvedNow ? CONFIRMATION_STATUS.APPROVED : CONFIRMATION_STATUS.PENDING,
+          ttlSeconds: CONFIRMATION_TTL_SECONDS,
+        },
+        tx
+      );
+      if (approvedNow) await this.confirmations.approvePendingForUser(actor.appUsersId, tx);
+      return created;
+    });
+    return confirmationView(confirmation);
+  }
+
+  /** B1. Status konfirmasi sebelum pengajuan; PENDING lewat expiresAt -> EXPIRED. */
+  async getPreConfirmation({ actor, confirmationId }) {
+    let confirmation = await this.confirmations.findById(confirmationId);
+    if (!confirmation || Number(confirmation.appUsersId) !== Number(actor.appUsersId)) {
+      throw new NotFoundError('Konfirmasi tidak ditemukan.');
+    }
+    if (confirmation.status === CONFIRMATION_STATUS.PENDING && !confirmation.applicationsId) {
+      await this.confirmations.expireDueForUser(actor.appUsersId);
       confirmation = await this.confirmations.findById(confirmationId);
     }
     return confirmationView(confirmation);
@@ -401,6 +513,9 @@ function confirmationView(c) {
   return {
     confirmationId: c.confirmationId,
     status: c.status,
+    channel: c.channel,
+    // B1: terisi setelah dipakai POST /applications.
+    applicationsId: c.applicationsId ?? null,
     expiresAt: c.expiresAt,
     decidedAt: c.decidedAt ?? null,
   };

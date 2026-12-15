@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "815884624229",
+    "project_id": "bhap-3aa54",
+    "storage_bucket": "bhap-3aa54.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:815884624229:android:e9d4a0a7f8c92f25d3818c",
+        "android_client_info": {
+          "package_name": "bhap.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCa2w9vM7WbzZYUkILuX-UR97FCCBYGhrw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
