@@ -154,6 +154,10 @@ function scoreApplication(input) {
 
 export {
   WEIGHTS,
+  DP_FULL_PERCENT,
+  TENURE_FULL_MONTHS,
+  AGE_PRIME_MIN,
+  AGE_PRIME_MAX,
   round1,
   debtServiceRatio,
   maxInstallmentWithinDsr,

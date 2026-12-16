@@ -411,6 +411,45 @@ Urutan pemeriksaan: 403 CONSENT_REQUIRED → 409 ACTIVE_APPLICATION_EXISTS (`det
 → 422 BUSINESS_RULE_VIOLATED / UNIT_QUOTA_EXHAUSTED (properti berkuota yang `unitsRemaining`-nya 0)
 → 422 CONFIRMATION_REQUIRED / CONFIRMATION_NOT_APPROVED. DSR di atas batas **tidak** menolak pengajuan; tier risiko menjadi HIGH dan STAFF yang memutuskan.
 
+Respons 201: `applicationsId`, `applicationNumber`, `status`, `loanAmount`, `monthlyInstallment`,
+`submittedAt`, `reusedDocuments`, dan `preliminaryReview`.
+
+**Ulasan awal (`preliminaryReview`).** Penilaian dari data form yang baru dikirim, supaya nasabah langsung
+mendapat gambaran sebelum petugas memeriksa dokumen. Dihitung dengan aturan yang sama dengan skor resmi
+(K2), jadi `estimatedRiskTier` sama dengan tier resmi selama data form tidak berubah. Ulasan ini tidak
+disimpan dan tidak memengaruhi keputusan; skor resmi tetap dihitung setelah semua dokumen wajib
+terverifikasi. Juga ada di I3 (`preliminaryReview`), dihitung ulang dari data pengajuan dengan usia pada
+tanggal pengajuan dan batas DSR yang berlaku saat dibaca.
+
+```json
+{ "preliminaryReview": {
+    "estimatedRiskTier": "MEDIUM",
+    "summary": "Profil pengajuanmu cukup baik. Ada beberapa hal yang bisa memperkuat pengajuan.",
+    "dsr": { "ratio": 32.5, "limit": 40, "withinLimit": true, "monthlyInstallment": 6500000,
+             "existingInstallment": 1625000, "maxMonthlyInstallment": 8375000 },
+    "factors": [
+      { "factor": "DSR", "level": "FAIR", "message": "Total cicilan 32.5% dari penghasilan, mendekati batas 40%." },
+      { "factor": "EMPLOYMENT", "level": "GOOD", "message": "Karyawan tetap: penghasilan dinilai paling stabil." },
+      { "factor": "DOWN_PAYMENT", "level": "FAIR", "message": "DP 20%. DP 30% atau lebih memperkuat pengajuan." },
+      { "factor": "EMPLOYMENT_DURATION", "level": "GOOD", "message": "Masa kerja 48 bulan sudah memenuhi." },
+      { "factor": "AGE", "level": "GOOD", "message": "Usia 31 tahun berada di rentang ideal." } ],
+    "suggestions": [],
+    "ruleVersion": "v1.0",
+    "disclaimer": "Perkiraan dari data form yang kamu isi, belum diverifikasi petugas. Hasil akhir ditentukan setelah dokumen diperiksa." } }
+```
+
+| Field | Isi |
+|---|---|
+| `estimatedRiskTier` | `LOW` / `MEDIUM` / `HIGH`; DSR di atas batas selalu `HIGH` |
+| `dsr.maxMonthlyInstallment` | cicilan KPR maksimum agar DSR tetap di bawah batas (0 bila cicilan lain sudah melewati batas) |
+| `factors[].factor` | `DSR`, `EMPLOYMENT`, `DOWN_PAYMENT`, `EMPLOYMENT_DURATION`, `AGE` (urutan tetap) |
+| `factors[].level` | `GOOD` poin penuh, `FAIR` sebagian, `POOR` kurang dari separuh atau DSR melewati batas |
+| `suggestions` | saran tindakan (DSR melewati batas, DP rendah); bisa kosong |
+| `estimatedScore`, `breakdown` | **hanya STAFF/ADMIN** di I3: skor perkiraan dan poin per komponen (bentuk sama dengan K2) |
+
+Teks `summary`, `message`, `suggestions`, dan `disclaimer` siap ditampilkan apa adanya. `preliminaryReview`
+bernilai `null` bila data pengajuan lama tidak lengkap.
+
 **I2** query: `status` (CSV), `city`, `branchesId`, `appUsersId`, `from`, `to`, `q` (nomor/nama),
 `sort` (`submittedAt`, `-submittedAt`, `decidedAt`, `-decidedAt`), `page`, `pageSize`. NASABAH hanya melihat miliknya.
 
@@ -423,7 +462,7 @@ Urutan pemeriksaan: 403 CONSENT_REQUIRED → 409 ACTIVE_APPLICATION_EXISTS (`det
 ```
 
 **I3** — objek gabungan: `application`, `property`, `rate`, `branch`, `applicant`, `documents`, `score`,
-`decision`, `requestedDocs`, `revisionDueDate`, `simulations`. `property` berisi `propertiesId`, `name`, `city`,
+`decision`, `requestedDocs`, `revisionDueDate`, `simulations`, `preliminaryReview` (lihat I1). `property` berisi `propertiesId`, `name`, `city`,
 `area`, `province`, `price`, `unitQuota`, `unitsRemaining`, `latitude`, `longitude` (nilai saat ini). STAFF juga menerima `applicant.identity`
 (hasil baca KTP/NPWP, NIK tersamar).
 

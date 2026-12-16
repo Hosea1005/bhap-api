@@ -263,6 +263,7 @@ async function buildContainer() {
       identities,
       parameters,
       requireConfirmation: env.business.requireApplicationConfirmation,
+      ruleVersion: env.business.scoringRuleVersion,
     }),
     documentService: new DocumentService({
       applications,

@@ -24,6 +24,7 @@ import {
   CONFIRMATION_USE_WINDOW_SECONDS,
 } from '../constants.js';
 import { loadActiveRate } from './shared/loadActiveRate.js';
+import { buildPreliminaryReview } from '../rules/preliminaryReview.js';
 import { staticParameters } from './simulationParameterService.js';
 import { documentView, nasabahScoreView, scoreView, maskNik } from './shared/views.js';
 import logger from '../utils/logger.js';
@@ -52,6 +53,7 @@ class ApplicationService {
    *   identities: import('../repositories/applicantIdentityRepository.js').default,
    *   parameters?: {get: () => Promise<object>},
    *   requireConfirmation?: boolean,
+   *   ruleVersion?: string,
    *   now?: () => number
    * }} deps
    */
@@ -71,8 +73,10 @@ class ApplicationService {
     identities,
     parameters,
     requireConfirmation = false,
+    ruleVersion = 'v1.0',
     now = Date.now,
   }) {
+    this.ruleVersion = ruleVersion;
     this.requireConfirmation = requireConfirmation;
     this.applications = applications;
     this.properties = properties;
@@ -170,6 +174,14 @@ class ApplicationService {
       annualRatePercent: interestRateSnapshot,
     });
 
+    // Ulasan awal dihitung sebelum transaksi: fungsi murni, tidak disimpan.
+    const preliminaryReview = this.#preliminaryReview(
+      { ...input, monthlyInstallment, existingInstallment: input.existingInstallment ?? 0 },
+      ageYears,
+      params,
+      false
+    );
+
     return this.unitOfWork.run(async (tx) => {
       const applicationNumber = await this.applications.nextApplicationNumber(tx);
       const created = await this.applications.create(
@@ -253,6 +265,7 @@ class ApplicationService {
         monthlyInstallment: created.monthlyInstallment,
         submittedAt: created.submittedAt,
         reusedDocuments,
+        preliminaryReview,
       };
     });
   }
@@ -330,7 +343,7 @@ class ApplicationService {
 
     const { appUsersId, propertiesId } = detail.application;
     const staffView = actor.canSeeAllApplications();
-    const [documents, score, decision, requestedDocs, identity, simulations, property] = await Promise.all([
+    const [documents, score, decision, requestedDocs, identity, simulations, property, params] = await Promise.all([
       this.documents.listByApplication(id),
       this.scores.findLatestByApplication(id),
       this.approvals?.findLatestByApplication(id) ?? null,
@@ -342,6 +355,7 @@ class ApplicationService {
         { page: 1, pageSize: RELATED_SIMULATION_LIMIT }
       ),
       this.properties?.findById(propertiesId) ?? null,
+      this.parameters.get(),
     ]);
 
     const result = {
@@ -361,6 +375,7 @@ class ApplicationService {
       requestedDocs: (requestedDocs ?? []).map((item) => ({ docType: item.docType, reason: item.reason })),
       revisionDueDate: detail.application.revisionDueDate,
       simulations: simulations.items,
+      preliminaryReview: this.#reviewOf(detail.application, params, staffView),
     };
 
     // Identitas hasil ekstraksi KTP/NPWP hanya untuk STAFF, dengan NIK tersamar.
@@ -370,6 +385,38 @@ class ApplicationService {
         : identity;
     }
     return result;
+  }
+
+  /**
+   * Ulasan awal dari data form (rules/preliminaryReview.js). STAFF/ADMIN juga
+   * menerima angka skor perkiraan; nasabah hanya tier, DSR, dan penjelasan.
+   */
+  #preliminaryReview(app, ageYears, params, includeScore) {
+    try {
+      return buildPreliminaryReview({
+        monthlyInstallment: Number(app.monthlyInstallment),
+        existingInstallment: Number(app.existingInstallment ?? 0),
+        monthlyIncome: Number(app.monthlyIncome),
+        dpPercentage: Number(app.dpPercentage),
+        employmentStatus: app.employmentStatus,
+        employmentDurationMonths: Number(app.employmentDurationMonths),
+        ageYears,
+        dsrLimitPercent: Number(params.dsrLimitPercent),
+        ruleVersion: this.ruleVersion,
+        includeScore,
+      });
+    } catch (error) {
+      // Data lama yang tidak lengkap (mis. penghasilan kosong) tidak boleh
+      // membuat pengajuan atau detailnya gagal dibuka.
+      logger.warn({ err: error }, 'preliminary_review_failed');
+      return null;
+    }
+  }
+
+  /** Usia dihitung pada tanggal pengajuan dikirim, sama seperti saat form diisi. */
+  #reviewOf(application, params, includeScore) {
+    const at = application.submittedAt ? new Date(application.submittedAt) : new Date(this.now());
+    return this.#preliminaryReview(application, Application.ageYears(application.birthDate, at), params, includeScore);
   }
 
   /** Gagal membaca identitas tidak boleh membuat detail pengajuan tidak terbuka. */
