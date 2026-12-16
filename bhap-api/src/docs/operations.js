@@ -70,6 +70,9 @@ export default Object.freeze({
 
   'POST /applications/:id/score': ['Hitung ulang skor sebelum keputusan', 201],
   'GET /applications/:id/score': ['Skor terbaru beserta rinciannya (pemilik, STAFF, ADMIN)'],
+  'GET /applications/:id/prediction': [
+    'Ringkasan dan prediksi peluang disetujui dari parameter penilaian (pemilik, STAFF, ADMIN); narrative=true menambah ringkasan AI. Tidak mengubah data',
+  ],
   'GET /applications/:id/score/explain': [
     'Narasi AI dari skor terakhir, tidak mengubah angka (butuh GEMINI_API_KEY)',
   ],

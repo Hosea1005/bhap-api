@@ -4,11 +4,16 @@ import {
   InvalidStateTransitionError,
   AiUnavailableError,
   ValidationError,
+  BusinessRuleError,
 } from '../errors/index.js';
 import { APPLICATION_STATUS, DOKUMEN_WAJIB, APPROVAL_ACTION } from '../constants.js';
 import { recordCreditScore } from './shared/recordCreditScore.js';
 import { staticParameters } from './simulationParameterService.js';
 import { scoreView, nasabahScoreView } from './shared/views.js';
+import { preliminaryReviewOf } from './shared/preliminaryReviewOf.js';
+import { predictApproval } from '../rules/approvalPrediction.js';
+import { rejectionSuggestions } from '../rules/rejectionSuggestions.js';
+import logger from '../utils/logger.js';
 
 const SCORABLE_STATUSES = Object.freeze([
   APPLICATION_STATUS.CREDIT_SCORING,
@@ -160,6 +165,73 @@ class ScoringService {
     });
 
     return { applicationsId: application.applicationsId, action, draftNotes };
+  }
+
+  /**
+   * GET /applications/:id/prediction. Ringkasan dan prediksi peluang
+   * disetujui untuk nasabah setelah form dikirim (rules/approvalPrediction.js).
+   *
+   * Dasarnya skor resmi bila sudah ada, selain itu perkiraan dari data form.
+   * Tidak menulis apa pun. STAFF/ADMIN juga menerima angka skor (perkiraan dan
+   * resmi); nasabah hanya tier, DSR, dan penjelasan.
+   *
+   * narrative=true menambah ringkasan bahasa natural dari AI. Gagal atau AI
+   * tidak tersedia -> narrative null; prediksinya tetap dikirim.
+   */
+  async predictApplication({ actor, applicationsId, narrative = false }) {
+    const application = await this.applications.findById(applicationsId);
+    if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
+    application.assertVisibleTo(actor);
+
+    const staffView = actor.canSeeAllApplications();
+    const [params, officialScore, stats] = await Promise.all([
+      this.parameters.get(),
+      this.scores.findLatestByApplication(applicationsId),
+      this.scores.decisionStatsByTier(),
+    ]);
+
+    const review = preliminaryReviewOf(application, {
+      params,
+      ruleVersion: this.ruleVersion,
+      includeScore: staffView,
+    });
+    if (!review) {
+      throw new BusinessRuleError('Data pengajuan ini belum lengkap untuk diprediksi.', {
+        applicationsId: application.applicationsId,
+      });
+    }
+
+    const riskTier = officialScore?.riskTier ?? review.estimatedRiskTier;
+    const prediction = predictApproval({
+      status: application.status,
+      review,
+      officialScore,
+      tierStats: stats[riskTier] ?? null,
+      improvementTips: rejectionSuggestions({
+        application,
+        dsrLimitPercent: Number(params.dsrLimitPercent),
+        dpMaxPercent: Number(params.dpMaxPercent),
+      }),
+    });
+
+    let text = null;
+    if (narrative && this.creditInsightService) {
+      try {
+        ({ narrative: text } = await this.creditInsightService.summarizeForApplicant({ review, prediction }));
+      } catch (error) {
+        logger.warn({ err: error, applicationsId: application.applicationsId }, 'prediction_narrative_failed');
+      }
+    }
+
+    return {
+      applicationsId: application.applicationsId,
+      applicationNumber: application.applicationNumber,
+      status: application.status,
+      prediction,
+      review,
+      officialScore: staffView ? scoreView(officialScore) : nasabahScoreView(officialScore),
+      narrative: text,
+    };
   }
 }
 

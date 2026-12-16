@@ -32,6 +32,17 @@ function registerReviewRoutes(router, { controllers, middlewares }) {
   // menerjemahkan skor yang sudah boleh dilihat actor ini jadi narasi, tidak
   // membuka data baru. ExplainCreditScore sendiri yang memanggil
   // application.assertVisibleTo(actor).
+  // Prediksi peluang disetujui untuk nasabah setelah form dikirim. Terbuka
+  // untuk pemilik, STAFF, dan ADMIN; ScoringService.predictApplication
+  // memanggil application.assertVisibleTo(actor) dan menyembunyikan angka
+  // skor dari nasabah.
+  router.get(
+    '/applications/:id/prediction',
+    requireAuth,
+    validate({ params: S.idParam, query: S.prediction }),
+    h(review.predict)
+  );
+
   router.get(
     '/applications/:id/score/explain',
     requireAuth,

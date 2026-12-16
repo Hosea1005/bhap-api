@@ -36,6 +36,18 @@ class CreditInsightService {
   async draftDecisionNotes(input) {
     abstractMethod('CreditInsightService', 'draftDecisionNotes');
   }
+
+  /**
+   * Ringkasan untuk NASABAH dari prediksi yang SUDAH dihitung
+   * (rules/approvalPrediction.js). Tidak menerima angka skor, dan tidak boleh
+   * menjanjikan hasil keputusan.
+   *
+   * @param {{ review: object, prediction: object }} input
+   * @returns {Promise<{ narrative: string }>}
+   */
+  async summarizeForApplicant(input) {
+    abstractMethod('CreditInsightService', 'summarizeForApplicant');
+  }
 }
 
 export default CreditInsightService;

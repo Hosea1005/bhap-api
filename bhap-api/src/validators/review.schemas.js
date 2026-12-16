@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dateOnly, money } from './common.schemas.js';
+import { dateOnly, money, booleanish } from './common.schemas.js';
 import { APPROVAL_ACTION, DOCUMENT_TYPE } from '../constants.js';
 
 const NOTE_MIN = 5;
@@ -45,7 +45,13 @@ const draftNotes = z.object({
   action: z.nativeEnum(APPROVAL_ACTION),
 });
 
+/** GET /applications/:id/prediction. narrative=true menambah ringkasan AI. */
+const prediction = z.object({
+  narrative: booleanish.optional(),
+});
+
 export {
   decide,
   draftNotes,
+  prediction,
 };

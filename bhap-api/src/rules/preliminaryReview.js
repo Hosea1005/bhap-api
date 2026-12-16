@@ -39,7 +39,7 @@ const EMPLOYMENT_LABEL = Object.freeze({
 });
 
 const SUMMARY = Object.freeze({
-  LOW: 'Profil pengajuanmu terlihat kuat. Lengkapi dokumen supaya petugas bisa segera memeriksa.',
+  LOW: 'Profil pengajuanmu terlihat kuat berdasarkan data yang kamu isi.',
   MEDIUM: 'Profil pengajuanmu cukup baik. Ada beberapa hal yang bisa memperkuat pengajuan.',
   HIGH: 'Pengajuanmu tetap diproses, tapi ada faktor yang perlu perhatian petugas.',
 });

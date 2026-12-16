@@ -94,6 +94,7 @@ const FIELD_LABELS = Object.freeze({
   entityId: 'Id data',
   unread: 'Belum dibaca',
   includeInactive: 'Termasuk nonaktif',
+  narrative: 'Ringkasan AI',
   id: 'Id',
   docId: 'Id dokumen',
   imageId: 'Id foto',

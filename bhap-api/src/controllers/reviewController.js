@@ -30,6 +30,17 @@ function createReviewController({ scoringService, decisionService }) {
       );
     },
 
+    async predict(req, res) {
+      return ok(
+        res,
+        await scoringService.predictApplication({
+          actor: req.user,
+          applicationsId: req.params.id,
+          narrative: req.query.narrative === true,
+        })
+      );
+    },
+
     async decide(req, res) {
       const application = await decisionService.decideApplication({
         actor: req.user,

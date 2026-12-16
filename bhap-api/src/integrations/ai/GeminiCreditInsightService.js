@@ -69,6 +69,29 @@ function buildDraftNotesPrompt({ application, score, action }) {
   ].join('\n');
 }
 
+function buildApplicantSummaryPrompt({ review, prediction }) {
+  const lines = (items) => (items.length ? items.map((item) => `- ${item}`).join('\n') : '- (tidak ada)');
+  return [
+    'Anda asisten ramah di aplikasi KPR yang menjelaskan hasil penilaian awal kepada NASABAH ' +
+      '(bukan staf), dalam Bahasa Indonesia sehari-hari yang sopan, sapaan "kamu", 3-4 kalimat. ' +
+      'Semua penilaian di bawah SUDAH dihitung sistem aturan -- BUKAN oleh Anda. Aturan: ' +
+      'JANGAN menyebut angka skor; JANGAN menjanjikan atau memastikan pengajuan disetujui atau ditolak; ' +
+      'JANGAN mengarang angka, syarat, atau saran yang tidak tertulis di bawah; salin angka persis.',
+    '',
+    `Prediksi: ${prediction.label} (tingkat risiko perkiraan ${prediction.estimatedRiskTier}).`,
+    `Rasio cicilan terhadap penghasilan (DSR): ${review.dsr.ratio}%, batas ${review.dsr.limit}%.`,
+    'Hal yang sudah baik:',
+    lines(prediction.strengths),
+    'Hal yang perlu perhatian:',
+    lines(prediction.concerns),
+    'Saran yang boleh disebut:',
+    lines(prediction.improvementTips),
+    '',
+    'Tutup dengan pengingat bahwa keputusan akhir ada di petugas setelah dokumen diperiksa. ' +
+      'Balas hanya dengan teks ringkasannya, tanpa heading atau markdown.',
+  ].join('\n');
+}
+
 class GeminiCreditInsightService extends CreditInsightService {
   #client;
   #model;
@@ -87,6 +110,11 @@ class GeminiCreditInsightService extends CreditInsightService {
   async draftDecisionNotes({ application, score, action }) {
     const draftNotes = await this.#generate(buildDraftNotesPrompt({ application, score, action }));
     return { draftNotes };
+  }
+
+  async summarizeForApplicant({ review, prediction }) {
+    const narrative = await this.#generate(buildApplicantSummaryPrompt({ review, prediction }));
+    return { narrative };
   }
 
   async #generate(prompt) {

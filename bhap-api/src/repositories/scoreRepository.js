@@ -1,5 +1,5 @@
 import BaseRepository from '../database/BaseRepository.js';
-import { plain, parseJsonColumn } from '../database/mapper.js';
+import { plain, parseJsonColumn, toCamel } from '../database/mapper.js';
 import { Score } from '../database/models/index.js';
 
 const ATTRIBUTES = ['scoresId', 'applicationsId', 'score', 'riskTier', 'breakdownJson', 'ruleVersion', 'calculatedAt'];
@@ -40,6 +40,38 @@ class ScoreRepository {
       })
     );
     return row ? toScore(row) : null;
+  }
+
+  /**
+   * Jumlah keputusan APPROVED/REJECTED per tier risiko, memakai skor terakhir
+   * setiap pengajuan. Dasar prediksi pengajuan (rules/approvalPrediction.js).
+   *
+   * Pengajuan tanpa skor (ditolak sebelum dokumen lengkap) tidak dihitung:
+   * tier-nya tidak diketahui. Data UJI disaring, sama seperti dashboard.
+   *
+   * @returns {Promise<Record<string, {approved: number, rejected: number}>>}
+   */
+  async decisionStatsByTier() {
+    const { rows } = await this.#db.read(
+      `SELECT s.risk_tier AS risk_tier,
+              COUNT(CASE WHEN a.status = 'APPROVED' THEN 1 END) AS approved,
+              COUNT(CASE WHEN a.status = 'REJECTED' THEN 1 END) AS rejected
+         FROM gry_applications a
+         JOIN gry_scores s
+           ON s.applications_id = a.applications_id
+          AND s.scores_id = (SELECT MAX(s2.scores_id) KEEP (DENSE_RANK LAST ORDER BY s2.calculated_at, s2.scores_id)
+                               FROM gry_scores s2
+                              WHERE s2.applications_id = a.applications_id)
+        WHERE a.status IN ('APPROVED', 'REJECTED')
+          AND a.application_number NOT LIKE 'UJI-%'
+        GROUP BY s.risk_tier`
+    );
+    const stats = {};
+    for (const row of rows ?? []) {
+      const r = toCamel(row);
+      stats[r.riskTier] = { approved: Number(r.approved ?? 0), rejected: Number(r.rejected ?? 0) };
+    }
+    return stats;
   }
 }
 

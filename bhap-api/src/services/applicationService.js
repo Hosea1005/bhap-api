@@ -24,7 +24,7 @@ import {
   CONFIRMATION_USE_WINDOW_SECONDS,
 } from '../constants.js';
 import { loadActiveRate } from './shared/loadActiveRate.js';
-import { buildPreliminaryReview } from '../rules/preliminaryReview.js';
+import { preliminaryReviewOf } from './shared/preliminaryReviewOf.js';
 import { staticParameters } from './simulationParameterService.js';
 import { documentView, nasabahScoreView, scoreView, maskNik } from './shared/views.js';
 import logger from '../utils/logger.js';
@@ -175,11 +175,9 @@ class ApplicationService {
     });
 
     // Ulasan awal dihitung sebelum transaksi: fungsi murni, tidak disimpan.
-    const preliminaryReview = this.#preliminaryReview(
+    const preliminaryReview = preliminaryReviewOf(
       { ...input, monthlyInstallment, existingInstallment: input.existingInstallment ?? 0 },
-      ageYears,
-      params,
-      false
+      { params, ruleVersion: this.ruleVersion, ageYears }
     );
 
     return this.unitOfWork.run(async (tx) => {
@@ -375,7 +373,13 @@ class ApplicationService {
       requestedDocs: (requestedDocs ?? []).map((item) => ({ docType: item.docType, reason: item.reason })),
       revisionDueDate: detail.application.revisionDueDate,
       simulations: simulations.items,
-      preliminaryReview: this.#reviewOf(detail.application, params, staffView),
+      // STAFF/ADMIN juga menerima angka skor perkiraan; nasabah hanya tier, DSR, dan penjelasan.
+      preliminaryReview: preliminaryReviewOf(detail.application, {
+        params,
+        ruleVersion: this.ruleVersion,
+        includeScore: staffView,
+        at: new Date(this.now()),
+      }),
     };
 
     // Identitas hasil ekstraksi KTP/NPWP hanya untuk STAFF, dengan NIK tersamar.
@@ -385,38 +389,6 @@ class ApplicationService {
         : identity;
     }
     return result;
-  }
-
-  /**
-   * Ulasan awal dari data form (rules/preliminaryReview.js). STAFF/ADMIN juga
-   * menerima angka skor perkiraan; nasabah hanya tier, DSR, dan penjelasan.
-   */
-  #preliminaryReview(app, ageYears, params, includeScore) {
-    try {
-      return buildPreliminaryReview({
-        monthlyInstallment: Number(app.monthlyInstallment),
-        existingInstallment: Number(app.existingInstallment ?? 0),
-        monthlyIncome: Number(app.monthlyIncome),
-        dpPercentage: Number(app.dpPercentage),
-        employmentStatus: app.employmentStatus,
-        employmentDurationMonths: Number(app.employmentDurationMonths),
-        ageYears,
-        dsrLimitPercent: Number(params.dsrLimitPercent),
-        ruleVersion: this.ruleVersion,
-        includeScore,
-      });
-    } catch (error) {
-      // Data lama yang tidak lengkap (mis. penghasilan kosong) tidak boleh
-      // membuat pengajuan atau detailnya gagal dibuka.
-      logger.warn({ err: error }, 'preliminary_review_failed');
-      return null;
-    }
-  }
-
-  /** Usia dihitung pada tanggal pengajuan dikirim, sama seperti saat form diisi. */
-  #reviewOf(application, params, includeScore) {
-    const at = application.submittedAt ? new Date(application.submittedAt) : new Date(this.now());
-    return this.#preliminaryReview(application, Application.ageYears(application.birthDate, at), params, includeScore);
   }
 
   /** Gagal membaca identitas tidak boleh membuat detail pengajuan tidak terbuka. */

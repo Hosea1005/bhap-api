@@ -160,6 +160,7 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | I3 | `GET /applications/{id}` | Pemilik, STAFF, ADMIN | 200 |
 | I4 | `POST /applications/{id}/confirmations` | Pemilik | 201 |
 | I5 | `GET /applications/{id}/confirmations/{confirmationId}` | Pemilik | 200 |
+| I6 | `GET /applications/{id}/prediction` | Pemilik, STAFF, ADMIN | 200 |
 | J1 | `POST /applications/{id}/documents` | Pemilik | 201 |
 | J2 | `GET /applications/{id}/documents` | Pemilik, STAFF | 200 |
 | J3 | `GET /applications/{id}/documents/{docId}/file` | Pemilik, STAFF | 200 (berkas) |
@@ -507,6 +508,56 @@ Aturan pakai di I1 (422 `CONFIRMATION_NOT_APPROVED`, `details.status`):
 
 409 ACTIVE_APPLICATION_EXISTS di I0 bila nasabah masih punya pengajuan aktif.
 I4/I5 tetap ada untuk konfirmasi atas pengajuan yang sudah dibuat.
+
+**I6 — ringkasan dan prediksi peluang disetujui.** `GET /applications/{id}/prediction`, query opsional
+`narrative=true`. Dipanggil aplikasi nasabah setelah I1 berhasil (dan kapan pun detail pengajuan dibuka).
+Tidak menulis apa pun dan bukan keputusan: keputusan tetap milik STAFF (L1).
+
+Dasar prediksi, semuanya dari parameter penilaian yang sudah ada:
+
+1. **Tier risiko** dari aturan skor: skor resmi (K2) bila sudah ada (`basis: OFFICIAL_SCORE`), selain itu
+   perkiraan dari data form (`basis: FORM_DATA`, sama dengan `preliminaryReview`).
+
+   | Tier | `outcome` | `label` |
+   |---|---|---|
+   | LOW | `LIKELY_APPROVED` | Berpeluang besar disetujui |
+   | MEDIUM | `NEEDS_CONSIDERATION` | Perlu pertimbangan petugas |
+   | HIGH (termasuk DSR di atas batas) | `UNLIKELY_APPROVED` | Berpeluang kecil disetujui |
+   | — (sudah diputuskan) | `APPROVED` / `REJECTED` | hasil sebenarnya, `decided: true` |
+
+2. **Riwayat keputusan**: persentase pengajuan dengan tier yang sama yang disetujui petugas (skor terakhir
+   tiap pengajuan, data UJI tidak dihitung). `approvalRatePercent` bernilai `null` bila sampelnya kurang dari
+   `minSampleSize` (10).
+
+```json
+{ "data": {
+    "applicationsId": 104, "applicationNumber": "KPR-00104", "status": "SUBMITTED",
+    "prediction": {
+      "outcome": "LIKELY_APPROVED", "label": "Berpeluang besar disetujui", "decided": false,
+      "basis": "FORM_DATA", "estimatedRiskTier": "LOW",
+      "history": { "riskTier": "LOW", "sampleSize": 12, "approvalRatePercent": 91.7, "minSampleSize": 10 },
+      "summary": "Berpeluang besar disetujui. Profil pengajuanmu terlihat kuat berdasarkan data yang kamu isi. Dari 12 pengajuan dengan profil risiko serupa yang sudah diputuskan, 91,7% disetujui. Pengajuan sudah diterima. Unggah dokumen wajib supaya bisa segera diperiksa.",
+      "strengths": ["Total cicilan 18.8% dari penghasilan, aman di bawah batas 40%.", "…"],
+      "concerns": ["DP 20%. DP 30% atau lebih memperkuat pengajuan."],
+      "improvementTips": [],
+      "disclaimer": "Prediksi ini dihitung dari parameter penilaian dan riwayat keputusan, bukan keputusan resmi. …" },
+    "review": { "estimatedRiskTier": "LOW", "dsr": { "ratio": 18.8, "limit": 40, "…": "…" }, "factors": ["…"] },
+    "officialScore": null,
+    "narrative": "Kabar baik, pengajuanmu …" } }
+```
+
+| Field | Isi |
+|---|---|
+| `prediction.summary` | ringkasan siap tampil: hasil prediksi, penilaian umum, riwayat (bila sampel cukup), dan langkah sesuai status |
+| `prediction.strengths` / `concerns` | penjelasan faktor yang sudah baik / perlu perhatian (dari `review.factors`) |
+| `prediction.improvementTips` | saran; bila DSR melewati batas ditambah saran DP/harga rumah (sama dengan saran penolakan §7.6) |
+| `review` | ulasan awal (bentuk sama dengan `preliminaryReview` di I1) |
+| `officialScore` | `null` sampai skor resmi ada. Nasabah: `{ riskTier, breakdown: { dsrRatio } }`; STAFF/ADMIN: bentuk K2 |
+| `narrative` | hanya dengan `narrative=true`: ringkasan bahasa natural dari AI (Gemini) untuk nasabah, tanpa angka skor dan tanpa janji hasil. `null` bila tidak diminta, AI tidak dikonfigurasi, atau pemanggilan AI gagal |
+
+Nasabah tidak pernah menerima angka skor di I6; STAFF/ADMIN juga menerima `review.estimatedScore`,
+`review.breakdown`, dan `officialScore.score`. Bukan pemilik → 404. Data pengajuan lama yang tidak lengkap
+→ 422 BUSINESS_RULE_VIOLATED.
 
 ### J. Dokumen
 
