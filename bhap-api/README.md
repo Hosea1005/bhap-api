@@ -112,7 +112,7 @@ src/
 ├── models/              User, Application
 ├── rules/               perhitungan murni: anuitas, skor, status, pencocokan
 ├── integrations/        layanan luar: AI, e-KYC, biro kredit, storage, JWT/bcrypt
-├── middlewares/         auth, upload, validasi, rate limit, error handler
+├── middlewares/         auth, upload, validasi, error handler
 ├── validators/          skema zod, satu *.schemas.js per fitur
 ├── presenters/          bentuk response
 ├── docs/                Swagger / OpenAPI

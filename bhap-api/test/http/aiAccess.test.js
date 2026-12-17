@@ -8,7 +8,7 @@ import User from '../../src/models/User.js';
 
 /**
  * Aturan akses endpoint AI lewat aplikasi Express sungguhan (route, auth,
- * authorize, rate limiter). Token & pengguna & service diganti tiruan:
+ * authorize). Token & pengguna & service diganti tiruan:
  * tidak ada database, model AI, atau kunci JWT asli.
  */
 async function startApp(t) {
@@ -40,23 +40,10 @@ async function startApp(t) {
 
 const ASSIST = '/applications/1/documents/5/assist';
 
-test('assist: NASABAH dibatasi 10 panggilan per 10 menit per akun, STAFF tidak', async (t) => {
+test('assist: tidak ada rate limit di bhap-api (pembatasan di gateway)', async (t) => {
   const { call } = await startApp(t);
-
-  for (let i = 0; i < 10; i += 1) {
-    assert.equal((await call('POST', ASSIST, 'nasabah-7')).status, 200, `panggilan ke-${i + 1}`);
-  }
-  const limited = await call('POST', ASSIST, 'nasabah-7');
-  assert.equal(limited.status, 429);
-  const body = await limited.json();
-  assert.equal(body.error.code, 'RATE_LIMITED');
-  assert.match(body.error.message, /terlalu sering/);
-
-  // Hitungan per akun, bukan per IP: nasabah lain dari IP yang sama tetap boleh.
-  assert.equal((await call('POST', ASSIST, 'nasabah-8')).status, 200);
-
   for (let i = 0; i < 12; i += 1) {
-    assert.equal((await call('POST', ASSIST, 'staff-2')).status, 200, `staff ke-${i + 1}`);
+    assert.equal((await call('POST', ASSIST, 'nasabah-7')).status, 200, `panggilan ke-${i + 1}`);
   }
 });
 

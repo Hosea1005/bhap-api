@@ -339,7 +339,7 @@ Invoke-RestMethod http://localhost:8080/api/v1/applications -Headers $headers
 | `GET /properties` · `/properties/:id` | publik |
 | `GET /properties/:id/images` · `/properties/:id/images/:imageId/file` | publik |
 | `GET /rates` · `/rates/:id` | publik |
-| `POST /simulations/installment` · `/simulations/affordability` | publik, 30/menit |
+| `POST /simulations/installment` · `/simulations/affordability` | publik |
 | `GET`, `POST /simulations` · `DELETE /simulations/:id` | NASABAH |
 | `POST /properties` · `PATCH`, `DELETE /properties/:id` · `PATCH /properties/:id/status` | ADMIN |
 | `POST /properties/:id/images` · `PATCH .../:imageId/primary` · `DELETE .../:imageId` | ADMIN |

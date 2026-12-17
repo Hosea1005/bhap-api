@@ -7622,7 +7622,7 @@
                 "assist"
               ]
             },
-            "description": "`POST /applications/:applicationId/documents/:docId/assist` dengan token **NASABAH** pemilik.\n\nNasabah memeriksa apakah dokumen yang baru diunggah (KTP, NPWP, SLIP_GAJI) terbaca jelas dan sesuai form, supaya bisa unggah ulang sebelum diperiksa petugas.\n\n- Hanya selama status SUBMITTED / DOCUMENT_VERIFICATION / DOCUMENT_REVISION; selain itu 422.\n- REKENING_KORAN belum didukung → 422.\n- Tidak menulis data, tidak mengubah status. Maks 10 panggilan per 10 menit per akun (429).\n- Respons: `result` (CLEAR / NEEDS_ATTENTION), `readability`, `checks[]` (`status`: OK, UNREADABLE, MISMATCH, WRONG_DOCUMENT, UNCLEAR + `message`), `nextStep`, `disclaimer`. Tanpa NIK, angka gaji, persen selisih, atau `suggestion` staf.\n\nContoh 200 pertama, 404, 422, dan 429 adalah respons asli server. Contoh CLEAR, gaji berbeda, dan bukan slip gaji dihasilkan dari kode service yang sama (hasil baca AI diganti data tetap), karena berkas uji Postman tidak bisa dibaca AI."
+            "description": "`POST /applications/:applicationId/documents/:docId/assist` dengan token **NASABAH** pemilik.\n\nNasabah memeriksa apakah dokumen yang baru diunggah (KTP, NPWP, SLIP_GAJI) terbaca jelas dan sesuai form, supaya bisa unggah ulang sebelum diperiksa petugas.\n\n- Hanya selama status SUBMITTED / DOCUMENT_VERIFICATION / DOCUMENT_REVISION; selain itu 422.\n- REKENING_KORAN belum didukung → 422.\n- Tidak menulis data, tidak mengubah status.\n- Respons: `result` (CLEAR / NEEDS_ATTENTION), `readability`, `checks[]` (`status`: OK, UNREADABLE, MISMATCH, WRONG_DOCUMENT, UNCLEAR + `message`), `nextStep`, `disclaimer`. Tanpa NIK, angka gaji, persen selisih, atau `suggestion` staf.\n\nContoh 200 pertama, 404, 422, dan 429 adalah respons asli server. Contoh CLEAR, gaji berbeda, dan bukan slip gaji dihasilkan dari kode service yang sama (hasil baca AI diganti data tetap), karena berkas uji Postman tidak bisa dibaca AI."
           },
           "response": [
             {
@@ -7911,47 +7911,6 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"BUSINESS_RULE_VIOLATED\",\n    \"message\": \"Pemeriksaan dokumen hanya bisa dilakukan selama dokumen masih bisa diunggah ulang.\",\n    \"details\": {\n      \"status\": \"APPROVED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
-            },
-            {
-              "name": "429 RATE_LIMITED (lebih dari 10 per 10 menit)",
-              "originalRequest": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{applicantToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/applications/{{applicationId}}/documents/{{docKTPId}}/assist",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "applications",
-                    "{{applicationId}}",
-                    "documents",
-                    "{{docKTPId}}",
-                    "assist"
-                  ]
-                }
-              },
-              "status": "Too Many Requests",
-              "code": 429,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"error\": {\n    \"code\": \"RATE_LIMITED\",\n    \"message\": \"Pemeriksaan dokumen sudah terlalu sering. Coba lagi dalam beberapa menit.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },

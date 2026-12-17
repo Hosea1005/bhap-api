@@ -815,7 +815,7 @@ berkasnya terbaca jelas dan sesuai form, lalu mengunggah ulang sebelum diperiksa
   Selain itu → 422 BUSINESS_RULE_VIOLATED.
 - Hanya KTP, NPWP, SLIP_GAJI. REKENING_KORAN → 422 BUSINESS_RULE_VIOLATED (`details.docType`).
 - Tidak menulis apa pun (profil identitas hanya diisi dari pemeriksaan STAFF) dan tidak mengubah status.
-- Maks 10 panggilan per 10 menit per akun → 429 RATE_LIMITED. Bukan pemilik → 404.
+- Tidak ada batas khusus di bhap-api; hanya batas umum gateway. Bukan pemilik → 404.
 - Tanpa nilai hasil baca (NIK, nama, angka gaji), tanpa persen selisih, tanpa `suggestion` untuk staf.
 
 ```json

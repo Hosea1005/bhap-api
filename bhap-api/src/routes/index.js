@@ -1,6 +1,5 @@
 import { Router } from 'express';
 
-import { createRateLimiters } from '../middlewares/rateLimiters.js';
 import { registerHealthRoutes } from './health.routes.js';
 import { registerDeveloperRoutes } from './developer.routes.js';
 import { registerRateRoutes } from './rate.routes.js';
@@ -31,7 +30,7 @@ import { registerAuditLogRoutes } from './auditLog.routes.js';
  */
 function createRoutes({ controllers, middlewares }) {
   const router = Router();
-  const deps = { controllers, middlewares: { ...middlewares, ...createRateLimiters() } };
+  const deps = { controllers, middlewares };
 
   registerHealthRoutes(router, deps);
   registerDeveloperRoutes(router, deps);

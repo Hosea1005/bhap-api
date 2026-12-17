@@ -65,7 +65,7 @@ export default Object.freeze({
     'Verifikasi dokumen; dokumen terakhir memicu scoring otomatis',
   ],
   'POST /applications/:id/documents/:docId/assist': [
-    'Saran AI: ekstrak data dokumen & bandingkan dengan data pengajuan. STAFF: temuan lengkap, data KTP/NPWP disimpan ke profil pemohon. NASABAH (pemilik): ringkasan pemeriksaan dokumennya sendiri selama masih bisa unggah ulang, tanpa menulis data, maks 10 per 10 menit (tidak mengubah status, butuh GEMINI_API_KEY)',
+    'Saran AI: ekstrak data dokumen & bandingkan dengan data pengajuan. STAFF: temuan lengkap, data KTP/NPWP disimpan ke profil pemohon. NASABAH (pemilik): ringkasan pemeriksaan dokumennya sendiri selama masih bisa unggah ulang, tanpa menulis data (tidak mengubah status, butuh GEMINI_API_KEY)',
   ],
 
   'POST /applications/:id/score': ['Hitung ulang skor sebelum keputusan', 201],

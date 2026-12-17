@@ -47,7 +47,7 @@ async function run({ docType = 'KTP', fields = {}, confidence = 'high', status =
   }
 }
 
-const STATUS_TEXT = { 200: 'OK', 404: 'Not Found', 422: 'Unprocessable Entity', 429: 'Too Many Requests' };
+const STATUS_TEXT = { 200: 'OK', 404: 'Not Found', 422: 'Unprocessable Entity' };
 function example(name, { code, body }, docType = 'KTP') {
   const source = item.response[0]?.originalRequest ?? (({ description, ...r }) => r)(item.request);
   const originalRequest = JSON.parse(JSON.stringify(source));
@@ -75,10 +75,6 @@ const cases = [
   ['422 · Pengajuan sudah tidak menerima unggahan', { status: 'UNDER_REVIEW' }, 'KTP'],
 ];
 for (const [name, input, docType] of cases) item.response.push(example(name, await run(input), docType));
-item.response.push(example('429 RATE_LIMITED (lebih dari 10 per 10 menit)', {
-  code: 429,
-  body: { error: { code: 'RATE_LIMITED', message: 'Pemeriksaan dokumen sudah terlalu sering. Coba lagi dalam beberapa menit.', traceId: '<traceId>' } },
-}));
 
 fs.writeFileSync(file, JSON.stringify(c, null, 2) + '\n');
 for (const r of item.response) {

@@ -1,7 +1,7 @@
 // Mengambil contoh respons error ASLI dari server (lewat gateway) setelah
 // run-collection.mjs, lalu menimpa contoh hasil kode yang setara:
 //   - "Periksa dokumen dengan AI (nasabah)": 404, 422 (rekening koran),
-//     422 (status), 429
+//     422 (status)
 //   - "Penjelasan skor (AI)": 403 untuk NASABAH
 //
 // Memakai nasabah baru dari run terakhir (pengajuannya sudah APPROVED, jadi
@@ -65,14 +65,6 @@ const captured = {
     await call('POST', `/applications/${appId}/documents/${docId('KTP')}/assist`, applicant),
 };
 
-let limited = null;
-for (let i = 0; i < 12 && !limited; i += 1) {
-  const r = await call('POST', `/applications/${appId}/documents/${docId('KTP')}/assist`, applicant);
-  if (r.code === 429) limited = r;
-}
-if (!limited) throw new Error('429 tidak muncul setelah 12 panggilan');
-captured['429 RATE_LIMITED (lebih dari 10 per 10 menit)'] = limited;
-
 const explain403 = await call('GET', `/applications/${appId}/score/explain`, applicant);
 
 function setExample(item, name, r, { url } = {}) {
@@ -104,7 +96,6 @@ setExample(check, '422 · Rekening koran belum didukung', captured['422 · Reken
   url: urlFor('/applications/{{applicationId}}/documents/{{docREKENING_KORANId}}/assist'),
 });
 setExample(check, '422 · Pengajuan sudah tidak menerima unggahan', captured['422 · Pengajuan sudah tidak menerima unggahan']);
-setExample(check, '429 RATE_LIMITED (lebih dari 10 per 10 menit)', limited);
 setExample(find('Penjelasan skor (AI)'), '403 ROLE_FORBIDDEN (NASABAH)', explain403);
 
 fs.writeFileSync(file, JSON.stringify(c, null, 2) + '\n');

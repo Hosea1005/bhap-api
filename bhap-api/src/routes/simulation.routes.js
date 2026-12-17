@@ -12,10 +12,10 @@ const { NASABAH, ADMIN } = ROLES;
  */
 function registerSimulationRoutes(router, { controllers, middlewares }) {
   const { simulation } = controllers;
-  const { requireAuth, simulationLimiter } = middlewares;
+  const { requireAuth } = middlewares;
 
   // G4 publik: klien membaca batas DP/tenor/DSR/umur/ukuran file dari sini.
-  router.get('/simulation-parameters', simulationLimiter, h(simulation.parameters));
+  router.get('/simulation-parameters', h(simulation.parameters));
   router.patch(
     '/simulation-parameters',
     requireAuth,
@@ -26,13 +26,11 @@ function registerSimulationRoutes(router, { controllers, middlewares }) {
 
   router.post(
     '/simulations/installment',
-    simulationLimiter,
     validate({ body: S.installment }),
     h(simulation.installment)
   );
   router.post(
     '/simulations/affordability',
-    simulationLimiter,
     validate({ body: S.affordability }),
     h(simulation.affordability)
   );

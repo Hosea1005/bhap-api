@@ -8,7 +8,7 @@
  *
  * @typedef {object} RouteDeps
  * @property {Controllers} controllers
- * @property {Record<string, any>} middlewares requireAuth, upload, simulationLimiter, ...
+ * @property {Record<string, any>} middlewares requireAuth, upload, ...
  */
 
 export {};
