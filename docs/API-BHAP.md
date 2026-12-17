@@ -161,6 +161,7 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | I4 | `POST /applications/{id}/confirmations` | Pemilik | 201 |
 | I5 | `GET /applications/{id}/confirmations/{confirmationId}` | Pemilik | 200 |
 | I6 | `GET /applications/{id}/prediction` | Pemilik, STAFF, ADMIN | 200 |
+| J0 | `POST /documents/extract` | NASABAH | 200 |
 | J1 | `POST /applications/{id}/documents` | Pemilik | 201 |
 | J2 | `GET /applications/{id}/documents` | Pemilik, STAFF | 200 |
 | J3 | `GET /applications/{id}/documents/{docId}/file` | Pemilik, STAFF | 200 (berkas) |
@@ -560,6 +561,35 @@ Nasabah tidak pernah menerima angka skor di I6; STAFF/ADMIN juga menerima `revie
 → 422 BUSINESS_RULE_VIOLATED.
 
 ### J. Dokumen
+
+**J0 — OCR saat unggah.** Dipanggil saat nasabah memilih berkas di form, sebelum form dikirim, untuk
+mengisi form dari hasil baca dokumen. Tidak terikat ke pengajuan. **Berkas tidak disimpan**: hanya
+diproses di memori selama request, tidak ditulis ke storage, database, atau profil pemohon. Berkas
+resminya tetap diunggah lewat J1 setelah pengajuan dibuat.
+
+Multipart: `docType*` (`KTP`/`NPWP`/`SLIP_GAJI`) dan `file*` (PDF/JPG/PNG, batas ukuran sama dengan J1).
+
+```json
+{
+  "data": {
+    "docType": "KTP",
+    "readable": true,
+    "fields": { "nik": "3171234567890001", "name": "NASABAH POSTMAN", "birthDate": "1995-03-12", "...": "..." },
+    "confidence": "high",
+    "warnings": [],
+    "fileStored": false
+  }
+}
+```
+
+- `fields` per jenis: KTP `nik, name, placeOfBirth, birthDate, gender, bloodType, address, rtRw, village,
+  district, religion, maritalStatus, occupation, nationality, validUntil`; NPWP `npwp, name`;
+  SLIP_GAJI `isLikelyPayslip, name, grossIncome, monthlyIncome`. Tidak terbaca → `null`.
+- `readable: false` bila tidak ada field yang terbaca, atau slip gaji ternyata bukan slip gaji.
+- Hasil baca AI bisa keliru: tampilkan sebagai isian yang bisa diubah nasabah, jangan dikunci.
+- NIK dikirim utuh karena berasal dari berkas yang baru dikirim nasabah sendiri; tidak disimpan dan tidak ditulis ke log.
+- Gagal: 400 VALIDATION_FAILED (`docType` lain, termasuk REKENING_KORAN, atau berkas kosong), 413 FILE_TOO_LARGE,
+  415 FILE_TYPE_UNSUPPORTED, 403 ROLE_FORBIDDEN (bukan NASABAH), 503 AI_UNAVAILABLE.
 
 **J1** — multipart: `docType*` (`KTP`/`NPWP`/`SLIP_GAJI`/`REKENING_KORAN`) dan `file*`
 (PDF/JPG/PNG ≤ 5 MB). Hanya di status SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION.

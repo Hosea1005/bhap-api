@@ -58,6 +58,9 @@ export default Object.freeze({
   'GET /applications/:id/confirmations/:confirmationId': ['Status konfirmasi wondr'],
   'POST /applications/:id/revision-submissions': ['Kirim perbaikan dokumen; kembali ke DOCUMENT_VERIFICATION'],
 
+  'POST /documents/extract': [
+    'OCR saat unggah (NASABAH): baca KTP/NPWP/slip gaji dengan AI dan kembalikan hasil ekstraksinya untuk mengisi form. Berkas tidak disimpan (butuh GEMINI_API_KEY)',
+  ],
   'POST /applications/:id/documents': ['Unggah dokumen (pemilik)', 201],
   'GET /applications/:id/documents': ['Daftar dokumen (pemilik, STAFF, ADMIN)'],
   'GET /applications/:id/documents/:docId/file': ['Unduh dokumen (pemilik, STAFF, ADMIN)'],

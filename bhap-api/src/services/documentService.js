@@ -23,6 +23,7 @@ import { documentView, wibDatePlusDays } from './shared/views.js';
 import { evaluateExtraction } from '../rules/documentMatch.js';
 import { toApplicantDocumentCheck, ASSISTED_DOCUMENT_TYPES } from '../rules/applicantDocumentCheck.js';
 import { streamToBuffer } from './shared/streamToBuffer.js';
+import { toUploadExtraction } from '../rules/uploadExtraction.js';
 import logger from '../utils/logger.js';
 
 const S = APPLICATION_STATUS;
@@ -440,6 +441,26 @@ class DocumentService {
       suggestion,
       savedToProfile,
     };
+  }
+
+  /**
+   * OCR saat unggah: membaca berkas yang baru dipilih nasabah dan
+   * mengembalikan hasil ekstraksinya untuk mengisi form. Tidak terikat ke
+   * pengajuan dan tidak menyimpan apa pun: berkas hanya ada di memori selama
+   * request (multer memoryStorage), tidak ditulis ke FileStorage maupun
+   * database, dan hasil baca tidak disimpan ke profil. Berkas resminya tetap
+   * diunggah lewat J1 saat form dikirim.
+   */
+  async extractUploadedDocument({ docType, file }) {
+    if (!this.documentExtractionService) {
+      throw new AiUnavailableError();
+    }
+    const extraction = await this.documentExtractionService.extract({
+      buffer: file.buffer,
+      mimeType: file.mimeType,
+      docType,
+    });
+    return toUploadExtraction({ docType, extraction });
   }
 
   /**

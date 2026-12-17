@@ -66,6 +66,9 @@ const DOCUMENT_TYPE = Object.freeze({
   REKENING_KORAN: 'REKENING_KORAN',
 });
 
+// Jenis dokumen yang bisa dibaca AI (OCR saat unggah). REKENING_KORAN belum.
+const EXTRACTABLE_DOCUMENT_TYPES = Object.freeze([DOCUMENT_TYPE.KTP, DOCUMENT_TYPE.NPWP, DOCUMENT_TYPE.SLIP_GAJI]);
+
 // Jenis dokumen yang boleh dipakai ulang saat ajukan ulang (I1 reuseDocumentIds).
 const REUSABLE_DOCUMENT_TYPES = Object.freeze([DOCUMENT_TYPE.KTP, DOCUMENT_TYPE.NPWP]);
 
@@ -237,6 +240,7 @@ export {
   PROPERTY_STATUS,
   ADMIN_ONLY_PROPERTY_STATUSES,
   DOCUMENT_TYPE,
+  EXTRACTABLE_DOCUMENT_TYPES,
   DOCUMENT_STATUS,
   EMPLOYMENT_STATUS,
   APPROVAL_ACTION,

@@ -16,6 +16,18 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
   const { document } = controllers;
   const { requireAuth, upload } = middlewares;
 
+  // OCR saat unggah: nasabah memilih berkas di form, server membacanya dengan
+  // AI dan mengembalikan hasil ekstraksi. Berkas TIDAK disimpan; unggahan
+  // resmi tetap lewat POST /applications/:id/documents saat form dikirim.
+  router.post(
+    '/documents/extract',
+    requireAuth,
+    authorize(NASABAH),
+    upload.single('file'),
+    normalizeUploadedFile(UPLOAD.documentMimeTypes),
+    validate({ body: S.extractDocument }),
+    h(document.extractUploadedDocument)
+  );
   router.post(
     '/applications/:id/documents',
     requireAuth,

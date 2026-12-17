@@ -3,8 +3,9 @@
 //   2. add-error-examples.cjs          contoh 422 I1/L1
 //   3. add-prediction-examples.mjs     skenario I6
 //   4. add-document-check-examples.mjs skenario pemeriksaan dokumen nasabah
-//   5. capture-live-examples.mjs       ganti contoh error dengan respons asli server
-//   6. mask-tokens.cjs                 samarkan token di contoh
+//   5. add-extract-examples.mjs        skenario OCR saat unggah (J0)
+//   6. capture-live-examples.mjs       ganti contoh error dengan respons asli server
+//   7. mask-tokens.cjs                 samarkan token di contoh
 //
 // Butuh auth, bhap-api, notification, dan gateway menyala, dan MENGUBAH data
 // dev DB (membuat nasabah, pengajuan, dst). Jangan arahkan ke production.
@@ -23,6 +24,7 @@ const steps = [
   ['add-error-examples.cjs', [collection]],
   ['add-prediction-examples.mjs', [collection, apiDir]],
   ['add-document-check-examples.mjs', [collection, apiDir]],
+  ['add-extract-examples.mjs', [collection, apiDir]],
   ['capture-live-examples.mjs', [collection]],
   ['mask-tokens.cjs', [collection]],
 ];

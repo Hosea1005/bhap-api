@@ -64,6 +64,15 @@ function createDocumentController({ documentService }) {
       );
     },
 
+    async extractUploadedDocument(req, res) {
+      // OCR saat unggah: berkas tidak disimpan, hanya dibaca lalu dibuang.
+      const result = await documentService.extractUploadedDocument({
+        docType: req.body.docType,
+        file: req.uploadedFile,
+      });
+      return ok(res, result);
+    },
+
     async assistVerification(req, res) {
       // STAFF: saran lengkap; data KTP/NPWP yang terbaca disimpan ke profil pemohon.
       // NASABAH (pemilik): ringkasan pemeriksaan dokumennya sendiri, tanpa menulis apa pun.
