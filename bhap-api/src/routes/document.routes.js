@@ -14,7 +14,7 @@ const { STAFF, NASABAH } = ROLES;
  */
 function registerDocumentRoutes(router, { controllers, middlewares }) {
   const { document } = controllers;
-  const { requireAuth, upload } = middlewares;
+  const { requireAuth, upload, documentAssistLimiter } = middlewares;
 
   router.post(
     '/applications/:id/documents',
@@ -57,12 +57,15 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     validate({ params: S.idParam }),
     h(document.submitRevision)
   );
-  // Asisten AI: mengekstrak, membandingkan, dan menyimpan data KTP/NPWP ke
-  // profil pemohon. Keputusan verifikasi tetap lewat endpoint verify di atas.
+  // Asisten AI. STAFF: mengekstrak, membandingkan, dan menyimpan data KTP/NPWP
+  // ke profil pemohon. NASABAH (pemilik): ringkasan pemeriksaan dokumennya
+  // sendiri, tanpa menulis apa pun, dibatasi per akun. Keputusan verifikasi
+  // tetap lewat endpoint verify di atas.
   router.post(
     '/applications/:id/documents/:docId/assist',
     requireAuth,
-    authorize(STAFF),
+    authorize(STAFF, NASABAH),
+    ...(documentAssistLimiter ? [documentAssistLimiter] : []),
     validate({ params: S.documentParams }),
     h(document.assistVerification)
   );

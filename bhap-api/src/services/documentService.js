@@ -6,6 +6,7 @@ import {
   InvalidStateTransitionError,
   DocumentsIncompleteError,
   FileTooLargeError,
+  BusinessRuleError,
 } from '../errors/index.js';
 import {
   APPLICATION_STATUS,
@@ -20,6 +21,7 @@ import { recordCreditScore } from './shared/recordCreditScore.js';
 import { staticParameters } from './simulationParameterService.js';
 import { documentView, wibDatePlusDays } from './shared/views.js';
 import { evaluateExtraction } from '../rules/documentMatch.js';
+import { toApplicantDocumentCheck, ASSISTED_DOCUMENT_TYPES } from '../rules/applicantDocumentCheck.js';
 import { streamToBuffer } from './shared/streamToBuffer.js';
 import logger from '../utils/logger.js';
 
@@ -350,8 +352,17 @@ class DocumentService {
  * Tidak dibatasi pada status pengajuan tertentu (beda dari VerifyDocument):
  * staf boleh meninjau ulang kapan saja, termasuk pada pengajuan yang sudah
  * diputuskan.
+ *
+ * NASABAH (pemilik) juga boleh memakainya untuk memeriksa dokumennya sendiri
+ * sebelum diperiksa petugas, dengan batasan:
+ *   - hanya selama pengajuan masih menerima unggahan (UPLOADABLE_STATUSES),
+ *     supaya hasilnya bisa ditindaklanjuti dengan unggah ulang;
+ *   - hanya jenis dokumen yang dibaca AI (ASSISTED_DOCUMENT_TYPES);
+ *   - tidak menulis apa pun (profil identitas hanya diisi dari pemeriksaan staf);
+ *   - respons diringkas oleh rules/applicantDocumentCheck.js: tanpa nilai hasil
+ *     baca (NIK, angka gaji), tanpa persen selisih, tanpa saran untuk staf.
  */
-  async assistDocumentVerification({ applicationsId, documentsId }) {
+  async assistDocumentVerification({ actor, applicationsId, documentsId }) {
     // Diperiksa sebelum query apa pun: tidak ada gunanya membaca dokumen dari
     // disk hanya untuk gagal di langkah terakhir karena API key belum diisi.
     if (!this.documentExtractionService) {
@@ -360,10 +371,28 @@ class DocumentService {
 
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
+    // Pengajuan milik nasabah lain -> 404, sama seperti endpoint dokumen lain.
+    if (actor) application.assertVisibleTo(actor);
+    const applicantView = Boolean(actor?.isNasabah?.());
 
     const document = await this.documents.findById(documentsId);
     if (!document || Number(document.applicationsId) !== Number(applicationsId)) {
       throw new NotFoundError('Dokumen tidak ditemukan.');
+    }
+
+    if (applicantView) {
+      if (!ASSISTED_DOCUMENT_TYPES.includes(document.docType)) {
+        throw new BusinessRuleError('Pemeriksaan otomatis belum tersedia untuk jenis dokumen ini.', {
+          field: 'docType',
+          docType: document.docType,
+        });
+      }
+      if (!UPLOADABLE_STATUSES.includes(application.status)) {
+        throw new BusinessRuleError(
+          'Pemeriksaan dokumen hanya bisa dilakukan selama dokumen masih bisa diunggah ulang.',
+          { status: application.status }
+        );
+      }
     }
 
     const applicant = await this.users.findById(application.appUsersId);
@@ -384,6 +413,16 @@ class DocumentService {
       applicant,
       confidence: extraction.confidence,
     });
+
+    if (applicantView) {
+      return toApplicantDocumentCheck({
+        document,
+        findings,
+        suggestion,
+        confidence: extraction.confidence,
+        canReupload: UPLOADABLE_STATUSES.includes(application.status),
+      });
+    }
 
     const savedToProfile = await this.#saveIdentity(
       application.appUsersId,

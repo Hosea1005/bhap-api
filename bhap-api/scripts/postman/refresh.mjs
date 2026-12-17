@@ -1,0 +1,32 @@
+// Memperbarui contoh respons Postman collection dari awal sampai akhir:
+//   1. run-collection.mjs              jalankan semua request lewat gateway, simpan respons
+//   2. add-error-examples.cjs          contoh 422 I1/L1
+//   3. add-prediction-examples.mjs     skenario I6
+//   4. add-document-check-examples.mjs skenario pemeriksaan dokumen nasabah
+//   5. capture-live-examples.mjs       ganti contoh error dengan respons asli server
+//   6. mask-tokens.cjs                 samarkan token di contoh
+//
+// Butuh auth, bhap-api, notification, dan gateway menyala, dan MENGUBAH data
+// dev DB (membuat nasabah, pengajuan, dst). Jangan arahkan ke production.
+//
+// Pemakaian (dari folder bhap-api): npm run postman:refresh
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const apiDir = path.resolve(here, '..', '..');
+const collection = process.argv[2] ?? path.resolve(apiDir, '..', 'BHAP API v1 (Handoff).postman_collection.json');
+
+const steps = [
+  ['run-collection.mjs', [collection]],
+  ['add-error-examples.cjs', [collection]],
+  ['add-prediction-examples.mjs', [collection, apiDir]],
+  ['add-document-check-examples.mjs', [collection, apiDir]],
+  ['capture-live-examples.mjs', [collection]],
+  ['mask-tokens.cjs', [collection]],
+];
+for (const [script, args] of steps) {
+  console.log(`\n== ${script}`);
+  execFileSync(process.execPath, [path.join(here, script), ...args], { cwd: apiDir, stdio: 'inherit' });
+}

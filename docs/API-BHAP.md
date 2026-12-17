@@ -800,12 +800,46 @@ Tetap tersedia; tidak dipakai FE saat ini kecuali disebut.
 | `GET /properties/{id}/images/{imageId}/file` | Publik | berkas foto (nilai `imageUrl`) |
 | `GET /rates/{id}` | Publik | detail produk bunga |
 | `GET /simulations`, `DELETE /simulations/{id}` | NASABAH | simulasi tersimpan |
-| `POST /applications/{id}/documents/{docId}/assist` | STAFF | baca dokumen dengan AI |
-| `GET /applications/{id}/score/explain` | Pemilik, STAFF, ADMIN | penjelasan skor (AI) |
+| `POST /applications/{id}/documents/{docId}/assist` | STAFF, Pemilik (NASABAH) | baca dokumen dengan AI; bentuk respons nasabah di bawah |
+| `GET /applications/{id}/score/explain` | STAFF, ADMIN | penjelasan skor (AI); nasabah memakai I6 |
 | `POST /applications/{id}/decision/draft-notes` | STAFF | draf catatan keputusan (AI) |
 | `POST /applications/{id}/identity-check` | STAFF | cek Dukcapil (mock) |
 | `POST /applications/{id}/credit-bureau-check` | STAFF | cek biro kredit (mock) |
 | `GET /dashboard/pipeline` | STAFF, ADMIN | jumlah & umur pengajuan per status |
+
+**Pemeriksaan dokumen oleh nasabah** (`POST /applications/{id}/documents/{docId}/assist` dengan token NASABAH
+pemilik pengajuan). Gunanya: setelah mengunggah KTP, NPWP, atau slip gaji, nasabah bisa mengecek apakah
+berkasnya terbaca jelas dan sesuai form, lalu mengunggah ulang sebelum diperiksa petugas.
+
+- Hanya selama pengajuan masih menerima unggahan (SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION).
+  Selain itu → 422 BUSINESS_RULE_VIOLATED.
+- Hanya KTP, NPWP, SLIP_GAJI. REKENING_KORAN → 422 BUSINESS_RULE_VIOLATED (`details.docType`).
+- Tidak menulis apa pun (profil identitas hanya diisi dari pemeriksaan STAFF) dan tidak mengubah status.
+- Maks 10 panggilan per 10 menit per akun → 429 RATE_LIMITED. Bukan pemilik → 404.
+- Tanpa nilai hasil baca (NIK, nama, angka gaji), tanpa persen selisih, tanpa `suggestion` untuk staf.
+
+```json
+{ "data": {
+    "documentsId": 151, "docType": "SLIP_GAJI",
+    "result": "NEEDS_ATTENTION",
+    "message": "Ada yang perlu diperhatikan pada dokumen ini.",
+    "readability": "high",
+    "checks": [
+      { "field": "monthlyIncome", "status": "MISMATCH",
+        "message": "Gaji di slip berbeda dengan yang kamu isi di form. Petugas akan memeriksanya." } ],
+    "nextStep": null,
+    "disclaimer": "Pemeriksaan otomatis untuk membantumu. Verifikasi resmi tetap dilakukan petugas." } }
+```
+
+| Field | Isi |
+|---|---|
+| `result` | `CLEAR` (terbaca dan sesuai) / `NEEDS_ATTENTION` |
+| `readability` | keyakinan baca AI: `high` / `medium` / `low` |
+| `checks[].status` | `OK`, `UNREADABLE` (tidak terbaca), `MISMATCH` (berbeda dengan form/akun), `WRONG_DOCUMENT` (bukan jenis yang diminta), `UNCLEAR` (berkas kurang jelas) |
+| `nextStep` | ajakan unggah ulang bila masalahnya kualitas berkas (tidak terbaca, buram, salah jenis); `null` bila tidak perlu |
+
+STAFF tetap menerima respons lengkap (`extractedFields`, `findings`, `suggestion`, `savedToProfile`) tanpa
+batasan status maupun batas panggilan.
 
 ## 13. Postman
 
@@ -821,5 +855,15 @@ File: `BHAP API v1 (Handoff).postman_collection.json` (root repo). Nama request 
 
 Setiap request punya tes kode HTTP, jadi bisa dijalankan dengan Collection Runner.
 Request selain GET mengubah data: pakai hanya di database development.
-Setiap request punya satu contoh respons, hasil menjalankan collection dari atas ke bawah di BHAP Dev
-(token di contoh login/refresh diganti placeholder).
+Setiap request punya contoh respons hasil menjalankan collection dari atas ke bawah di BHAP Dev
+(token di contoh diganti placeholder). Beberapa request punya contoh tambahan untuk skenario lain (error I1/L1,
+skenario I6, pemeriksaan dokumen nasabah); yang tidak bisa dimunculkan lewat run biasa dihasilkan dari kode
+service yang sama.
+
+Memperbarui semua contoh (auth, bhap-api, notification, dan gateway harus menyala; **mengubah data dev DB**):
+
+```bash
+cd bhap-api && npm run postman:refresh
+```
+
+Script-nya ada di `bhap-api/scripts/postman/`.

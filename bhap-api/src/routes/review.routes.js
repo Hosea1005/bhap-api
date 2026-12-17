@@ -4,7 +4,7 @@ import { authorize } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
-const { STAFF } = ROLES;
+const { STAFF, ADMIN } = ROLES;
 
 /**
  * @param {import('express').Router} router
@@ -28,10 +28,6 @@ function registerReviewRoutes(router, { controllers, middlewares }) {
     h(review.getScore)
   );
 
-  // Visibilitas sama dengan GET .../score (bukan STAFF-only): hanya
-  // menerjemahkan skor yang sudah boleh dilihat actor ini jadi narasi, tidak
-  // membuka data baru. ExplainCreditScore sendiri yang memanggil
-  // application.assertVisibleTo(actor).
   // Prediksi peluang disetujui untuk nasabah setelah form dikirim. Terbuka
   // untuk pemilik, STAFF, dan ADMIN; ScoringService.predictApplication
   // memanggil application.assertVisibleTo(actor) dan menyembunyikan angka
@@ -43,9 +39,13 @@ function registerReviewRoutes(router, { controllers, middlewares }) {
     h(review.predict)
   );
 
+  // STAFF/ADMIN saja. Narasinya menyebut angka skor dan poin tiap komponen,
+  // padahal nasabah sengaja hanya melihat tier dan DSR (K2, I3). Nasabah
+  // memakai GET .../prediction (I6) yang memang ditulis untuknya.
   router.get(
     '/applications/:id/score/explain',
     requireAuth,
+    authorize(STAFF, ADMIN),
     validate({ params: S.idParam }),
     h(review.explainScore)
   );

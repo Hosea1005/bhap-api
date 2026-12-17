@@ -65,10 +65,11 @@ function createDocumentController({ documentService }) {
     },
 
     async assistVerification(req, res) {
-      // Saran untuk staf; data KTP/NPWP yang terbaca disimpan ke profil pemohon.
-      // Status verifikasi tidak pernah ditulis dari sini.
-      // Staf tetap memakai verifyDocument (PATCH .../verify) di atas untuk itu.
+      // STAFF: saran lengkap; data KTP/NPWP yang terbaca disimpan ke profil pemohon.
+      // NASABAH (pemilik): ringkasan pemeriksaan dokumennya sendiri, tanpa menulis apa pun.
+      // Status verifikasi tidak pernah ditulis dari sini (itu verifyDocument / PATCH .../verify).
       const result = await documentService.assistDocumentVerification({
+        actor: req.user,
         applicationsId: req.params.id,
         documentsId: req.params.docId,
       });

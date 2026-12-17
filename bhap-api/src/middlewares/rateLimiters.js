@@ -18,7 +18,26 @@ function createRateLimiters() {
       fail(res, 429, 'RATE_LIMITED', 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'),
   });
 
-  return { simulationLimiter };
+  // Pemeriksaan dokumen dengan AI oleh NASABAH: tiap panggilan memanggil model
+  // berbayar. Dihitung per akun (bukan per IP, karena banyak nasabah bisa
+  // berbagi IP operator seluler). STAFF tidak dibatasi di sini.
+  const documentAssistLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.user?.role !== 'NASABAH',
+    keyGenerator: (req) => `user:${req.user?.appUsersId}`,
+    handler: (req, res) =>
+      fail(
+        res,
+        429,
+        'RATE_LIMITED',
+        'Pemeriksaan dokumen sudah terlalu sering. Coba lagi dalam beberapa menit.'
+      ),
+  });
+
+  return { simulationLimiter, documentAssistLimiter };
 }
 
 export { createRateLimiters };
