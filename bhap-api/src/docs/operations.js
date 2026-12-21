@@ -13,10 +13,13 @@ export default Object.freeze({
   'POST /branches': ['Tambah cabang', 201],
   'PATCH /branches/:id': ['Ubah / nonaktifkan cabang'],
 
-  'GET /developers': ['Daftar developer; publik {developersId, name, propertyCount}, STAFF/ADMIN lengkap + meta'],
+  'GET /developers': ['Daftar developer; publik {developersId, name, description, logoUrl, propertyCount}, STAFF/ADMIN lengkap + meta'],
   'GET /developers/:id': ['Detail developer'],
   'POST /developers': ['Tambah developer', 201],
   'PATCH /developers/:id': ['Ubah developer'],
+  'POST /developers/:id/logo': ['Unggah / ganti logo developer (JPG/PNG, sisi terpendek min. 64 px)'],
+  'DELETE /developers/:id/logo': ['Hapus logo developer', 204],
+  'GET /developers/:id/logo/file': ['Berkas logo developer (publik)'],
 
   'GET /rates': ['Daftar produk bunga aktif; includeInactive=true hanya berlaku dengan token ADMIN'],
   'GET /rates/:id': ['Detail produk bunga'],
@@ -61,7 +64,7 @@ export default Object.freeze({
   'POST /documents/extract': [
     'OCR saat unggah (NASABAH): baca KTP/NPWP/slip gaji dengan AI dan kembalikan hasil ekstraksinya untuk mengisi form. Berkas tidak disimpan (butuh GEMINI_API_KEY)',
   ],
-  'POST /applications/:id/documents': ['Unggah dokumen (pemilik)', 201],
+  'POST /applications/:id/documents': ['Unggah dokumen (pemilik); 422 FILE_CONTENT_INVALID bila rusak, tidak terbaca, atau bukan jenis yang dipilih', 201],
   'GET /applications/:id/documents': ['Daftar dokumen (pemilik, STAFF, ADMIN)'],
   'GET /applications/:id/documents/:docId/file': ['Unduh dokumen (pemilik, STAFF, ADMIN)'],
   'PATCH /applications/:id/documents/:docId/verify': [

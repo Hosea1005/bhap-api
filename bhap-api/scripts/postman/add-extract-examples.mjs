@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { sampleJpeg } from './sample-files.mjs';
+
 // Server tiruan ini tidak boleh mengirim log ke Loki atau memenuhi terminal.
 // dotenv tidak menimpa variabel yang sudah ada, jadi diset sebelum import.
 process.env.LOKI_HOST = '';
@@ -36,12 +38,12 @@ const SAMPLE = {
       village: 'MENTENG', district: 'MENTENG', religion: 'ISLAM', maritalStatus: 'BELUM KAWIN',
       occupation: 'KARYAWAN SWASTA', nationality: 'WNI', validUntil: 'SEUMUR HIDUP',
     },
-    confidence: 'high', warnings: [],
+    confidence: 'high', warnings: [], detectedType: 'KTP',
   },
-  NPWP: { fields: { npwp: '12.345.678.9-012.000', name: 'NASABAH POSTMAN' }, confidence: 'high', warnings: [] },
-  SLIP_GAJI: { fields: { isLikelyPayslip: true, name: 'NASABAH POSTMAN', grossIncome: 15000000, monthlyIncome: 13250000 }, confidence: 'medium', warnings: [] },
-  BUKAN_SLIP: { fields: { isLikelyPayslip: false, name: null, grossIncome: null, monthlyIncome: null }, confidence: 'high', warnings: ['Berkas tampak seperti KTP, bukan slip gaji.'] },
-  BURAM: { fields: {}, confidence: 'low', warnings: ['Foto terlalu buram, teks tidak terbaca.'] },
+  NPWP: { fields: { npwp: '12.345.678.9-012.000', name: 'NASABAH POSTMAN' }, confidence: 'high', warnings: [], detectedType: 'NPWP' },
+  SLIP_GAJI: { fields: { isLikelyPayslip: true, name: 'NASABAH POSTMAN', grossIncome: 15000000, monthlyIncome: 13250000 }, confidence: 'medium', warnings: [], detectedType: 'SLIP_GAJI' },
+  BUKAN_SLIP: { fields: { isLikelyPayslip: false, name: null, grossIncome: null, monthlyIncome: null }, confidence: 'high', warnings: ['Berkas tampak seperti KTP, bukan slip gaji.'], detectedType: 'KTP' },
+  BURAM: { fields: {}, confidence: 'low', warnings: ['Foto terlalu buram, teks tidak terbaca.'], detectedType: 'UNREADABLE' },
 };
 
 const container = await buildContainer();
@@ -54,7 +56,7 @@ documentService.documentExtractionService = { extract: async () => next };
 
 const server = createApp(container).listen(0);
 const url = `http://127.0.0.1:${server.address().port}/api/v1/documents/extract`;
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]);
+const JPEG = sampleJpeg();
 
 async function call({ token = 'nasabah', docType, sample, body = JPEG, ai = true }) {
   next = sample ? SAMPLE[sample] : null;
@@ -79,6 +81,8 @@ const cases = [
   ['400 · Rekening koran belum didukung', { docType: 'REKENING_KORAN' }, 'REKENING_KORAN'],
   ['400 · Berkas belum dipilih', { docType: 'KTP', body: null }, 'KTP'],
   ['415 · Bukan JPG/PNG/PDF', { docType: 'KTP', body: Buffer.from('bukan gambar') }, 'KTP'],
+  ['422 · File rusak', { docType: 'KTP', body: sampleJpeg().subarray(0, -2) }, 'KTP'],
+  ['422 · Resolusi terlalu kecil', { docType: 'KTP', body: sampleJpeg(120, 80) }, 'KTP'],
   ['403 · Token STAFF', { token: 'staff', docType: 'KTP' }, 'KTP'],
   ['503 · AI belum dikonfigurasi', { docType: 'KTP', ai: false }, 'KTP'],
 ];

@@ -63,7 +63,7 @@ function example(name, { code, body }, docType = 'KTP') {
 
 // Contoh run asli (bila ada) dipertahankan; contoh lain dibuat ulang.
 item.response = item.response.filter((r) => /run asli/.test(r.name) || (item.response.indexOf(r) === 0 && /^200 OK$/.test(r.name)));
-for (const r of item.response) if (!/run asli/.test(r.name)) r.name += ' · run asli (berkas uji tidak terbaca)';
+for (const r of item.response) if (!/run asli/.test(r.name)) r.name += ' · run asli (berkas specimen)';
 
 const income = Number(app.monthlyIncome);
 const cases = [

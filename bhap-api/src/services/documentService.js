@@ -3,6 +3,7 @@ import * as statusMachine from '../rules/statusMachine.js';
 import {
   NotFoundError,
   AiUnavailableError,
+  FileContentInvalidError,
   InvalidStateTransitionError,
   DocumentsIncompleteError,
   FileTooLargeError,
@@ -23,6 +24,7 @@ import { documentView, wibDatePlusDays } from './shared/views.js';
 import { evaluateExtraction } from '../rules/documentMatch.js';
 import { toApplicantDocumentCheck, ASSISTED_DOCUMENT_TYPES } from '../rules/applicantDocumentCheck.js';
 import { streamToBuffer } from './shared/streamToBuffer.js';
+import { findContentIssue } from '../rules/documentContentCheck.js';
 import { toUploadExtraction } from '../rules/uploadExtraction.js';
 import logger from '../utils/logger.js';
 
@@ -53,6 +55,7 @@ class DocumentService {
    *   users: import('../repositories/userRepository.js').default,
    *   identities: import('../repositories/applicantIdentityRepository.js').default,
    *   documentExtractionService: import('../integrations/ai/DocumentExtractionService.js').default | null,
+   *   checkUploadContent?: boolean,
    *   now?: () => number
    * }} deps
    */
@@ -70,6 +73,7 @@ class DocumentService {
     users,
     identities,
     documentExtractionService,
+    checkUploadContent = false,
     now = Date.now,
   }) {
     this.applications = applications;
@@ -84,6 +88,7 @@ class DocumentService {
     this.users = users;
     this.identities = identities;
     this.documentExtractionService = documentExtractionService;
+    this.checkUploadContent = checkUploadContent;
     this.now = now;
   }
 
@@ -102,6 +107,7 @@ class DocumentService {
 
     const { maxFileSizeBytes } = await this.parameters.get();
     if (file.size > maxFileSizeBytes) throw new FileTooLargeError(maxFileSizeBytes);
+    await this.#assertContentMatches({ docType, file });
 
     const saved = await this.fileStorage.save(file.buffer, {
       prefix: `app-${applicationsId}-${docType}`,
@@ -146,6 +152,30 @@ class DocumentService {
 
       return documentView(document);
     });
+  }
+
+  /**
+   * Menolak berkas yang isinya jelas bukan docType, sebelum disimpan. AI mati
+   * atau gagal tidak menghalangi unggahan: petugas tetap memeriksa di J4.
+   */
+  async #assertContentMatches({ docType, file }) {
+    if (!this.checkUploadContent || !this.documentExtractionService) return;
+
+    let result;
+    try {
+      result = await this.documentExtractionService.classify({
+        buffer: file.buffer,
+        mimeType: file.mimeType,
+      });
+    } catch (error) {
+      logger.warn({ err: error, docType }, 'pemeriksaan isi dokumen dilewati: AI gagal');
+      return;
+    }
+
+    const issue = findContentIssue({ docType, ...result });
+    if (issue) {
+      throw new FileContentInvalidError(issue.reason, { docType, detectedType: issue.detectedType });
+    }
   }
 
   /** J2. Semua versi; isLatest menandai versi yang berlaku. */

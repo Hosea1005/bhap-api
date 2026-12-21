@@ -109,6 +109,20 @@ class UnsupportedFileTypeError extends AppError {
   }
 }
 
+const FILE_CONTENT_MESSAGES = Object.freeze({
+  CORRUPTED: 'File rusak atau tidak lengkap. Simpan ulang lalu unggah lagi.',
+  IMAGE_TOO_SMALL: 'Resolusi gambar terlalu kecil. Unggah gambar yang lebih besar dan jelas.',
+  UNREADABLE: 'Isi dokumen tidak terbaca. Foto ulang dengan terang, fokus, dan seluruh dokumen terlihat.',
+  DOCUMENT_MISMATCH: 'Isi file tidak sesuai dengan jenis dokumen yang dipilih. Periksa lagi file yang kamu unggah.',
+});
+
+/** Format berkas benar, isinya tidak layak. details.reason = kunci pesan di atas. */
+class FileContentInvalidError extends AppError {
+  constructor(reason, details) {
+    super('FILE_CONTENT_INVALID', FILE_CONTENT_MESSAGES[reason], { field: 'file', reason, ...details });
+  }
+}
+
 /**
  * GEMINI_API_KEY belum diisi, atau model AI gagal dipanggil/dibaca
  * hasilnya. Dipetakan ke 503, bukan 500: ini kegagalan layanan pihak ketiga
@@ -231,6 +245,7 @@ export {
   BusinessRuleError,
   FileTooLargeError,
   UnsupportedFileTypeError,
+  FileContentInvalidError,
   AiUnavailableError,
   IdentityVerificationUnavailableError,
   CreditBureauUnavailableError,

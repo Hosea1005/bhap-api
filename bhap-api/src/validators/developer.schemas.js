@@ -9,6 +9,8 @@ const createDeveloper = z.object({
   email,
   address: z.string().trim().min(5).max(300),
   pksValidUntil: dateOnly.nullable().optional(),
+  // Logo diunggah terpisah lewat POST /developers/:id/logo.
+  description: z.string().trim().min(10).max(2000).nullable().optional(),
 });
 
 const updateDeveloper = createDeveloper.partial().extend({

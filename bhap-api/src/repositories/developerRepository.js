@@ -5,12 +5,14 @@ import { now, toDate, subquery, equalsTrimIgnoreCase } from '../database/sql.js'
 
 /**
  * gry_developers: name, contact_person, phone, is_active, created_at
- * + email, address, pks_valid_until, updated_at (sql/12-handoff.sql).
+ * + email, address, pks_valid_until, updated_at (sql/12-handoff.sql)
+ * + description, logo_key (sql/17-developer-profile.sql). logoKey = kunci
+ * penyimpanan internal; klien menerima logoUrl (presenters/developer.js).
  */
 
 const ATTRIBUTES = [
   'developersId', 'name', 'contactPerson', 'phone', 'email', 'address',
-  'pksValidUntil', 'isActive', 'createdAt', 'updatedAt',
+  'pksValidUntil', 'description', 'logoKey', 'isActive', 'createdAt', 'updatedAt',
   // Seluruh properti developer, termasuk yang INACTIVE.
   subquery(
     'SELECT COUNT(*) FROM gry_properties p WHERE p.developers_id = "Developer"."DEVELOPERS_ID"',
@@ -31,6 +33,8 @@ function toDeveloper(row) {
     address: r.address ?? null,
     // DATE tanpa jam supaya pergeseran zona waktu tidak menggesernya.
     pksValidUntil: toDateOnly(r.pksValidUntil),
+    description: r.description ?? null,
+    logoKey: r.logoKey ?? null,
     propertyCount: Number(r.propertyCount ?? 0),
     isActive: toBoolean(r.isActive),
     createdAt: r.createdAt,
@@ -66,6 +70,8 @@ class DeveloperRepository {
       return {
         developersId: developer.developersId,
         name: developer.name,
+        description: developer.description,
+        logoKey: developer.logoKey,
         propertyCount: developer.propertyCount,
       };
     });
@@ -83,7 +89,7 @@ class DeveloperRepository {
     return row ? plain(row) : null;
   }
 
-  async create({ name, contactPerson, phone, email, address, pksValidUntil }, tx) {
+  async create({ name, contactPerson, phone, email, address, pksValidUntil, description }, tx) {
     const created = await this.#db.run(() =>
       Developer.create(
         {
@@ -93,6 +99,7 @@ class DeveloperRepository {
           email: email ?? null,
           address: address ?? null,
           pksValidUntil: toDate(pksValidUntil),
+          description: description ?? null,
         },
         BaseRepository.options(tx)
       )
@@ -101,10 +108,10 @@ class DeveloperRepository {
   }
 
   /**
-   * PATCH: field null/undefined tidak diubah. pksValidUntil: undefined = tidak
-   * diubah, null = dikosongkan.
+   * PATCH: field null/undefined tidak diubah. pksValidUntil,
+   * description, logoKey: undefined = tidak diubah, null = dikosongkan.
    */
-  async update(id, { name, contactPerson, phone, email, address, pksValidUntil, isActive }, tx) {
+  async update(id, { name, contactPerson, phone, email, address, pksValidUntil, description, logoKey, isActive }, tx) {
     const values = { updatedAt: now() };
     if (name != null) values.name = name;
     if (contactPerson != null) values.contactPerson = contactPerson;
@@ -112,6 +119,8 @@ class DeveloperRepository {
     if (email != null) values.email = email;
     if (address != null) values.address = address;
     if (pksValidUntil !== undefined) values.pksValidUntil = toDate(pksValidUntil);
+    if (description !== undefined) values.description = description;
+    if (logoKey !== undefined) values.logoKey = logoKey;
     if (isActive != null) values.isActive = fromBoolean(isActive);
 
     await this.#db.run(() =>

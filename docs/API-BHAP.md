@@ -135,6 +135,9 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | E1 | `GET /developers` | Publik (ringkas) / STAFF, ADMIN (lengkap) | 200 |
 | E2 | `POST /developers` | ADMIN | 201 |
 | E3 | `PATCH /developers/{id}` | ADMIN | 200 |
+| E4 | `POST /developers/{id}/logo` | ADMIN | 200 |
+| E5 | `DELETE /developers/{id}/logo` | ADMIN | 204 |
+| E6 | `GET /developers/{id}/logo/file` | Publik | 200 (berkas) |
 | F1 | `GET /properties` | Publik | 200 |
 | F2 | `GET /properties/{id}` | Publik | 200 |
 | F3 | `GET /properties/{id}/images` | Publik | 200 |
@@ -265,11 +268,16 @@ Contoh: `GET /branches?propertiesId=247` → `[{ "name": "KC Bekasi (dummy)", �
 
 ### E. Developer
 
-**E1** publik: `[{ "developersId", "name", "propertyCount" }]` tanpa `meta`.
+**E1** publik: `[{ "developersId", "name", "description", "logoUrl", "propertyCount" }]` tanpa `meta`.
 STAFF/ADMIN: data lengkap (`contactPerson`, `phone`, `email`, `address`, `pksValidUntil`, `isActive`, …) + `meta`.
 
-**E2** — `name*` (unik), `contactPerson*`, `phone*`, `email*`, `address*`, `pksValidUntil` (`YYYY-MM-DD`).
-**E3** — sama, opsional, ditambah `isActive`; `pksValidUntil: null` mengosongkan. 409 DUPLICATE bila nama sudah ada.
+**E2** — `name*` (unik), `contactPerson*`, `phone*`, `email*`, `address*`, `pksValidUntil` (`YYYY-MM-DD`),
+`description` (10–2000 karakter).
+**E3** — sama, opsional, ditambah `isActive`; `pksValidUntil: null` dan `description: null` mengosongkan. 409 DUPLICATE bila nama sudah ada.
+
+**E4** — multipart `file*` (JPG/PNG, sisi terpendek ≥ 64 px). Mengganti logo lama; respons = data developer.
+**E5** — hapus logo, 204. **E6** — berkas logo, publik, untuk `<img>`; 404 bila belum ada logo.
+`logoUrl` relatif terhadap host gateway, `null` bila belum ada. Pakai apa adanya: `?v=` berubah tiap logo diganti.
 
 ### F. Properti
 
@@ -291,6 +299,9 @@ Contoh item F1:
   "city": "Depok", "area": "Cibubur", "province": "Jawa Barat",
   "bedrooms": 3, "bathrooms": 2, "landArea": 110, "buildingArea": 60, "type": "RUMAH",
   "status": "AVAILABLE", "unitQuota": 8, "unitsRemaining": 6, "latitude": -6.39, "longitude": 106.82,
+  "maps": { "latitude": -6.39, "longitude": 106.82,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=-6.39%2C106.82",
+    "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=-6.39%2C106.82" },
   "developersId": 62, "developerName": "SIM PT Bumi Permata Indah",
   "monthlyInstallmentFrom": 5631290, "primaryImageUrl": "/api/v1/properties/247/images/12/file",
   "createdAt": "…", "updatedAt": null }
@@ -303,11 +314,14 @@ Contoh item F1:
 APPROVED untuk properti itu, tidak pernah negatif (`null` bila tanpa kuota). `latitude`/`longitude` = lokasi
 properti (WGS84), `null` bila belum diisi.
 
+`maps` (F1 dan F2) = data peta siap pakai: titik marker, `googleMapsUrl` (buka lokasi), `directionsUrl` (rute dari
+posisi pengguna). Tanpa API key. `null` bila koordinat belum diisi: sembunyikan petanya. Admin mengisi titik lewat F4/F5.
+
 Properti milik developer nonaktif (`E3 isActive: false`) tidak muncul di F1/F10 dan 404 di F2 untuk publik
 dan NASABAH; STAFF/ADMIN tetap melihatnya.
 
 **F2** — bentuk F1 + `description`, `address`, informasi properti, `facilities[]`,
-`developer{developersId, name, propertyCount}`, `images[]`.
+`developer{developersId, name, description, logoUrl, propertyCount}`, `images[]`.
 Untuk STAFF/ADMIN `developer` juga berisi `phone` dan `email`.
 
 Informasi properti dan fasilitas (semua boleh `null` untuk properti lama; label tampilan dibentuk FE):
@@ -574,6 +588,8 @@ Multipart: `docType*` (`KTP`/`NPWP`/`SLIP_GAJI`) dan `file*` (PDF/JPG/PNG, batas
   "data": {
     "docType": "KTP",
     "readable": true,
+    "detectedType": "KTP",
+    "matchesDocType": true,
     "fields": { "nik": "3171234567890001", "name": "NASABAH POSTMAN", "birthDate": "1995-03-12", "...": "..." },
     "confidence": "high",
     "warnings": [],
@@ -585,15 +601,30 @@ Multipart: `docType*` (`KTP`/`NPWP`/`SLIP_GAJI`) dan `file*` (PDF/JPG/PNG, batas
 - `fields` per jenis: KTP `nik, name, placeOfBirth, birthDate, gender, bloodType, address, rtRw, village,
   district, religion, maritalStatus, occupation, nationality, validUntil`; NPWP `npwp, name`;
   SLIP_GAJI `isLikelyPayslip, name, grossIncome, monthlyIncome`. Tidak terbaca → `null`.
-- `readable: false` bila tidak ada field yang terbaca, atau slip gaji ternyata bukan slip gaji.
+- `detectedType` = jenis yang dikenali AI: `KTP`, `NPWP`, `SLIP_GAJI`, `REKENING_KORAN`, `OTHER`, `UNREADABLE`, atau `null`.
+- `matchesDocType: false` = file bukan jenis yang dipilih: minta nasabah memilih ulang, jangan isi form. `null` = tidak bisa dinilai.
+- `readable: false` bila tidak ada field yang terbaca atau `matchesDocType: false`.
 - Hasil baca AI bisa keliru: tampilkan sebagai isian yang bisa diubah nasabah, jangan dikunci.
 - NIK dikirim utuh karena berasal dari berkas yang baru dikirim nasabah sendiri; tidak disimpan dan tidak ditulis ke log.
 - Gagal: 400 VALIDATION_FAILED (`docType` lain, termasuk REKENING_KORAN, atau berkas kosong), 413 FILE_TOO_LARGE,
-  415 FILE_TYPE_UNSUPPORTED, 403 ROLE_FORBIDDEN (bukan NASABAH), 503 AI_UNAVAILABLE.
+  415 FILE_TYPE_UNSUPPORTED, 422 FILE_CONTENT_INVALID (`CORRUPTED`, `IMAGE_TOO_SMALL`), 403 ROLE_FORBIDDEN (bukan NASABAH),
+  503 AI_UNAVAILABLE.
 
 **J1** — multipart: `docType*` (`KTP`/`NPWP`/`SLIP_GAJI`/`REKENING_KORAN`) dan `file*`
 (PDF/JPG/PNG ≤ 5 MB). Hanya di status SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION.
 Unggah ulang jenis yang sama → versi lama `SUPERSEDED`. Unggahan pertama memindah SUBMITTED → DOCUMENT_VERIFICATION.
+
+Validasi isi, 422 FILE_CONTENT_INVALID. Tampilkan `message` di field unggahan; `details.reason`:
+
+| `reason` | Arti | Diperiksa di |
+|---|---|---|
+| `CORRUPTED` | file terpotong atau rusak | J0, J1, F7, E4 |
+| `IMAGE_TOO_SMALL` | sisi terpendek di bawah `details.minImageSide` (dokumen dan foto 300 px, logo 64 px) | J0, J1, F7, E4 |
+| `UNREADABLE` | AI: isi tidak terbaca | J1 |
+| `DOCUMENT_MISMATCH` | AI: bukan jenis yang dipilih; `details.docType` dan `details.detectedType` | J1 |
+
+Pemeriksaan AI menambah sekitar 2–5 detik (paling lama 15), jadi tampilkan indikator proses. Bila AI ragu, gagal, atau
+dimatikan (`DOCUMENT_CONTENT_CHECK=false`), file tetap diterima dan diperiksa petugas di J4.
 
 **J2** item:
 
@@ -771,6 +802,7 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 | ACTIVE_APPLICATION_EXISTS | 409 | masih ada pengajuan aktif | "Kamu masih punya pengajuan yang sedang berjalan. Selesaikan dulu sebelum mengajukan lagi." |
 | FILE_TOO_LARGE / PAYLOAD_TOO_LARGE | 413 | berkas > 5 MB | "Ukuran file maksimal 5 MB." |
 | FILE_TYPE_UNSUPPORTED | 415 | format salah | "Format file belum didukung. Pakai PDF, JPG, atau PNG." |
+| FILE_CONTENT_INVALID | 422 | file rusak, terlalu kecil, tidak terbaca, atau bukan jenis dokumen yang dipilih (`details.reason`) | sesuai `reason`, mis. "Isi file tidak sesuai dengan jenis dokumen yang dipilih. Periksa lagi file yang kamu unggah." |
 | BUSINESS_RULE_VIOLATED ★ | 422 | aturan bisnis (usia, DP, tenor, …) | pesan server |
 | UNIT_QUOTA_EXHAUSTED | 422 | I1 / L1 APPROVE: kuota unit properti habis | "Unit properti ini sudah habis terjual." |
 | CONFIRMATION_REQUIRED | 422 | I1 tanpa `confirmationId` padahal wajib | "Konfirmasi pengajuan di wondr dulu sebelum mengirim pengajuan." |

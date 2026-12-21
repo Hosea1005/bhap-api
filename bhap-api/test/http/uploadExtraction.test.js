@@ -5,13 +5,14 @@ import '../helpers/env.js';
 import { createApp } from '../../src/app.js';
 import { buildContainer } from '../../src/container.js';
 import User from '../../src/models/User.js';
+import { sampleJpeg } from '../../scripts/postman/sample-files.mjs';
 
 /**
  * POST /documents/extract lewat aplikasi Express sungguhan. Token, pengguna,
  * model AI, dan penyimpanan diganti tiruan; penyimpanan dipantau supaya
  * terbukti berkas tidak pernah disimpan.
  */
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]);
+const JPEG = sampleJpeg();
 
 async function startApp(t, { ai = true } = {}) {
   const container = await buildContainer();

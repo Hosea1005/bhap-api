@@ -5,6 +5,7 @@
  * lain yang mungkin dikarang model dibuang. Nilai yang tidak terbaca = null.
  */
 import { EXTRACTABLE_DOCUMENT_TYPES } from '../constants.js';
+import { matchesDocType, normalizeDetectedType } from './documentContentCheck.js';
 
 const EXTRACTABLE_FIELDS = Object.freeze({
   KTP: Object.freeze([
@@ -29,11 +30,15 @@ function pickFields(docType, raw = {}) {
  */
 function toUploadExtraction({ docType, extraction }) {
   const fields = pickFields(docType, extraction.fields);
-  const wrongDocument = docType === 'SLIP_GAJI' && fields.isLikelyPayslip === false;
+  const notPayslip = docType === 'SLIP_GAJI' && fields.isLikelyPayslip === false;
+  const matches = notPayslip ? false : matchesDocType(docType, extraction.detectedType);
   const anyValue = Object.entries(fields).some(([key, value]) => key !== 'isLikelyPayslip' && value !== null);
   return {
     docType,
-    readable: anyValue && !wrongDocument,
+    readable: anyValue && matches !== false,
+    detectedType: normalizeDetectedType(extraction.detectedType),
+    // false = berkas bukan jenis yang dipilih; null = tidak bisa dinilai.
+    matchesDocType: matches,
     fields,
     confidence: extraction.confidence ?? 'low',
     warnings: Array.isArray(extraction.warnings) ? extraction.warnings : [],

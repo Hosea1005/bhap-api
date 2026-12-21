@@ -222,7 +222,7 @@ async function buildContainer() {
 
   // ------------------------------------------------------------------ service
   const services = {
-    developerService: new DeveloperService({ developers }),
+    developerService: new DeveloperService({ developers, fileStorage }),
     rateService: new RateService({ rates, auditLogs, unitOfWork }),
     propertyService: new PropertyService({
       properties,
@@ -278,6 +278,7 @@ async function buildContainer() {
       users,
       identities,
       documentExtractionService,
+      checkUploadContent: env.ai.checkUploadContent,
     }),
     scoringService: new ScoringService({
       applications,

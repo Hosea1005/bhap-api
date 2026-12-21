@@ -24,15 +24,18 @@
 @@15-property-detail.sql
 -- Permintaan FE: kuota unit, koordinat, konfirmasi sebelum pengajuan, perbaikan seed.
 @@16-fe-requests.sql
+-- Deskripsi dan logo developer, lalu katalog asli dari sumber publik.
+@@17-developer-profile.sql
+@@18-seed-katalog-publik.sql
 @@04-test-data.sql
 @@05-laporan.sql
 @@07-index.sql
 
 -- Ringkasan jumlah baris tiap tabel (SIM + UJI).
--- Harapan sesudah 01 -> 02 -> 13 -> 04: 510, 5, 7, 27, 8, 10, 50006, 23, 3, 21, 3.
+-- Harapan sesudah 01 -> 02 -> 13 -> 18 -> 04: 510, 9, 7, 34, 8, 10, 50006, 23, 3, 21, 3.
 -- Rinciannya: data SIM (10, 4, 6, 7, 8, 10, 6, 23, 3, 21, 3) ditambah data UJI
 -- dari 04-test-data.sql (500 akun, 1 developer, 1 produk bunga, 20 properti,
--- 50.000 pengajuan). Angka berbeda berarti ada file yang gagal di tengah jalan.
+-- 50.000 pengajuan) dan katalog publik dari 18 (4 developer, 7 properti). Angka berbeda berarti ada file yang gagal di tengah jalan.
 SELECT 'GRY_APP_USERS' AS tabel, COUNT(*) AS jumlah FROM gry_app_users
 UNION ALL SELECT 'GRY_DEVELOPERS', COUNT(*) FROM gry_developers
 UNION ALL SELECT 'GRY_RATES', COUNT(*) FROM gry_rates

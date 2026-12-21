@@ -572,3 +572,5 @@ Kalau ada selisih antara kode dan DDL, DDL yang benar.
 | `14-devices.sql` | Tabel `gry_devices` (token push) |
 | `15-property-detail.sql` | Informasi properti dan `gry_property_facilities` (F2) |
 | `16-fe-requests.sql` | Kuota unit, koordinat properti/cabang, konfirmasi wondr sebelum pengajuan, perbaikan data SIM (skor, NIK, berkas) |
+| `17-developer-profile.sql` | Kolom `description` dan `logo_key` developer. Wajib sebelum bhap-api versi ini menyala |
+| `18-seed-katalog-publik.sql` | 4 developer dan 7 properti asli dari sumber publik (sumber dan batasannya di kepala berkas) |

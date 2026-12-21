@@ -15,11 +15,21 @@ class DocumentExtractionService {
    * @returns {Promise<{
    *   fields: Record<string, string|number|null>,
    *   confidence: 'high'|'medium'|'low',
-   *   warnings: string[]
+   *   warnings: string[],
+   *   detectedType?: string|null
    * }>}
    */
   async extract(file) {
     abstractMethod('DocumentExtractionService', 'extract');
+  }
+
+  /**
+   * Mengenali jenis dokumen tanpa diberi tahu klaim nasabah.
+   * @param {{ buffer: Buffer, mimeType: string }} file
+   * @returns {Promise<{ detectedType: string|null, confidence: 'high'|'medium'|'low' }>}
+   */
+  async classify(file) {
+    abstractMethod('DocumentExtractionService', 'classify');
   }
 }
 

@@ -215,6 +215,8 @@ class PropertyService {
       : {
           developersId: detail.developer.developersId,
           name: detail.developer.name,
+          description: detail.developer.description,
+          logoKey: detail.developer.logoKey,
           propertyCount: detail.developer.propertyCount,
         };
     return { ...withInstallment(detail, preview), developer, images };

@@ -6,20 +6,12 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 
+import { sampleDocumentPdf, samplePng } from './sample-files.mjs';
+
 const file = process.argv[2];
 const collection = JSON.parse(fs.readFileSync(file, 'utf8'));
 const vars = Object.fromEntries(collection.variable.map((v) => [v.key, v.value ?? '']));
 const initialVars = { ...vars };
-
-// Berkas uji kecil yang valid (PNG 1x1 dan PDF satu halaman).
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64'
-);
-const PDF = Buffer.from(
-  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
-    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
-);
 
 const sub = (s) => (typeof s === 'string' ? s.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '') : s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,9 +63,11 @@ function buildBody(req) {
   for (const f of req.body.formdata) {
     if (f.disabled) continue;
     if (f.type === 'file') {
-      const isPng = !docType || docType === 'KTP';
-      const name = isPng ? 'contoh.png' : 'contoh.pdf';
-      form.append(f.key, new Blob([isPng ? PNG : PDF], { type: isPng ? 'image/png' : 'application/pdf' }), name);
+      // Dokumen: PDF specimen sesuai docType (isi dicek AI). Foto/logo: PNG.
+      const [content, type, name] = docType
+        ? [sampleDocumentPdf(docType), 'application/pdf', 'contoh.pdf']
+        : [samplePng(), 'image/png', 'contoh.png'];
+      form.append(f.key, new Blob([content], { type }), name);
     } else {
       form.append(f.key, sub(f.value));
     }

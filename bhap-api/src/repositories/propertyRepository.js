@@ -190,7 +190,7 @@ class PropertyRepository {
           'developerPropertyCount'
         ),
       ],
-      developerAttributes: ['name', 'phone', 'email', 'isActive'],
+      developerAttributes: ['name', 'description', 'logoKey', 'phone', 'email', 'isActive'],
       tx,
     });
     if (!r) return null;
@@ -204,6 +204,8 @@ class PropertyRepository {
       developer: {
         developersId: r.developersId,
         name: r.developer.name,
+        description: r.developer.description ?? null,
+        logoKey: r.developer.logoKey ?? null,
         propertyCount: Number(r.developerPropertyCount ?? 0),
         phone: r.developer.phone ?? null,
         email: r.developer.email ?? null,

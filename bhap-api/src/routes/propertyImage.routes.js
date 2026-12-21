@@ -31,7 +31,7 @@ function registerPropertyImageRoutes(router, { controllers, middlewares }) {
     requireAuth,
     authorize(ADMIN),
     upload.single('file'),
-    normalizeUploadedFile(UPLOAD.imageMimeTypes),
+    normalizeUploadedFile(UPLOAD.imageMimeTypes, { minImageSide: UPLOAD.minPhotoSide }),
     validate({ params: S.idParam, body: S.addPropertyImage }),
     h(propertyImage.addImage)
   );

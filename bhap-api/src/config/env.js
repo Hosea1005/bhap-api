@@ -162,6 +162,9 @@ const env = Object.freeze({
   ai: Object.freeze({
     geminiApiKey: process.env.GEMINI_API_KEY || null,
     model: process.env.AI_MODEL || 'gemini-3.5-flash-lite',
+    // J1: tolak unggahan yang isinya jelas bukan jenis dokumen yang dipilih.
+    // Hanya berlaku bila geminiApiKey terisi.
+    checkUploadContent: bool('DOCUMENT_CONTENT_CHECK', true),
   }),
 
   // Opsional dengan sengaja, sama seperti `ai` di atas: aplikasi tetap boot

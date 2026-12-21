@@ -7,15 +7,16 @@ import { createApp } from '../../src/app.js';
 import { buildContainer } from '../../src/container.js';
 import { normalizeUploadedFile } from '../../src/middlewares/upload.js';
 import { UPLOAD } from '../../src/config/http.js';
+import { sampleDocumentPdf, sampleJpeg, samplePng } from '../../scripts/postman/sample-files.mjs';
 
-const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
-const PDF = Buffer.from('%PDF-1.7\n');
+const JPG = sampleJpeg();
+const PNG = samplePng();
+const PDF = sampleDocumentPdf('KTP');
 
-function upload(allowed, buffer, claimedType) {
+function upload(allowed, buffer, claimedType, options) {
   const req = { file: { buffer, mimetype: claimedType, size: buffer.length } };
   let error;
-  normalizeUploadedFile(allowed)(req, {}, (e) => (error = e));
+  normalizeUploadedFile(allowed, options)(req, {}, (e) => (error = e));
   return { error, file: req.uploadedFile };
 }
 
@@ -34,6 +35,31 @@ test('jenis ditentukan dari isi berkas, bukan dari header klien', () => {
   const disguised = upload(UPLOAD.documentMimeTypes, Buffer.from('<html></html>'), 'image/jpeg');
   assert.equal(disguised.error.code, 'FILE_TYPE_UNSUPPORTED');
   assert.equal(upload(UPLOAD.documentMimeTypes, PDF, 'image/jpeg').file.mimeType, 'application/pdf');
+});
+
+test('berkas terpotong atau hanya berisi header ditolak', () => {
+  for (const broken of [
+    JPG.subarray(0, -2),
+    PNG.subarray(0, -12),
+    PDF.subarray(0, -10),
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]),
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]),
+    Buffer.from('%PDF-1.7\n'),
+  ]) {
+    const { error, file } = upload(UPLOAD.documentMimeTypes, broken);
+    assert.equal(error.code, 'FILE_CONTENT_INVALID');
+    assert.equal(error.details.reason, 'CORRUPTED');
+    assert.equal(file, undefined);
+  }
+});
+
+test('gambar di bawah resolusi minimum ditolak, tepat di batas diterima', () => {
+  const options = { minImageSide: 300 };
+  for (const make of [sampleJpeg, samplePng]) {
+    const small = upload(UPLOAD.documentMimeTypes, make(1000, 299), '', options);
+    assert.deepEqual(small.error.details, { field: 'file', reason: 'IMAGE_TOO_SMALL', minImageSide: 300 });
+    assert.equal(upload(UPLOAD.documentMimeTypes, make(300, 1000), '', options).error, undefined);
+  }
 });
 
 test('foto properti: URL di response bisa dibuka tanpa login', async (t) => {

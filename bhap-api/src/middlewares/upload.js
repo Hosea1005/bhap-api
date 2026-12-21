@@ -2,7 +2,9 @@ import multer from 'multer';
 
 import { UPLOAD } from '../config/http.js';
 import { detectMimeType } from './fileType.js';
+import { findFileIssue } from './fileIntegrity.js';
 import {
+  FileContentInvalidError,
   UnsupportedFileTypeError,
   ValidationError,
 } from '../errors/index.js';
@@ -32,8 +34,9 @@ function createUpload({ maxUploadBytes }) {
  * yang dilaporkan klien.
  *
  * @param {readonly string[]} allowedMimeTypes
+ * @param {{ minImageSide?: number }} [options]
  */
-function normalizeUploadedFile(allowedMimeTypes) {
+function normalizeUploadedFile(allowedMimeTypes, { minImageSide } = {}) {
   function normalizeUploadedFileMiddleware(req, res, next) {
     if (!req.file) {
       return next(new ValidationError('Berkas belum dipilih.', [
@@ -44,6 +47,11 @@ function normalizeUploadedFile(allowedMimeTypes) {
     const mimeType = detectMimeType(req.file.buffer);
     if (!allowedMimeTypes.includes(mimeType)) {
       return next(new UnsupportedFileTypeError(allowedMimeTypes));
+    }
+
+    const issue = findFileIssue(req.file.buffer, mimeType, { minImageSide });
+    if (issue) {
+      return next(new FileContentInvalidError(issue, issue === 'IMAGE_TOO_SMALL' ? { minImageSide } : undefined));
     }
 
     req.uploadedFile = {

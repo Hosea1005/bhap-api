@@ -27,6 +27,8 @@ const property = (overrides = {}) => ({
   developer: {
     developersId: 1,
     name: 'Asri Land',
+    description: 'Pengembang contoh.',
+    logoKey: null,
     propertyCount: 7,
     phone: '081200000000',
     email: 'marketing@asriland.example',
@@ -62,7 +64,9 @@ test('F1: produk bunga pratinjau nonaktif membuat monthlyInstallmentFrom null', 
 
 test('F2: kontak developer hanya untuk STAFF/ADMIN; INACTIVE 404 untuk publik', async () => {
   const publicView = await propertyService().getPropertyDetail({ id: 1 });
-  assert.deepEqual(publicView.developer, { developersId: 1, name: 'Asri Land', propertyCount: 7 });
+  assert.deepEqual(publicView.developer, {
+    developersId: 1, name: 'Asri Land', description: 'Pengembang contoh.', logoKey: null, propertyCount: 7,
+  });
   const adminView = await propertyService().getPropertyDetail({ id: 1, actor: user('ADMIN') });
   assert.equal(adminView.developer.phone, '081200000000');
 

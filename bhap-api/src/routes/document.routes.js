@@ -24,7 +24,7 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     requireAuth,
     authorize(NASABAH),
     upload.single('file'),
-    normalizeUploadedFile(UPLOAD.documentMimeTypes),
+    normalizeUploadedFile(UPLOAD.documentMimeTypes, { minImageSide: UPLOAD.minDocumentSide }),
     validate({ body: S.extractDocument }),
     h(document.extractUploadedDocument)
   );
@@ -33,7 +33,7 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     requireAuth,
     authorize(NASABAH),
     upload.single('file'),
-    normalizeUploadedFile(UPLOAD.documentMimeTypes),
+    normalizeUploadedFile(UPLOAD.documentMimeTypes, { minImageSide: UPLOAD.minDocumentSide }),
     validate({ params: S.idParam, body: S.uploadDocument }),
     h(document.uploadDocument)
   );

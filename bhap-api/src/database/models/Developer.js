@@ -22,6 +22,8 @@ class Developer extends Model {
         email: { type: DataTypes.STRING(150), field: 'EMAIL' }, // VARCHAR2(150)
         address: { type: DataTypes.STRING(300), field: 'ADDRESS' }, // VARCHAR2(300)
         pksValidUntil: { type: DataTypes.DATE, field: 'PKS_VALID_UNTIL' }, // DATE
+        description: { type: DataTypes.STRING(2000), field: 'DESCRIPTION' }, // VARCHAR2(2000 CHAR)
+        logoKey: { type: DataTypes.STRING(500), field: 'LOGO_KEY' }, // VARCHAR2(500)
         updatedAt: { type: DataTypes.DATE, field: 'UPDATED_AT' }, // TIMESTAMP(6)
       },
       { sequelize, modelName: 'Developer', tableName: 'GRY_DEVELOPERS', timestamps: false }

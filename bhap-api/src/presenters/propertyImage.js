@@ -1,3 +1,6 @@
+import { mapsOf } from './maps.js';
+import { presentDeveloper } from './developer.js';
+
 /**
  * Database menyimpan kunci internal penyimpanan. Yang dikirim ke klien adalah
  * path endpoint yang benar-benar bisa dibuka, relatif terhadap host API.
@@ -16,10 +19,11 @@ function presentImage(baseUrl, image) {
   };
 }
 
-/** Item F1: primaryImageId internal diganti primaryImageUrl. */
+/** Item F1: primaryImageId internal diganti primaryImageUrl, ditambah data peta. */
 function presentListItem(baseUrl, { primaryImageId, ...property }) {
   return {
     ...property,
+    maps: mapsOf(property),
     primaryImageUrl: primaryImageId
       ? imagePath(baseUrl, property.propertiesId, primaryImageId)
       : null,
@@ -30,6 +34,7 @@ function presentListItem(baseUrl, { primaryImageId, ...property }) {
 function presentDetail(baseUrl, detail) {
   return {
     ...presentListItem(baseUrl, detail),
+    ...(detail.developer && { developer: presentDeveloper(baseUrl, detail.developer) }),
     images: (detail.images ?? []).map((image) => presentImage(baseUrl, image)),
   };
 }

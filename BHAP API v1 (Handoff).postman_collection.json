@@ -2355,7 +2355,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 121,\n      \"name\": \"Developer Uji 1797042633838\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 122,\n      \"name\": \"Developer Uji 1797048294874\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 123,\n      \"name\": \"Developer Uji 1797048385021\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 142,\n      \"name\": \"Developer Uji 1797324142569\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 143,\n      \"name\": \"Developer Uji 1797328098906\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 162,\n      \"name\": \"Developer Uji 1797424160577\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 163,\n      \"name\": \"Developer Uji 1797424301886\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 164,\n      \"name\": \"Developer Uji 1797470355791\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 165,\n      \"name\": \"Developer Uji 1797470822649\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"propertyCount\": 3\n    },\n    {\n      \"developersId\": 64,\n      \"name\": \"SIM PT Cakrawala Properti\",\n      \"propertyCount\": 0\n    },\n    {\n      \"developersId\": 61,\n      \"name\": \"SIM PT Griya Sejahtera\",\n      \"propertyCount\": 3\n    }\n  ]\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 121,\n      \"name\": \"Developer Uji 1797042633838\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 122,\n      \"name\": \"Developer Uji 1797048294874\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 123,\n      \"name\": \"Developer Uji 1797048385021\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 142,\n      \"name\": \"Developer Uji 1797324142569\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 143,\n      \"name\": \"Developer Uji 1797328098906\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 162,\n      \"name\": \"Developer Uji 1797424160577\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 163,\n      \"name\": \"Developer Uji 1797424301886\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 164,\n      \"name\": \"Developer Uji 1797470355791\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 165,\n      \"name\": \"Developer Uji 1797470822649\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 81,\n      \"name\": \"PT Postman Properti\",\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"description\": \"SIM developer contoh untuk pengujian. Bukan perusahaan sungguhan.\",\n      \"propertyCount\": 3,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 64,\n      \"name\": \"SIM PT Cakrawala Properti\",\n      \"description\": \"SIM developer contoh untuk pengujian. Bukan perusahaan sungguhan.\",\n      \"propertyCount\": 0,\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 61,\n      \"name\": \"SIM PT Griya Sejahtera\",\n      \"description\": \"SIM developer contoh untuk pengujian. Bukan perusahaan sungguhan.\",\n      \"propertyCount\": 3,\n      \"logoUrl\": null\n    }\n  ]\n}"
             }
           ]
         },
@@ -2452,7 +2452,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n      \"updatedAt\": \"2026-12-10T02:46:23.741Z\"\n    },\n    {\n      \"developersId\": 121,\n      \"name\": \"Developer Uji 1797042633838\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797042633838@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T02:30:33.859Z\",\n      \"updatedAt\": \"2026-12-12T02:30:33.885Z\"\n    },\n    {\n      \"developersId\": 122,\n      \"name\": \"Developer Uji 1797048294874\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797048294874@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:04:54.889Z\",\n      \"updatedAt\": \"2026-12-12T04:04:54.913Z\"\n    },\n    {\n      \"developersId\": 123,\n      \"name\": \"Developer Uji 1797048385021\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797048385021@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:06:25.039Z\",\n      \"updatedAt\": \"2026-12-12T04:06:25.063Z\"\n    },\n    {\n      \"developersId\": 142,\n      \"name\": \"Developer Uji 1797324142569\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797324142569@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-15T08:42:22.593Z\",\n      \"updatedAt\": \"2026-12-15T08:42:22.621Z\"\n    },\n    {\n      \"developersId\": 143,\n      \"name\": \"Developer Uji 1797328098906\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797328098906@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-15T09:48:18.927Z\",\n      \"updatedAt\": \"2026-12-15T09:48:18.954Z\"\n    },\n    {\n      \"developersId\": 162,\n      \"name\": \"Developer Uji 1797424160577\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797424160577@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-16T12:29:20.604Z\",\n      \"updatedAt\": \"2026-12-16T12:29:20.633Z\"\n    },\n    {\n      \"developersId\": 163,\n      \"name\": \"Developer Uji 1797424301886\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797424301886@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-16T12:31:41.902Z\",\n      \"updatedAt\": \"2026-12-16T12:31:41.925Z\"\n    },\n    {\n      \"developersId\": 164,\n      \"name\": \"Developer Uji 1797470355791\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797470355791@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-17T01:19:15.807Z\",\n      \"updatedAt\": \"2026-12-17T01:19:15.829Z\"\n    },\n    {\n      \"developersId\": 165,\n      \"name\": \"Developer Uji 1797470822649\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797470822649@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-17T01:27:02.662Z\",\n      \"updatedAt\": \"2026-12-17T01:27:02.693Z\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 15,\n    \"totalPages\": 2\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n      \"updatedAt\": \"2026-12-10T02:46:23.741Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 121,\n      \"name\": \"Developer Uji 1797042633838\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797042633838@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T02:30:33.859Z\",\n      \"updatedAt\": \"2026-12-12T02:30:33.885Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 122,\n      \"name\": \"Developer Uji 1797048294874\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797048294874@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:04:54.889Z\",\n      \"updatedAt\": \"2026-12-12T04:04:54.913Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 123,\n      \"name\": \"Developer Uji 1797048385021\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797048385021@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-12T04:06:25.039Z\",\n      \"updatedAt\": \"2026-12-12T04:06:25.063Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 142,\n      \"name\": \"Developer Uji 1797324142569\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797324142569@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-15T08:42:22.593Z\",\n      \"updatedAt\": \"2026-12-15T08:42:22.621Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 143,\n      \"name\": \"Developer Uji 1797328098906\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797328098906@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-15T09:48:18.927Z\",\n      \"updatedAt\": \"2026-12-15T09:48:18.954Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 162,\n      \"name\": \"Developer Uji 1797424160577\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797424160577@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-16T12:29:20.604Z\",\n      \"updatedAt\": \"2026-12-16T12:29:20.633Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 163,\n      \"name\": \"Developer Uji 1797424301886\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797424301886@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-16T12:31:41.902Z\",\n      \"updatedAt\": \"2026-12-16T12:31:41.925Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 164,\n      \"name\": \"Developer Uji 1797470355791\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797470355791@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-17T01:19:15.807Z\",\n      \"updatedAt\": \"2026-12-17T01:19:15.829Z\",\n      \"logoUrl\": null\n    },\n    {\n      \"developersId\": 165,\n      \"name\": \"Developer Uji 1797470822649\",\n      \"contactPerson\": \"Budi Santoso\",\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1797470822649@example.com\",\n      \"address\": \"Jl. Raya Bekasi No. 10\",\n      \"pksValidUntil\": null,\n      \"description\": null,\n      \"propertyCount\": 0,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-17T01:27:02.662Z\",\n      \"updatedAt\": \"2026-12-17T01:27:02.693Z\",\n      \"logoUrl\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 10,\n    \"total\": 15,\n    \"totalPages\": 2\n  }\n}"
             }
           ]
         },
@@ -2531,7 +2531,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"developersId\": 101,\n    \"name\": \"Developer Uji 1796870783707\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1796870783707@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.741Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"developersId\": 101,\n    \"name\": \"Developer Uji 1796870783707\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1796870783707@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"description\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-10T02:46:23.724Z\",\n    \"updatedAt\": \"2026-12-10T02:46:23.741Z\",\n    \"logoUrl\": null\n  }\n}"
             }
           ]
         },
@@ -2581,7 +2581,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Developer Uji {{devSuffix}}\",\n  \"contactPerson\": \"Budi Santoso\",\n  \"phone\": \"0215551234\",\n  \"email\": \"dev{{devSuffix}}@example.com\",\n  \"address\": \"Jl. Raya Bekasi No. 10\",\n  \"pksValidUntil\": \"2027-12-31\"\n}",
+              "raw": "{\n  \"name\": \"Developer Uji {{devSuffix}}\",\n  \"contactPerson\": \"Budi Santoso\",\n  \"phone\": \"0215551234\",\n  \"email\": \"dev{{devSuffix}}@example.com\",\n  \"address\": \"Jl. Raya Bekasi No. 10\",\n  \"pksValidUntil\": \"2027-12-31\",\n  \"description\": \"Pengembang perumahan contoh untuk pengujian Postman.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2622,7 +2622,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Developer Uji {{devSuffix}}\",\n  \"contactPerson\": \"Budi Santoso\",\n  \"phone\": \"0215551234\",\n  \"email\": \"dev{{devSuffix}}@example.com\",\n  \"address\": \"Jl. Raya Bekasi No. 10\",\n  \"pksValidUntil\": \"2027-12-31\"\n}",
+                  "raw": "{\n  \"name\": \"Developer Uji {{devSuffix}}\",\n  \"contactPerson\": \"Budi Santoso\",\n  \"phone\": \"0215551234\",\n  \"email\": \"dev{{devSuffix}}@example.com\",\n  \"address\": \"Jl. Raya Bekasi No. 10\",\n  \"pksValidUntil\": \"2027-12-31\",\n  \"description\": \"Pengembang perumahan contoh untuk pengujian Postman.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2649,7 +2649,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"developersId\": 184,\n    \"name\": \"Developer Uji 1797480002775\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215551234\",\n    \"email\": \"dev1797480002775@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": \"2027-12-31\",\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-17T04:00:02.792Z\",\n    \"updatedAt\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"developersId\": 184,\n    \"name\": \"Developer Uji 1797480002775\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215551234\",\n    \"email\": \"dev1797480002775@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": \"2027-12-31\",\n    \"description\": \"Pengembang perumahan contoh untuk pengujian Postman.\",\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-17T04:00:02.792Z\",\n    \"updatedAt\": null,\n    \"logoUrl\": null\n  }\n}"
             }
           ]
         },
@@ -2756,7 +2756,441 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"developersId\": 184,\n    \"name\": \"Developer Uji 1797480002775\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1797480002775@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-17T04:00:02.792Z\",\n    \"updatedAt\": \"2026-12-17T04:00:02.814Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"developersId\": 184,\n    \"name\": \"Developer Uji 1797480002775\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1797480002775@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"description\": \"Pengembang perumahan contoh untuk pengujian Postman.\",\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-17T04:00:02.792Z\",\n    \"updatedAt\": \"2026-12-17T04:00:02.814Z\",\n    \"logoUrl\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "E4 · Unggah logo developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) {",
+                  "  pm.test('logoUrl terisi', () => pm.expect(pm.response.json().data.logoUrl).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "developers",
+                "{{newDeveloperId}}",
+                "logo"
+              ]
+            },
+            "description": "**E4** · `POST /developers/:id/logo`\n\n**Peran:** ADMIN\n\nJPG/PNG, sisi terpendek minimal 64 px. Mengganti logo lama.\n\nGagal: 413 FILE_TOO_LARGE, 415 FILE_TYPE_UNSUPPORTED, 422 FILE_CONTENT_INVALID (`details.reason`: CORRUPTED, IMAGE_TOO_SMALL).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "description": "Pilih logo",
+                  "value": null
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Logo tersimpan",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih logo",
+                      "src": []
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"developersId\": 184,\n    \"name\": \"Developer Uji 1797480002775\",\n    \"contactPerson\": \"Budi Santoso\",\n    \"phone\": \"0215559999\",\n    \"email\": \"dev1797480002775@example.com\",\n    \"address\": \"Jl. Raya Bekasi No. 10\",\n    \"pksValidUntil\": null,\n    \"description\": \"Pengembang perumahan contoh untuk pengujian Postman.\",\n    \"propertyCount\": 0,\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-17T04:00:02.792Z\",\n    \"updatedAt\": \"2026-12-17T04:00:02.814Z\",\n    \"logoUrl\": \"/api/v1/developers/184/logo/file?v=c2b60ec0\"\n  }\n}"
+            },
+            {
+              "name": "415 · Bukan JPG/PNG",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih logo",
+                      "src": []
+                    }
+                  ]
+                }
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_TYPE_UNSUPPORTED\",\n    \"message\": \"Format file belum didukung. Pakai PDF, JPG, atau PNG.\",\n    \"details\": {\n      \"allowed\": [\n        \"image/jpeg\",\n        \"image/png\"\n      ]\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · File rusak",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih logo",
+                      "src": []
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"File rusak atau tidak lengkap. Simpan ulang lalu unggah lagi.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"CORRUPTED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · Resolusi terlalu kecil",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih logo",
+                      "src": []
+                    }
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"Resolusi gambar terlalu kecil. Unggah gambar yang lebih besar dan jelas.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"IMAGE_TOO_SMALL\",\n      \"minImageSide\": 64\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "E6 · Berkas logo developer (publik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "developers",
+                "{{newDeveloperId}}",
+                "logo",
+                "file"
+              ]
+            },
+            "description": "**E6** · `GET /developers/:id/logo/file`\n\n**Peran:** Publik\n\nDi aplikasi pakai `logoUrl` dari respons E1/F2, sudah termasuk `?v=` untuk cache."
+          },
+          "response": [
+            {
+              "name": "200 · Berkas logo",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo/file",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo",
+                    "file"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "image/png"
+                }
+              ],
+              "cookie": [],
+              "body": "(berkas image/png, 564 byte)"
+            },
+            {
+              "name": "404 · Belum ada logo",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo/file",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo",
+                    "file"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Logo developer tidak ditemukan.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "E5 · Hapus logo developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "developers",
+                "{{newDeveloperId}}",
+                "logo"
+              ]
+            },
+            "description": "**E5** · `DELETE /developers/:id/logo`\n\n**Peran:** ADMIN"
+          },
+          "response": [
+            {
+              "name": "204 · Logo dihapus",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/developers/{{newDeveloperId}}/logo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "developers",
+                    "{{newDeveloperId}}",
+                    "logo"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
             }
           ]
         }
@@ -2935,7 +3369,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"propertiesId\": 247,\n      \"name\": \"SIM Bukit Cemara Tipe 60\",\n      \"price\": 890000000,\n      \"city\": \"Depok\",\n      \"area\": \"Cibubur\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 110,\n      \"buildingArea\": 60,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 8,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 5627477,\n      \"primaryImageUrl\": null\n    },\n    {\n      \"propertiesId\": 244,\n      \"name\": \"SIM Grand Permata Tipe 70\",\n      \"price\": 1250000000,\n      \"city\": \"Tangerang Selatan\",\n      \"area\": \"Pondok Aren\",\n      \"province\": \"Banten\",\n      \"bedrooms\": 4,\n      \"bathrooms\": 3,\n      \"landArea\": 120,\n      \"buildingArea\": 140,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": -6.2925,\n      \"longitude\": 106.665,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.433Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 7903760,\n      \"primaryImageUrl\": \"/api/v1/properties/244/images/6/file\"\n    },\n    {\n      \"propertiesId\": 243,\n      \"name\": \"SIM Green Valley Tipe 54\",\n      \"price\": 780000000,\n      \"city\": \"Depok\",\n      \"area\": \"Sawangan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 105,\n      \"buildingArea\": 54,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 3,\n      \"unitsRemaining\": 3,\n      \"latitude\": -6.4025,\n      \"longitude\": 106.7942,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.423Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4931946,\n      \"primaryImageUrl\": \"/api/v1/properties/243/images/4/file\"\n    },\n    {\n      \"propertiesId\": 242,\n      \"name\": \"SIM Cluster Harmoni Tipe 45\",\n      \"price\": 625000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 90,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 5,\n      \"unitsRemaining\": 5,\n      \"latitude\": -6.239,\n      \"longitude\": 106.977,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.413Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3951880,\n      \"primaryImageUrl\": \"/api/v1/properties/242/images/3/file\"\n    },\n    {\n      \"propertiesId\": 241,\n      \"name\": \"SIM Cluster Harmoni Tipe 36\",\n      \"price\": 450000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 72,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 9,\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.401Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2845354,\n      \"primaryImageUrl\": \"/api/v1/properties/241/images/1/file\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 12,\n    \"total\": 5,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"propertiesId\": 247,\n      \"name\": \"SIM Bukit Cemara Tipe 60\",\n      \"price\": 890000000,\n      \"city\": \"Depok\",\n      \"area\": \"Cibubur\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 110,\n      \"buildingArea\": 60,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 8,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 5627477,\n      \"maps\": {\n        \"latitude\": -6.39,\n        \"longitude\": 106.82,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.39%2C106.82\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.39%2C106.82\"\n      },\n      \"primaryImageUrl\": null\n    },\n    {\n      \"propertiesId\": 244,\n      \"name\": \"SIM Grand Permata Tipe 70\",\n      \"price\": 1250000000,\n      \"city\": \"Tangerang Selatan\",\n      \"area\": \"Pondok Aren\",\n      \"province\": \"Banten\",\n      \"bedrooms\": 4,\n      \"bathrooms\": 3,\n      \"landArea\": 120,\n      \"buildingArea\": 140,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": -6.2925,\n      \"longitude\": 106.665,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.433Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 7903760,\n      \"maps\": {\n        \"latitude\": -6.2925,\n        \"longitude\": 106.665,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2925%2C106.665\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2925%2C106.665\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/244/images/6/file\"\n    },\n    {\n      \"propertiesId\": 243,\n      \"name\": \"SIM Green Valley Tipe 54\",\n      \"price\": 780000000,\n      \"city\": \"Depok\",\n      \"area\": \"Sawangan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 105,\n      \"buildingArea\": 54,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 3,\n      \"unitsRemaining\": 3,\n      \"latitude\": -6.4025,\n      \"longitude\": 106.7942,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.423Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4931946,\n      \"maps\": {\n        \"latitude\": -6.4025,\n        \"longitude\": 106.7942,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.4025%2C106.7942\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.4025%2C106.7942\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/243/images/4/file\"\n    },\n    {\n      \"propertiesId\": 242,\n      \"name\": \"SIM Cluster Harmoni Tipe 45\",\n      \"price\": 625000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 90,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 5,\n      \"unitsRemaining\": 5,\n      \"latitude\": -6.239,\n      \"longitude\": 106.977,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.413Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3951880,\n      \"maps\": {\n        \"latitude\": -6.239,\n        \"longitude\": 106.977,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.239%2C106.977\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.239%2C106.977\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/242/images/3/file\"\n    },\n    {\n      \"propertiesId\": 241,\n      \"name\": \"SIM Cluster Harmoni Tipe 36\",\n      \"price\": 450000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 72,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 9,\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.401Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2845354,\n      \"maps\": {\n        \"latitude\": -6.2383,\n        \"longitude\": 106.9756,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2383%2C106.9756\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2383%2C106.9756\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/241/images/1/file\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 12,\n    \"total\": 5,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -3026,7 +3460,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"propertiesId\": 262,\n      \"name\": \"Rumah Contoh Postman\",\n      \"price\": 750000000,\n      \"city\": \"Bekasi\",\n      \"area\": null,\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": null,\n      \"bathrooms\": null,\n      \"landArea\": null,\n      \"buildingArea\": null,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": null,\n      \"longitude\": null,\n      \"developersId\": 63,\n      \"developerName\": \"SIM PT Anggrek Land\",\n      \"createdAt\": \"2026-12-09T02:13:11.387Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4742256,\n      \"primaryImageUrl\": \"/api/v1/properties/262/images/21/file\"\n    },\n    {\n      \"propertiesId\": 247,\n      \"name\": \"SIM Bukit Cemara Tipe 60\",\n      \"price\": 890000000,\n      \"city\": \"Depok\",\n      \"area\": \"Cibubur\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 110,\n      \"buildingArea\": 60,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 8,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 5627477,\n      \"primaryImageUrl\": null\n    },\n    {\n      \"propertiesId\": 246,\n      \"name\": \"SIM Taman Anggrek Tipe 45\",\n      \"price\": 560000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Tambun Selatan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 84,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"INACTIVE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": -6.26,\n      \"longitude\": 107,\n      \"developersId\": 63,\n      \"developerName\": \"SIM PT Anggrek Land\",\n      \"createdAt\": \"2026-12-02T02:05:34.459Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3540884,\n      \"primaryImageUrl\": \"/api/v1/properties/246/images/8/file\"\n    },\n    {\n      \"propertiesId\": 245,\n      \"name\": \"SIM Puri Asri Tipe 36\",\n      \"price\": 385000000,\n      \"city\": \"Bogor\",\n      \"area\": \"Cibinong\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 60,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"SOLD\",\n      \"unitQuota\": 1,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.595,\n      \"longitude\": 106.8166,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.446Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2434358,\n      \"primaryImageUrl\": \"/api/v1/properties/245/images/7/file\"\n    },\n    {\n      \"propertiesId\": 244,\n      \"name\": \"SIM Grand Permata Tipe 70\",\n      \"price\": 1250000000,\n      \"city\": \"Tangerang Selatan\",\n      \"area\": \"Pondok Aren\",\n      \"province\": \"Banten\",\n      \"bedrooms\": 4,\n      \"bathrooms\": 3,\n      \"landArea\": 120,\n      \"buildingArea\": 140,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": -6.2925,\n      \"longitude\": 106.665,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.433Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 7903760,\n      \"primaryImageUrl\": \"/api/v1/properties/244/images/6/file\"\n    },\n    {\n      \"propertiesId\": 243,\n      \"name\": \"SIM Green Valley Tipe 54\",\n      \"price\": 780000000,\n      \"city\": \"Depok\",\n      \"area\": \"Sawangan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 105,\n      \"buildingArea\": 54,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 3,\n      \"unitsRemaining\": 3,\n      \"latitude\": -6.4025,\n      \"longitude\": 106.7942,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.423Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4931946,\n      \"primaryImageUrl\": \"/api/v1/properties/243/images/4/file\"\n    },\n    {\n      \"propertiesId\": 242,\n      \"name\": \"SIM Cluster Harmoni Tipe 45\",\n      \"price\": 625000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 90,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 5,\n      \"unitsRemaining\": 5,\n      \"latitude\": -6.239,\n      \"longitude\": 106.977,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.413Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3951880,\n      \"primaryImageUrl\": \"/api/v1/properties/242/images/3/file\"\n    },\n    {\n      \"propertiesId\": 241,\n      \"name\": \"SIM Cluster Harmoni Tipe 36\",\n      \"price\": 450000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 72,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 9,\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.401Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2845354,\n      \"primaryImageUrl\": \"/api/v1/properties/241/images/1/file\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 8,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"propertiesId\": 262,\n      \"name\": \"Rumah Contoh Postman\",\n      \"price\": 750000000,\n      \"city\": \"Bekasi\",\n      \"area\": null,\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": null,\n      \"bathrooms\": null,\n      \"landArea\": null,\n      \"buildingArea\": null,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": null,\n      \"longitude\": null,\n      \"developersId\": 63,\n      \"developerName\": \"SIM PT Anggrek Land\",\n      \"createdAt\": \"2026-12-09T02:13:11.387Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4742256,\n      \"maps\": null,\n      \"primaryImageUrl\": \"/api/v1/properties/262/images/21/file\"\n    },\n    {\n      \"propertiesId\": 247,\n      \"name\": \"SIM Bukit Cemara Tipe 60\",\n      \"price\": 890000000,\n      \"city\": \"Depok\",\n      \"area\": \"Cibubur\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 110,\n      \"buildingArea\": 60,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 8,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 5627477,\n      \"maps\": {\n        \"latitude\": -6.39,\n        \"longitude\": 106.82,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.39%2C106.82\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.39%2C106.82\"\n      },\n      \"primaryImageUrl\": null\n    },\n    {\n      \"propertiesId\": 246,\n      \"name\": \"SIM Taman Anggrek Tipe 45\",\n      \"price\": 560000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Tambun Selatan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 84,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"INACTIVE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": -6.26,\n      \"longitude\": 107,\n      \"developersId\": 63,\n      \"developerName\": \"SIM PT Anggrek Land\",\n      \"createdAt\": \"2026-12-02T02:05:34.459Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3540884,\n      \"maps\": {\n        \"latitude\": -6.26,\n        \"longitude\": 107,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.26%2C107\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.26%2C107\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/246/images/8/file\"\n    },\n    {\n      \"propertiesId\": 245,\n      \"name\": \"SIM Puri Asri Tipe 36\",\n      \"price\": 385000000,\n      \"city\": \"Bogor\",\n      \"area\": \"Cibinong\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 60,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"SOLD\",\n      \"unitQuota\": 1,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.595,\n      \"longitude\": 106.8166,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.446Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2434358,\n      \"maps\": {\n        \"latitude\": -6.595,\n        \"longitude\": 106.8166,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.595%2C106.8166\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.595%2C106.8166\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/245/images/7/file\"\n    },\n    {\n      \"propertiesId\": 244,\n      \"name\": \"SIM Grand Permata Tipe 70\",\n      \"price\": 1250000000,\n      \"city\": \"Tangerang Selatan\",\n      \"area\": \"Pondok Aren\",\n      \"province\": \"Banten\",\n      \"bedrooms\": 4,\n      \"bathrooms\": 3,\n      \"landArea\": 120,\n      \"buildingArea\": 140,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": null,\n      \"unitsRemaining\": null,\n      \"latitude\": -6.2925,\n      \"longitude\": 106.665,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.433Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 7903760,\n      \"maps\": {\n        \"latitude\": -6.2925,\n        \"longitude\": 106.665,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2925%2C106.665\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2925%2C106.665\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/244/images/6/file\"\n    },\n    {\n      \"propertiesId\": 243,\n      \"name\": \"SIM Green Valley Tipe 54\",\n      \"price\": 780000000,\n      \"city\": \"Depok\",\n      \"area\": \"Sawangan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 105,\n      \"buildingArea\": 54,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 3,\n      \"unitsRemaining\": 3,\n      \"latitude\": -6.4025,\n      \"longitude\": 106.7942,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.423Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4931946,\n      \"maps\": {\n        \"latitude\": -6.4025,\n        \"longitude\": 106.7942,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.4025%2C106.7942\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.4025%2C106.7942\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/243/images/4/file\"\n    },\n    {\n      \"propertiesId\": 242,\n      \"name\": \"SIM Cluster Harmoni Tipe 45\",\n      \"price\": 625000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 90,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 5,\n      \"unitsRemaining\": 5,\n      \"latitude\": -6.239,\n      \"longitude\": 106.977,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.413Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3951880,\n      \"maps\": {\n        \"latitude\": -6.239,\n        \"longitude\": 106.977,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.239%2C106.977\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.239%2C106.977\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/242/images/3/file\"\n    },\n    {\n      \"propertiesId\": 241,\n      \"name\": \"SIM Cluster Harmoni Tipe 36\",\n      \"price\": 450000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 72,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 9,\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.401Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2845354,\n      \"maps\": {\n        \"latitude\": -6.2383,\n        \"longitude\": 106.9756,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2383%2C106.9756\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2383%2C106.9756\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/241/images/1/file\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 8,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -3117,7 +3551,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"propertiesId\": 247,\n      \"name\": \"SIM Bukit Cemara Tipe 60\",\n      \"price\": 890000000,\n      \"city\": \"Depok\",\n      \"area\": \"Cibubur\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 110,\n      \"buildingArea\": 60,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 8,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 5627477,\n      \"primaryImageUrl\": null\n    },\n    {\n      \"propertiesId\": 243,\n      \"name\": \"SIM Green Valley Tipe 54\",\n      \"price\": 780000000,\n      \"city\": \"Depok\",\n      \"area\": \"Sawangan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 105,\n      \"buildingArea\": 54,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 3,\n      \"unitsRemaining\": 3,\n      \"latitude\": -6.4025,\n      \"longitude\": 106.7942,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.423Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4931946,\n      \"primaryImageUrl\": \"/api/v1/properties/243/images/4/file\"\n    },\n    {\n      \"propertiesId\": 242,\n      \"name\": \"SIM Cluster Harmoni Tipe 45\",\n      \"price\": 625000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 90,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 5,\n      \"unitsRemaining\": 5,\n      \"latitude\": -6.239,\n      \"longitude\": 106.977,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.413Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3951880,\n      \"primaryImageUrl\": \"/api/v1/properties/242/images/3/file\"\n    },\n    {\n      \"propertiesId\": 241,\n      \"name\": \"SIM Cluster Harmoni Tipe 36\",\n      \"price\": 450000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 72,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 9,\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.401Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2845354,\n      \"primaryImageUrl\": \"/api/v1/properties/241/images/1/file\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 4,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"propertiesId\": 247,\n      \"name\": \"SIM Bukit Cemara Tipe 60\",\n      \"price\": 890000000,\n      \"city\": \"Depok\",\n      \"area\": \"Cibubur\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 110,\n      \"buildingArea\": 60,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 8,\n      \"unitsRemaining\": 1,\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 5627477,\n      \"maps\": {\n        \"latitude\": -6.39,\n        \"longitude\": 106.82,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.39%2C106.82\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.39%2C106.82\"\n      },\n      \"primaryImageUrl\": null\n    },\n    {\n      \"propertiesId\": 243,\n      \"name\": \"SIM Green Valley Tipe 54\",\n      \"price\": 780000000,\n      \"city\": \"Depok\",\n      \"area\": \"Sawangan\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 105,\n      \"buildingArea\": 54,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 3,\n      \"unitsRemaining\": 3,\n      \"latitude\": -6.4025,\n      \"longitude\": 106.7942,\n      \"developersId\": 62,\n      \"developerName\": \"SIM PT Bumi Permata Indah\",\n      \"createdAt\": \"2026-12-02T02:05:34.423Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 4931946,\n      \"maps\": {\n        \"latitude\": -6.4025,\n        \"longitude\": 106.7942,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.4025%2C106.7942\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.4025%2C106.7942\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/243/images/4/file\"\n    },\n    {\n      \"propertiesId\": 242,\n      \"name\": \"SIM Cluster Harmoni Tipe 45\",\n      \"price\": 625000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 3,\n      \"bathrooms\": 2,\n      \"landArea\": 90,\n      \"buildingArea\": 45,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 5,\n      \"unitsRemaining\": 5,\n      \"latitude\": -6.239,\n      \"longitude\": 106.977,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.413Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 3951880,\n      \"maps\": {\n        \"latitude\": -6.239,\n        \"longitude\": 106.977,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.239%2C106.977\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.239%2C106.977\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/242/images/3/file\"\n    },\n    {\n      \"propertiesId\": 241,\n      \"name\": \"SIM Cluster Harmoni Tipe 36\",\n      \"price\": 450000000,\n      \"city\": \"Bekasi\",\n      \"area\": \"Bekasi Utara\",\n      \"province\": \"Jawa Barat\",\n      \"bedrooms\": 2,\n      \"bathrooms\": 1,\n      \"landArea\": 72,\n      \"buildingArea\": 36,\n      \"type\": \"RUMAH\",\n      \"status\": \"AVAILABLE\",\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 9,\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"developersId\": 61,\n      \"developerName\": \"SIM PT Griya Sejahtera\",\n      \"createdAt\": \"2026-12-02T02:05:34.401Z\",\n      \"updatedAt\": null,\n      \"monthlyInstallmentFrom\": 2845354,\n      \"maps\": {\n        \"latitude\": -6.2383,\n        \"longitude\": 106.9756,\n        \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2383%2C106.9756\",\n        \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2383%2C106.9756\"\n      },\n      \"primaryImageUrl\": \"/api/v1/properties/241/images/1/file\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 4,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -3254,7 +3688,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 247,\n    \"name\": \"SIM Bukit Cemara Tipe 60\",\n    \"price\": 890000000,\n    \"city\": \"Depok\",\n    \"area\": \"Cibubur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 2,\n    \"landArea\": 110,\n    \"buildingArea\": 60,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"unitQuota\": 8,\n    \"unitsRemaining\": 1,\n    \"latitude\": -6.39,\n    \"longitude\": 106.82,\n    \"developersId\": 62,\n    \"developerName\": \"SIM PT Bumi Permata Indah\",\n    \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n    \"updatedAt\": null,\n    \"description\": \"SIM listing baru, foto dan brosur belum diunggah.\",\n    \"address\": \"Jl. Cemara Asri No. 12\",\n    \"clusterTower\": \"BUKIT CEMARA\",\n    \"blockFloor\": \"A5\",\n    \"electricityWatt\": 2200,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"propertyCount\": 3\n    },\n    \"monthlyInstallmentFrom\": 5627477,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 247,\n    \"name\": \"SIM Bukit Cemara Tipe 60\",\n    \"price\": 890000000,\n    \"city\": \"Depok\",\n    \"area\": \"Cibubur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 2,\n    \"landArea\": 110,\n    \"buildingArea\": 60,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"unitQuota\": 8,\n    \"unitsRemaining\": 1,\n    \"latitude\": -6.39,\n    \"longitude\": 106.82,\n    \"developersId\": 62,\n    \"developerName\": \"SIM PT Bumi Permata Indah\",\n    \"createdAt\": \"2026-12-02T02:05:34.472Z\",\n    \"updatedAt\": null,\n    \"description\": \"SIM listing baru, foto dan brosur belum diunggah.\",\n    \"address\": \"Jl. Cemara Asri No. 12\",\n    \"clusterTower\": \"BUKIT CEMARA\",\n    \"blockFloor\": \"A5\",\n    \"electricityWatt\": 2200,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 62,\n      \"name\": \"SIM PT Bumi Permata Indah\",\n      \"description\": \"SIM developer contoh untuk pengujian. Bukan perusahaan sungguhan.\",\n      \"propertyCount\": 3,\n      \"logoUrl\": null\n    },\n    \"monthlyInstallmentFrom\": 5627477,\n    \"images\": [],\n    \"maps\": {\n      \"latitude\": -6.39,\n      \"longitude\": 106.82,\n      \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.39%2C106.82\",\n      \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.39%2C106.82\"\n    },\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -3515,7 +3949,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 364,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 850000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 2,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"unitQuota\": 10,\n    \"unitsRemaining\": 10,\n    \"latitude\": -6.2383,\n    \"longitude\": 106.9756,\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-17T04:00:03.062Z\",\n    \"updatedAt\": null,\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": \"AA\",\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": false,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"isActive\": true\n    },\n    \"monthlyInstallmentFrom\": 5374557,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 364,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 850000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 2,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"unitQuota\": 10,\n    \"unitsRemaining\": 10,\n    \"latitude\": -6.2383,\n    \"longitude\": 106.9756,\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-17T04:00:03.062Z\",\n    \"updatedAt\": null,\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": \"AA\",\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": false,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"description\": null,\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"isActive\": true,\n      \"logoUrl\": null\n    },\n    \"monthlyInstallmentFrom\": 5374557,\n    \"images\": [],\n    \"maps\": {\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2383%2C106.9756\",\n      \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2383%2C106.9756\"\n    },\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -3625,7 +4059,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 364,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"unitQuota\": 12,\n    \"unitsRemaining\": 12,\n    \"latitude\": -6.2383,\n    \"longitude\": 106.9756,\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-17T04:00:03.062Z\",\n    \"updatedAt\": \"2026-12-17T04:00:03.164Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": null,\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Jalur Telepon\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"isActive\": true\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 364,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"AVAILABLE\",\n    \"unitQuota\": 12,\n    \"unitsRemaining\": 12,\n    \"latitude\": -6.2383,\n    \"longitude\": 106.9756,\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-17T04:00:03.062Z\",\n    \"updatedAt\": \"2026-12-17T04:00:03.164Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": null,\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Jalur Telepon\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"description\": null,\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"isActive\": true,\n      \"logoUrl\": null\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"maps\": {\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2383%2C106.9756\",\n      \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2383%2C106.9756\"\n    },\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -3687,7 +4121,7 @@
                 "images"
               ]
             },
-            "description": "**F7** · `POST /properties/:newPropertyId/images`\n\n**Peran:** ADMIN\n\nPilih berkas di tab Body. Foto pertama otomatis jadi utama."
+            "description": "**F7** · `POST /properties/:newPropertyId/images`\n\n**Peran:** ADMIN\n\nPilih berkas di tab Body. Foto pertama otomatis jadi utama.\n\n422 FILE_CONTENT_INVALID bila foto rusak (CORRUPTED) atau sisi terpendek < 300 px (IMAGE_TOO_SMALL)."
           },
           "response": [
             {
@@ -3745,6 +4179,118 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"propertyImagesId\": 124,\n    \"imageUrl\": \"/api/v1/properties/364/images/124/file\",\n    \"isPrimary\": true,\n    \"displayOrder\": 1\n  }\n}"
+            },
+            {
+              "name": "422 · File rusak",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "JPG/PNG ≤ 5 MB — pilih berkas",
+                      "src": []
+                    },
+                    {
+                      "key": "displayOrder",
+                      "value": "0",
+                      "type": "text",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/properties/{{newPropertyId}}/images",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "properties",
+                    "{{newPropertyId}}",
+                    "images"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"File rusak atau tidak lengkap. Simpan ulang lalu unggah lagi.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"CORRUPTED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · Resolusi terlalu kecil",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "JPG/PNG ≤ 5 MB — pilih berkas",
+                      "src": []
+                    },
+                    {
+                      "key": "displayOrder",
+                      "value": "0",
+                      "type": "text",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/properties/{{newPropertyId}}/images",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "properties",
+                    "{{newPropertyId}}",
+                    "images"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"Resolusi gambar terlalu kecil. Unggah gambar yang lebih besar dan jelas.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"IMAGE_TOO_SMALL\",\n      \"minImageSide\": 300\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -4076,7 +4622,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"propertiesId\": 364,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"INACTIVE\",\n    \"unitQuota\": 12,\n    \"unitsRemaining\": 12,\n    \"latitude\": -6.2383,\n    \"longitude\": 106.9756,\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-17T04:00:03.062Z\",\n    \"updatedAt\": \"2026-12-17T04:00:05.673Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": null,\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Jalur Telepon\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"isActive\": true\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"primaryImageUrl\": null\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"propertiesId\": 364,\n    \"name\": \"Griya Uji Postman Tipe 45\",\n    \"price\": 875000000,\n    \"city\": \"Bekasi\",\n    \"area\": \"Bekasi Timur\",\n    \"province\": \"Jawa Barat\",\n    \"bedrooms\": 3,\n    \"bathrooms\": 1,\n    \"landArea\": 72,\n    \"buildingArea\": 45,\n    \"type\": \"RUMAH\",\n    \"status\": \"INACTIVE\",\n    \"unitQuota\": 12,\n    \"unitsRemaining\": 12,\n    \"latitude\": -6.2383,\n    \"longitude\": 106.9756,\n    \"developersId\": 101,\n    \"developerName\": \"Developer Uji 1796870783707\",\n    \"createdAt\": \"2026-12-17T04:00:03.062Z\",\n    \"updatedAt\": \"2026-12-17T04:00:05.673Z\",\n    \"description\": \"Rumah contoh dari Postman.\",\n    \"address\": \"Jl. Melati No. 12\",\n    \"clusterTower\": \"KOMERSIL\",\n    \"blockFloor\": null,\n    \"electricityWatt\": 1300,\n    \"hasPdamLine\": true,\n    \"hasPhoneLine\": true,\n    \"certificateType\": \"SHGB\",\n    \"subsidyStatus\": \"NON_SUBSIDI\",\n    \"facilities\": [\n      \"Jalur Listrik\",\n      \"Jalur PDAM\",\n      \"Jalur Telepon\",\n      \"Ruang Keluarga\"\n    ],\n    \"developer\": {\n      \"developersId\": 101,\n      \"name\": \"Developer Uji 1796870783707\",\n      \"description\": null,\n      \"propertyCount\": 1,\n      \"phone\": \"0215559999\",\n      \"email\": \"dev1796870783707@example.com\",\n      \"isActive\": true,\n      \"logoUrl\": null\n    },\n    \"monthlyInstallmentFrom\": 5532632,\n    \"images\": [],\n    \"maps\": {\n      \"latitude\": -6.2383,\n      \"longitude\": 106.9756,\n      \"googleMapsUrl\": \"https://www.google.com/maps/search/?api=1&query=-6.2383%2C106.9756\",\n      \"directionsUrl\": \"https://www.google.com/maps/dir/?api=1&destination=-6.2383%2C106.9756\"\n    },\n    \"primaryImageUrl\": null\n  }\n}"
             }
           ]
         },
@@ -7009,64 +7555,9 @@
                 "extract"
               ]
             },
-            "description": "**J0** · `POST /documents/extract`\n\n**Peran:** NASABAH\n\nOCR saat nasabah memilih berkas di form, sebelum form dikirim. Server membaca berkas dengan AI dan mengembalikan hasil ekstraksinya untuk mengisi form. **Berkas tidak disimpan**: tidak ditulis ke storage maupun database, dan tidak terikat ke pengajuan. Berkas resminya tetap diunggah lewat J1 setelah pengajuan dibuat.\n\nBody multipart: `docType*` (`KTP` / `NPWP` / `SLIP_GAJI`), `file*` (JPG, PNG, PDF; maks sesuai batas unggah).\n\nRespons `data`:\n- `docType`\n- `readable`: `false` bila tidak ada yang terbaca, atau slip gaji ternyata bukan slip gaji\n- `fields`: KTP `nik, name, placeOfBirth, birthDate, gender, bloodType, address, rtRw, village, district, religion, maritalStatus, occupation, nationality, validUntil`; NPWP `npwp, name`; SLIP_GAJI `isLikelyPayslip, name, grossIncome, monthlyIncome`. Tidak terbaca = `null`.\n- `confidence`: `high` / `medium` / `low`\n- `warnings[]`\n- `fileStored`: selalu `false`\n\nHasil baca AI bisa keliru: tampilkan di form agar nasabah memeriksa dan mengubahnya sebelum mengirim.\n\nGagal: 400 VALIDATION_FAILED (docType lain, berkas kosong), 413 FILE_TOO_LARGE, 415 FILE_TYPE_UNSUPPORTED, 403 (bukan NASABAH), 503 bila AI tidak tersedia.\n\nContoh pertama adalah respons asli server untuk berkas uji (tidak terbaca). Contoh lain dihasilkan dari kode server yang sama dengan hasil baca AI diganti data fiktif."
+            "description": "**J0** · `POST /documents/extract`\n\n**Peran:** NASABAH\n\nOCR saat nasabah memilih berkas di form, sebelum form dikirim. Server membaca berkas dengan AI dan mengembalikan hasil ekstraksinya untuk mengisi form. **Berkas tidak disimpan**: tidak ditulis ke storage maupun database, dan tidak terikat ke pengajuan. Berkas resminya tetap diunggah lewat J1 setelah pengajuan dibuat.\n\nBody multipart: `docType*` (`KTP` / `NPWP` / `SLIP_GAJI`), `file*` (JPG, PNG, PDF; maks sesuai batas unggah).\n\nRespons `data`:\n- `docType`\n- `readable`: `false` bila tidak ada yang terbaca, atau slip gaji ternyata bukan slip gaji\n- `fields`: KTP `nik, name, placeOfBirth, birthDate, gender, bloodType, address, rtRw, village, district, religion, maritalStatus, occupation, nationality, validUntil`; NPWP `npwp, name`; SLIP_GAJI `isLikelyPayslip, name, grossIncome, monthlyIncome`. Tidak terbaca = `null`.\n- `detectedType`: jenis yang dikenali AI; `matchesDocType`: `false` bila file bukan jenis yang dipilih, `null` bila tidak bisa dinilai\n- `confidence`: `high` / `medium` / `low`\n- `warnings[]`\n- `fileStored`: selalu `false`\n\nHasil baca AI bisa keliru: tampilkan di form agar nasabah memeriksa dan mengubahnya sebelum mengirim.\n\nGagal: 400 VALIDATION_FAILED (docType lain, berkas kosong), 413 FILE_TOO_LARGE, 415 FILE_TYPE_UNSUPPORTED, 422 FILE_CONTENT_INVALID, 403 (bukan NASABAH), 503 bila AI tidak tersedia.\n\nContoh pertama adalah respons asli server untuk berkas specimen. Contoh lain dihasilkan dari kode server yang sama dengan hasil baca AI diganti data fiktif."
           },
           "response": [
-            {
-              "name": "200 OK",
-              "originalRequest": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{applicantToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [],
-                "body": {
-                  "mode": "formdata",
-                  "formdata": [
-                    {
-                      "key": "docType",
-                      "value": "KTP",
-                      "type": "text",
-                      "description": "KTP / NPWP / SLIP_GAJI"
-                    },
-                    {
-                      "key": "file",
-                      "type": "file",
-                      "description": "JPG, PNG, atau PDF",
-                      "src": []
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/documents/extract",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "documents",
-                    "extract"
-                  ]
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"data\": {\n    \"docType\": \"KTP\",\n    \"readable\": false,\n    \"fields\": {\n      \"nik\": null,\n      \"name\": null,\n      \"placeOfBirth\": null,\n      \"birthDate\": null,\n      \"gender\": null,\n      \"bloodType\": null,\n      \"address\": null,\n      \"rtRw\": null,\n      \"village\": null,\n      \"district\": null,\n      \"religion\": null,\n      \"maritalStatus\": null,\n      \"occupation\": null,\n      \"nationality\": null,\n      \"validUntil\": null\n    },\n    \"confidence\": \"low\",\n    \"warnings\": [\n      \"Image is completely black and no text could be extracted\"\n    ],\n    \"fileStored\": false\n  }\n}"
-            },
             {
               "name": "200 · KTP terbaca",
               "originalRequest": {
@@ -7120,7 +7611,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"docType\": \"KTP\",\n    \"readable\": true,\n    \"fields\": {\n      \"nik\": \"3171234567890001\",\n      \"name\": \"NASABAH POSTMAN\",\n      \"placeOfBirth\": \"JAKARTA\",\n      \"birthDate\": \"1995-03-12\",\n      \"gender\": \"LAKI-LAKI\",\n      \"bloodType\": null,\n      \"address\": \"JL. CONTOH NO. 1\",\n      \"rtRw\": \"001/002\",\n      \"village\": \"MENTENG\",\n      \"district\": \"MENTENG\",\n      \"religion\": \"ISLAM\",\n      \"maritalStatus\": \"BELUM KAWIN\",\n      \"occupation\": \"KARYAWAN SWASTA\",\n      \"nationality\": \"WNI\",\n      \"validUntil\": \"SEUMUR HIDUP\"\n    },\n    \"confidence\": \"high\",\n    \"warnings\": [],\n    \"fileStored\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"docType\": \"KTP\",\n    \"readable\": true,\n    \"detectedType\": \"KTP\",\n    \"matchesDocType\": true,\n    \"fields\": {\n      \"nik\": \"3171234567890001\",\n      \"name\": \"NASABAH POSTMAN\",\n      \"placeOfBirth\": \"JAKARTA\",\n      \"birthDate\": \"1995-03-12\",\n      \"gender\": \"LAKI-LAKI\",\n      \"bloodType\": null,\n      \"address\": \"JL. CONTOH NO. 1\",\n      \"rtRw\": \"001/002\",\n      \"village\": \"MENTENG\",\n      \"district\": \"MENTENG\",\n      \"religion\": \"ISLAM\",\n      \"maritalStatus\": \"BELUM KAWIN\",\n      \"occupation\": \"KARYAWAN SWASTA\",\n      \"nationality\": \"WNI\",\n      \"validUntil\": \"SEUMUR HIDUP\"\n    },\n    \"confidence\": \"high\",\n    \"warnings\": [],\n    \"fileStored\": false\n  }\n}"
             },
             {
               "name": "200 · NPWP terbaca",
@@ -7175,7 +7666,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"docType\": \"NPWP\",\n    \"readable\": true,\n    \"fields\": {\n      \"npwp\": \"12.345.678.9-012.000\",\n      \"name\": \"NASABAH POSTMAN\"\n    },\n    \"confidence\": \"high\",\n    \"warnings\": [],\n    \"fileStored\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"docType\": \"NPWP\",\n    \"readable\": true,\n    \"detectedType\": \"NPWP\",\n    \"matchesDocType\": true,\n    \"fields\": {\n      \"npwp\": \"12.345.678.9-012.000\",\n      \"name\": \"NASABAH POSTMAN\"\n    },\n    \"confidence\": \"high\",\n    \"warnings\": [],\n    \"fileStored\": false\n  }\n}"
             },
             {
               "name": "200 · Slip gaji terbaca",
@@ -7230,7 +7721,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"docType\": \"SLIP_GAJI\",\n    \"readable\": true,\n    \"fields\": {\n      \"isLikelyPayslip\": true,\n      \"name\": \"NASABAH POSTMAN\",\n      \"grossIncome\": 15000000,\n      \"monthlyIncome\": 13250000\n    },\n    \"confidence\": \"medium\",\n    \"warnings\": [],\n    \"fileStored\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"docType\": \"SLIP_GAJI\",\n    \"readable\": true,\n    \"detectedType\": \"SLIP_GAJI\",\n    \"matchesDocType\": true,\n    \"fields\": {\n      \"isLikelyPayslip\": true,\n      \"name\": \"NASABAH POSTMAN\",\n      \"grossIncome\": 15000000,\n      \"monthlyIncome\": 13250000\n    },\n    \"confidence\": \"medium\",\n    \"warnings\": [],\n    \"fileStored\": false\n  }\n}"
             },
             {
               "name": "200 · Bukan slip gaji (readable false)",
@@ -7285,7 +7776,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"docType\": \"SLIP_GAJI\",\n    \"readable\": false,\n    \"fields\": {\n      \"isLikelyPayslip\": false,\n      \"name\": null,\n      \"grossIncome\": null,\n      \"monthlyIncome\": null\n    },\n    \"confidence\": \"high\",\n    \"warnings\": [\n      \"Berkas tampak seperti KTP, bukan slip gaji.\"\n    ],\n    \"fileStored\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"docType\": \"SLIP_GAJI\",\n    \"readable\": false,\n    \"detectedType\": \"KTP\",\n    \"matchesDocType\": false,\n    \"fields\": {\n      \"isLikelyPayslip\": false,\n      \"name\": null,\n      \"grossIncome\": null,\n      \"monthlyIncome\": null\n    },\n    \"confidence\": \"high\",\n    \"warnings\": [\n      \"Berkas tampak seperti KTP, bukan slip gaji.\"\n    ],\n    \"fileStored\": false\n  }\n}"
             },
             {
               "name": "200 · Foto buram (readable false)",
@@ -7340,7 +7831,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"docType\": \"KTP\",\n    \"readable\": false,\n    \"fields\": {\n      \"nik\": null,\n      \"name\": null,\n      \"placeOfBirth\": null,\n      \"birthDate\": null,\n      \"gender\": null,\n      \"bloodType\": null,\n      \"address\": null,\n      \"rtRw\": null,\n      \"village\": null,\n      \"district\": null,\n      \"religion\": null,\n      \"maritalStatus\": null,\n      \"occupation\": null,\n      \"nationality\": null,\n      \"validUntil\": null\n    },\n    \"confidence\": \"low\",\n    \"warnings\": [\n      \"Foto terlalu buram, teks tidak terbaca.\"\n    ],\n    \"fileStored\": false\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"docType\": \"KTP\",\n    \"readable\": false,\n    \"detectedType\": \"UNREADABLE\",\n    \"matchesDocType\": null,\n    \"fields\": {\n      \"nik\": null,\n      \"name\": null,\n      \"placeOfBirth\": null,\n      \"birthDate\": null,\n      \"gender\": null,\n      \"bloodType\": null,\n      \"address\": null,\n      \"rtRw\": null,\n      \"village\": null,\n      \"district\": null,\n      \"religion\": null,\n      \"maritalStatus\": null,\n      \"occupation\": null,\n      \"nationality\": null,\n      \"validUntil\": null\n    },\n    \"confidence\": \"low\",\n    \"warnings\": [\n      \"Foto terlalu buram, teks tidak terbaca.\"\n    ],\n    \"fileStored\": false\n  }\n}"
             },
             {
               "name": "400 · Rekening koran belum didukung",
@@ -7506,6 +7997,116 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"FILE_TYPE_UNSUPPORTED\",\n    \"message\": \"Format file belum didukung. Pakai PDF, JPG, atau PNG.\",\n    \"details\": {\n      \"allowed\": [\n        \"image/jpeg\",\n        \"image/png\",\n        \"application/pdf\"\n      ]\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · File rusak",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "docType",
+                      "value": "KTP",
+                      "type": "text",
+                      "description": "KTP / NPWP / SLIP_GAJI"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "JPG, PNG, atau PDF",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/documents/extract",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "documents",
+                    "extract"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"File rusak atau tidak lengkap. Simpan ulang lalu unggah lagi.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"CORRUPTED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · Resolusi terlalu kecil",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "docType",
+                      "value": "KTP",
+                      "type": "text",
+                      "description": "KTP / NPWP / SLIP_GAJI"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "JPG, PNG, atau PDF",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/documents/extract",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "documents",
+                    "extract"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"Resolusi gambar terlalu kecil. Unggah gambar yang lebih besar dan jelas.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"IMAGE_TOO_SMALL\",\n      \"minImageSide\": 300\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
             },
             {
               "name": "403 · Token STAFF",
@@ -7676,7 +8277,7 @@
                 "documents"
               ]
             },
-            "description": "**J1** · `POST /applications/:applicationId/documents`\n\n**Peran:** Pemilik\n\nUnggah ulang jenis yang sama → versi lama SUPERSEDED. Unggahan pertama memindah SUBMITTED → DOCUMENT_VERIFICATION.\n\nGagal: 413 FILE_TOO_LARGE, 415 FILE_TYPE_UNSUPPORTED, 409 INVALID_STATE_TRANSITION."
+            "description": "**J1** · `POST /applications/:applicationId/documents`\n\n**Peran:** Pemilik\n\nUnggah ulang jenis yang sama → versi lama SUPERSEDED. Unggahan pertama memindah SUBMITTED → DOCUMENT_VERIFICATION.\n\nGagal: 413 FILE_TOO_LARGE, 415 FILE_TYPE_UNSUPPORTED, 409 INVALID_STATE_TRANSITION.\n\n422 FILE_CONTENT_INVALID bila isi file tidak layak; `details.reason`: CORRUPTED, IMAGE_TOO_SMALL (sisi terpendek < 300 px), UNREADABLE, DOCUMENT_MISMATCH (AI: bukan jenis yang dipilih). Pemeriksaan AI menambah sekitar 2–5 detik."
           },
           "response": [
             {
@@ -7733,6 +8334,226 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"documentsId\": 196,\n    \"applicationsId\": 144,\n    \"docType\": \"KTP\",\n    \"verificationStatus\": \"PENDING\",\n    \"mimeType\": \"image/png\",\n    \"fileSize\": 68,\n    \"fileName\": \"contoh.png\",\n    \"uploadedAt\": \"2026-12-17T04:00:08.765Z\",\n    \"rejectionReason\": null,\n    \"verifiedAt\": null,\n    \"verifiedByName\": null,\n    \"isLatest\": true\n  }\n}"
+            },
+            {
+              "name": "422 · File rusak",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "docType",
+                      "value": "KTP",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih berkas",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "documents"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"File rusak atau tidak lengkap. Simpan ulang lalu unggah lagi.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"CORRUPTED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · Resolusi terlalu kecil",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "docType",
+                      "value": "KTP",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih berkas",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "documents"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"Resolusi gambar terlalu kecil. Unggah gambar yang lebih besar dan jelas.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"IMAGE_TOO_SMALL\",\n      \"minImageSide\": 300\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · Isi tidak terbaca",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "docType",
+                      "value": "KTP",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih berkas",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "documents"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"Isi dokumen tidak terbaca. Foto ulang dengan terang, fokus, dan seluruh dokumen terlihat.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"UNREADABLE\",\n      \"docType\": \"KTP\",\n      \"detectedType\": \"UNREADABLE\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 · Bukan KTP",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "docType",
+                      "value": "KTP",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "description": "Pilih berkas",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "documents"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FILE_CONTENT_INVALID\",\n    \"message\": \"Isi file tidak sesuai dengan jenis dokumen yang dipilih. Periksa lagi file yang kamu unggah.\",\n    \"details\": {\n      \"field\": \"file\",\n      \"reason\": \"DOCUMENT_MISMATCH\",\n      \"docType\": \"KTP\",\n      \"detectedType\": \"NPWP\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
