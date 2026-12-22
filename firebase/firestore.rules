@@ -3,11 +3,53 @@ rules_version = '2';
 // Aturan akses aplikasi (Firebase SDK) ke Cloud Firestore BHAP.
 //
 // bhap-api menulis dengan service account (IAM), yang TIDAK melewati aturan
-// ini. Jadi aplikasi cukup diberi hak baca, dan semua penulisan ditolak.
+// ini. Pengumuman hanya bisa dibaca aplikasi; satu-satunya yang ditulis
+// aplikasi sendiri adalah favorit nasabah.
 //
-// Deploy: firebase deploy --only firestore (dari folder firebase/).
+// Deploy: firebase deploy --only firestore (dari folder firebase/). File ini
+// sumber kebenaran: deploy MENGGANTI seluruh rules di Console, jadi blok yang
+// hanya dipasang lewat Console akan hilang.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Id BHAP (properties_id, app_users_id) dikirim sebagai string angka.
+    function isBhapId(value) {
+      return value is string && value.matches('^[0-9]{1,18}$');
+    }
+
+    function validNote(data) {
+      return data.note is string && data.note.size() <= 200;
+    }
+
+    // Rumah favorit (aplikasi mobile, Firebase Anonymous Auth). ownerId =
+    // UID anonim, jadi favorit terikat ke HP, bukan ke akun BHAP: hilang bila
+    // aplikasi dihapus dan tidak ikut ke HP lain. userId tidak bisa diperiksa
+    // rules (BHAP memakai JWT sendiri), jadi hanya penanda dari aplikasi.
+    // Query aplikasi WAJIB memuat where("ownerId", "==", uid).
+    match /favorite/{favId} {
+      allow get, list, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['propertyId', 'userId', 'ownerId', 'note', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['propertyId', 'userId', 'ownerId', 'note', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && isBhapId(request.resource.data.propertyId)
+        && isBhapId(request.resource.data.userId)
+        && validNote(request.resource.data)
+        // serverTimestamp() di aplikasi sama dengan request.time.
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
+        && validNote(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+    }
 
     // Pengumuman: publik, tanpa login. Yang nonaktif tidak bisa dibaca,
     // jadi query aplikasi WAJIB memuat where("isActive", "==", true).

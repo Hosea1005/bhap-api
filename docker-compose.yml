@@ -1,8 +1,9 @@
 # Seluruh backend BHAP dalam container: gateway, auth, bhap-api, notification,
 # Redis, RabbitMQ, dan Mailpit. Panduan: DOCKER.md.
 #
-# Oracle TIDAK ikut: memakai database yang sudah jalan di laptop/server
-# (DOCKER_DB_CONNECT_STRING).
+# Oracle hanya ikut bila profil "db" aktif (COMPOSE_PROFILES=db di .env root,
+# diisi scripts/setup.sh untuk mesin baru seperti Mac mini). Tanpa profil itu
+# compose memakai database yang sudah jalan (DOCKER_DB_CONNECT_STRING).
 name: bhap-app
 
 x-host: &host
@@ -11,6 +12,36 @@ x-host: &host
 # Healthcheck Node sengaja hanya cek port, tidak menyentuh database, supaya
 # password yang salah tidak dicoba terus-menerus.
 services:
+  # Oracle Database Free 23ai (amd64 dan arm64/Apple Silicon). Database dibuat
+  # dari nol saat pertama kali menyala (3-5 menit). Isi skema oleh
+  # scripts/setup.sh; folder sql dipasang read-only dengan susunan yang sama
+  # dengan repo karena 00-run-all.sql memanggil ../../auth/sql.
+  oracle:
+    image: ${ORACLE_IMAGE:-container-registry.oracle.com/database/free:23.26.4.0-lite}
+    profiles: [db]
+    environment:
+      # Diisi scripts/setup.sh di .env root. Tidak pakai ${..:?}: compose
+      # memeriksanya walau profil db tidak aktif (mesin yang memakai Oracle sendiri).
+      ORACLE_PWD: ${ORACLE_PWD:-}
+      ORACLE_CHARACTERSET: AL32UTF8
+    ports:
+      # Hanya dari Mac ini (SQL Developer / VS Code). Container lain memakai oracle:1521.
+      - "127.0.0.1:${ORACLE_PORT:-1521}:1521"
+    volumes:
+      - oradata:/opt/oracle/oradata
+      - ./bhap-api/sql:/bhap/bhap-api/sql:ro
+      - ./auth/sql:/bhap/auth/sql:ro
+      - ./notification/sql:/bhap/notification/sql:ro
+    healthcheck:
+      # $$ = dibaca shell di dalam container, bukan diisi compose. -L: sekali
+      # coba login, tanpa mengulang. Kata DBSIAP tidak muncul di pesan ORA-.
+      test: ["CMD", "sh", "-c", "echo \"SELECT 'DB'||'SIAP' FROM dual;\" | sqlplus -s -L system/\"$${ORACLE_PWD}\"@localhost:1521/FREEPDB1 | grep -q DBSIAP"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 300s
+    restart: unless-stopped
+
   gateway:
     image: ${REGISTRY:-bhap}/bhap-gateway:${TAG:-1.0.0}
     build: ./gateway
@@ -43,6 +74,9 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      oracle:
+        condition: service_healthy
+        required: false
     # Dibatasi: kalau password database salah, restart tanpa henti akan
     # mengunci akun Oracle.
     restart: on-failure:3
@@ -63,10 +97,16 @@ services:
     volumes:
       - ./auth/src/main/resources/keys/public.pem:/run/keys/public.pem:ro
       - uploads:/app/storage
+      # FIREBASE_SERVICE_ACCOUNT_FILE=../notification/secrets/... di .env
+      # menunjuk ke sini (cwd /app), sama seperti saat dijalankan biasa.
+      - ./notification/secrets:/notification/secrets:ro
     extra_hosts: *host
     depends_on:
       rabbitmq:
         condition: service_healthy
+      oracle:
+        condition: service_healthy
+        required: false
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "3000"]
       interval: 15s
@@ -97,6 +137,9 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+      oracle:
+        condition: service_healthy
+        required: false
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "3002"]
       interval: 15s
@@ -139,6 +182,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  oradata:
   uploads:
   redisdata:
   rabbitmqdata:

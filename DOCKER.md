@@ -1,9 +1,111 @@
 # Menjalankan dan push BHAP dengan Docker
 
 Berisi gateway, auth, bhap-api, notification, Redis, RabbitMQ, dan Mailpit.
-**Oracle tidak ikut**: compose memakai database yang sudah jalan.
+Oracle ikut hanya bila profil `db` aktif (mesin baru, lihat bagian berikut).
+Tanpa profil itu compose memakai database yang sudah jalan.
 
-## Sebelum mulai
+## Mac mini (atau Linux) dari nol
+
+Satu skrip menyiapkan semuanya, termasuk Oracle di dalam compose:
+`scripts/setup.sh`. Image Oracle tersedia untuk Apple Silicon (arm64) dan Intel.
+
+### 1. Pasang aplikasi
+
+| Aplikasi | Cara |
+| --- | --- |
+| Docker Desktop for Mac | https://www.docker.com/products/docker-desktop/ (pilih *Apple Silicon* atau *Intel* sesuai chip). Buka sekali, tunggu *Engine running* |
+| Git | Terminal: `xcode-select --install` |
+| Akses GitHub (repo private) | GitHub CLI: pasang Homebrew dari https://brew.sh, lalu `brew install gh` dan `gh auth login` |
+
+Docker Desktop → **Settings → Resources**: Memory minimal **8 GB**, Disk minimal
+**40 GB**. Oracle, Java, dan dua service Node berjalan bersamaan.
+
+### 2. Ambil kode
+
+```bash
+gh repo clone Hosea1005/bhap-api ~/bhap-backend
+cd ~/bhap-backend
+git checkout <nama-branch>        # branch yang berisi scripts/setup.sh
+```
+
+### 3. File rahasia (pilih satu)
+
+**A. Mulai baru (disarankan untuk mesin baru).** Tidak perlu menyalin apa pun.
+Skrip membuat `bhap-api/.env`, `notification/.env`, `auth/secrets.yaml`, password
+database, kunci enkripsi, dan kunci JWT. Opsional sebelum menjalankan skrip:
+
+- Push FCM dan pengumuman Firestore: salin JSON service account Firebase ke
+  `notification/secrets/` (lewat AirDrop atau flashdisk, jangan lewat chat/git).
+  Skrip memakainya otomatis.
+
+Sesudah skrip selesai, isi kunci layanan luar yang dipakai (mis. `GEMINI_API_KEY`
+di `bhap-api/.env`, SMTP sungguhan di `notification/.env`), lalu
+`docker compose up -d`.
+
+**B. Pakai rahasia dari laptop lama.** Salin **ketiganya** (skrip menolak bila
+hanya sebagian) dengan susunan folder yang sama:
+`bhap-api/.env`, `notification/.env`, `auth/secrets.yaml`, ditambah
+`auth/src/main/resources/keys/private.pem` dan isi `notification/secrets/`.
+Alamat database, RabbitMQ, dan SMTP di dalamnya ditimpa compose, jadi tidak
+perlu diubah. Database di Mac tetap baru; data laptop lama tidak ikut pindah.
+
+### 4. Jalankan
+
+```bash
+bash scripts/setup.sh
+```
+
+Pertama kali sekitar 10-15 menit: unduh image (Oracle sekitar 1,5 GB), membuat
+database, menjalankan semua SQL (termasuk 50.000 data uji), lalu build. Skrip
+berhenti dengan pesan yang jelas bila ada yang kurang. Isi rahasia tidak
+pernah dicetak; log SQL ada di `setup-db.log`.
+
+Selesai bila tampil **Selesai.** dengan login `andi@example.com` berhasil:
+
+| Alamat | Isi |
+| --- | --- |
+| http://localhost:8080/api/v1 | API lewat gateway (`baseUrl` Postman) |
+| http://localhost:8080/api/v1/health | cek gateway, bhap-api, database |
+| http://localhost:8026 | Mailpit |
+| http://localhost:15674 | RabbitMQ (`bhap` / `bhap-dev-password`) |
+| `localhost:1521/FREEPDB1` | Oracle untuk SQL Developer/VS Code (user dan password di `bhap-api/.env`) |
+
+Akun contoh: `admin@example.com`, `staff1@example.com`, `andi@example.com`,
+password `rahasia123`.
+
+Dari HP/laptop lain di jaringan yang sama: `http://<IP Mac>:8080/api/v1`
+(IP di **System Settings → Network**). Web dari origin selain
+`http://localhost:5173` perlu `GATEWAY_CORS_ORIGINS_REGEX` di `.env` root.
+
+### 5. Sehari-hari
+
+```bash
+docker compose up -d                  # menyalakan (Docker Desktop harus jalan)
+docker compose down                   # mematikan; data tetap ada
+docker compose logs -f auth bhap-api  # melihat log
+git pull && docker compose up -d --build   # memperbarui kode
+bash scripts/run-sql.sh bhap-api/sql/20-contoh.sql   # SQL migrasi baru
+```
+
+`bash scripts/setup.sh` boleh diulang kapan saja: SQL hanya dijalankan bila
+database masih kosong, jadi data tidak terhapus.
+
+Supaya selalu siap: Docker Desktop → Settings → General → *Start Docker Desktop
+when you sign in*, dan System Settings → Energy → *Prevent automatic sleeping*.
+
+### Bila ada masalah
+
+| Gejala | Penyebab dan solusi |
+| --- | --- |
+| `Docker Desktop belum menyala` | Buka aplikasi Docker, tunggu *Engine running* |
+| `port is already allocated` (8080) | Isi `GATEWAY_PORT=8090` di `.env` root, ulangi skrip |
+| Oracle `unhealthy` | `docker compose logs oracle`. Volume lama dengan password lain: `docker compose down` lalu `docker volume rm bhap-app_oradata` (**menghapus database**) |
+| Ada error di `setup-db.log` | Kirim lima baris error yang ditampilkan skrip ke tim backend |
+| Mulai ulang dari nol | `docker compose down -v` (**menghapus database, upload, Redis, RabbitMQ**), lalu `bash scripts/setup.sh` |
+
+## Laptop dengan Oracle sendiri (Windows): sebelum mulai
+
+Tanpa `.env` root (tanpa profil `db`), compose memakai Oracle yang sudah jalan di laptop.
 
 | Yang harus ada | Isinya |
 | --- | --- |
