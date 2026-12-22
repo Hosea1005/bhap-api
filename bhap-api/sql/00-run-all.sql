@@ -28,6 +28,8 @@
 @@17-developer-profile.sql
 @@18-seed-katalog-publik.sql
 @@04-test-data.sql
+-- Tanggal berlaku produk bunga tanpa jam (temuan ADM-025).
+@@19-rate-effective-date.sql
 @@05-laporan.sql
 @@07-index.sql
 

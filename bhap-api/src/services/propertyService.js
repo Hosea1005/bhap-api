@@ -116,8 +116,8 @@ class PropertyService {
       const developer = await this.developers.findById(patch.developersId);
       if (!developer) throw new NotFoundError('Developer tidak ditemukan.');
     }
-    if (patch.status === PROPERTY_STATUS.INACTIVE && before.status !== PROPERTY_STATUS.INACTIVE) {
-      await this.#assertNoActiveApplication(id, 'dinonaktifkan');
+    if (patch.status !== undefined && patch.status !== before.status) {
+      await this.#assertStatusChangeAllowed(id, patch.status);
     }
 
     await this.unitOfWork.run(async (tx) => {
@@ -134,11 +134,7 @@ class PropertyService {
     const before = await this.properties.findById(id);
     if (!before) throw new NotFoundError('Properti tidak ditemukan.');
 
-    // Menonaktifkan properti sama efeknya dengan menghapusnya dari showcase,
-    // jadi penjagaannya sama.
-    if (status === PROPERTY_STATUS.INACTIVE) {
-      await this.#assertNoActiveApplication(id, 'dinonaktifkan');
-    }
+    if (status !== before.status) await this.#assertStatusChangeAllowed(id, status);
 
     await this.unitOfWork.run(async (tx) => {
       await this.properties.setStatus(id, status, tx);
@@ -188,6 +184,17 @@ class PropertyService {
     }
 
     return result;
+  }
+
+  /**
+   * INACTIVE sama efeknya dengan menghapus properti dari showcase. SOLD saat
+   * pengajuan lain masih berjalan membuat pemohonnya menunggu rumah yang sudah
+   * terjual; tolak atau putuskan dulu pengajuan itu. Pengajuan APPROVED tidak
+   * dihitung aktif, jadi alur "setujui lalu tandai terjual" tetap jalan.
+   */
+  async #assertStatusChangeAllowed(id, status) {
+    if (status === PROPERTY_STATUS.INACTIVE) await this.#assertNoActiveApplication(id, 'dinonaktifkan');
+    if (status === PROPERTY_STATUS.SOLD) await this.#assertNoActiveApplication(id, 'ditandai terjual');
   }
 
   async #assertNoActiveApplication(id, verb) {

@@ -43,12 +43,15 @@ class RateRepository {
   /**
    * Default hanya produk aktif. Produk lama tetap di tabel karena masih
    * direferensikan pengajuan historis, tapi tidak boleh ditawarkan lagi.
-   * effectiveOn ('YYYY-MM-DD'): hanya produk yang effective_date-nya sudah
-   * lewat atau hari itu. Daftarnya pendek, jadi tidak dipaginasi (G1).
+   * effectiveBefore ('YYYY-MM-DD', eksklusif): hanya produk yang
+   * effective_date-nya sebelum tanggal itu. Untuk "berlaku hari ini" kirim
+   * tanggal BESOK: baris lama yang tersimpan dengan jam (DEFAULT SYSDATE,
+   * mis. 09:44) tetap ikut, sedangkan "<= hari ini 00:00" membuangnya.
+   * Daftarnya pendek, jadi tidak dipaginasi (G1).
    */
-  async list({ includeInactive = false, effectiveOn } = {}) {
+  async list({ includeInactive = false, effectiveBefore } = {}) {
     const where = includeInactive ? {} : { isActive: 1 };
-    if (effectiveOn) where.effectiveDate = { [Op.lte]: toDate(effectiveOn) };
+    if (effectiveBefore) where.effectiveDate = { [Op.lt]: toDate(effectiveBefore) };
     const rows = await this.#db.run(() =>
       Rate.findAll({
         attributes: ATTRIBUTES,
@@ -64,7 +67,11 @@ class RateRepository {
     return this.#db.run(() => Rate.count({ where: { isActive: 1 } }));
   }
 
-  /** isActive dan effectiveDate yang tidak dikirim memakai DEFAULT tabel (1, SYSDATE). */
+  /**
+   * isActive yang tidak dikirim memakai DEFAULT tabel (1). effectiveDate selalu
+   * diisi service (tanggal WIB hari ini bila kosong); DEFAULT SYSDATE hanya
+   * cadangan untuk INSERT di luar aplikasi.
+   */
   async create(
     { rateName, interestRate, fixedPeriodMonths, minTenorMonths, maxTenorMonths, isActive, effectiveDate },
     tx

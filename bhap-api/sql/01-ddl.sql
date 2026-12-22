@@ -100,7 +100,7 @@ CREATE TABLE gry_rates (
     min_tenor_months    NUMBER(3)       DEFAULT 12  NOT NULL,
     max_tenor_months    NUMBER(3)       DEFAULT 360 NOT NULL,
     is_active           NUMBER(1)       DEFAULT 1 NOT NULL,
-    effective_date      DATE            DEFAULT SYSDATE NOT NULL,
+    effective_date      DATE            DEFAULT TRUNC(SYSDATE) NOT NULL,
     created_at          TIMESTAMP       DEFAULT SYSTIMESTAMP NOT NULL,
     CONSTRAINT pk_gry_rates PRIMARY KEY (rates_id),
     CONSTRAINT uq_gry_rates_name UNIQUE (rate_name),

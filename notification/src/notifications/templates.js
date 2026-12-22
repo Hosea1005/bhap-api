@@ -64,15 +64,17 @@ const TEMPLATES = {
       'Pengajuan kamu kini sedang ditinjau petugas untuk diputuskan.',
     ],
   },
+  // APPROVED = persetujuan awal, bukan persetujuan kredit final. Jangan pakai
+  // kata "disetujui" di judul, subjek, atau label (bhap-api README, Catatan produk).
   APPROVED: {
     id: 'APPLICATION_APPROVED',
-    title: 'Selamat, Pengajuan Disetujui',
-    statusLabel: 'Disetujui',
-    subject: (no) => `Selamat, pengajuan KPR ${no} disetujui`,
-    push: (no) => `Selamat! Pengajuan KPR ${no} disetujui. Petugas akan segera menghubungi kamu.`,
+    title: 'Pengajuan Mendapat Persetujuan Awal',
+    statusLabel: 'Persetujuan awal',
+    subject: (no) => `Pengajuan KPR ${no} mendapat persetujuan awal`,
+    push: (no) => `Pengajuan KPR ${no} mendapat persetujuan awal. Petugas akan segera menghubungi kamu.`,
     lines: () => [
       'Selamat! Pengajuan KPR kamu mendapat persetujuan awal.',
-      'Petugas kami akan menghubungi kamu untuk langkah selanjutnya.',
+      'Ini belum persetujuan kredit final. Petugas kami akan menghubungi kamu untuk langkah selanjutnya.',
     ],
   },
   REJECTED: {
@@ -118,7 +120,8 @@ function renderApplicationStatusEmail(data, { appBaseUrl }) {
       ['Nomor pengajuan', no],
       ['Status', template.statusLabel],
     ],
-    cta: { label: 'Lihat pengajuan', url: `${appBaseUrl}/applications/${data.applicationsId}` },
+    // Rute detail di web nasabah adalah /pengajuan/:id.
+    cta: { label: 'Lihat pengajuan', url: `${appBaseUrl}/pengajuan/${data.applicationsId}` },
   });
   return { template: template.id, subject, text, html };
 }

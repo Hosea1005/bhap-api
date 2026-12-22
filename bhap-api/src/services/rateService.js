@@ -34,7 +34,7 @@ class RateService {
    */
   async listRates({ includeInactive, actor }) {
     const all = Boolean(actor?.isAdmin()) && Boolean(includeInactive);
-    return this.rates.list({ includeInactive: all, effectiveOn: all ? undefined : wibDatePlusDays(0) });
+    return this.rates.list({ includeInactive: all, effectiveBefore: all ? undefined : wibDatePlusDays(1) });
   }
 
   async getRate({ id }) {
@@ -43,9 +43,14 @@ class RateService {
     return found;
   }
 
-  /** G2. Tercatat di audit (P1). */
+  /**
+   * G2. Tercatat di audit (P1). effectiveDate kosong = tanggal WIB hari ini,
+   * bukan DEFAULT SYSDATE: SYSDATE ikut menyimpan jam dan memakai zona waktu
+   * server database, sehingga produk baru bisa tidak tampil sampai besok.
+   */
   async createRate({ actor, ...data }) {
     assertTenorRange(data.minTenorMonths, data.maxTenorMonths);
+    data.effectiveDate ??= wibDatePlusDays(0);
     return this.#inTx(async (tx) => {
       const rate = await this.rates.create(data, tx);
       await auditChanges(this.auditLogs, {

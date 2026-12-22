@@ -21,6 +21,26 @@ function documentView(doc) {
   };
 }
 
+/**
+ * Daftar dokumen (J2, detail I3) dengan tanda permintaan perbaikan yang masih
+ * terbuka. revisionRequested hanya untuk versi terbaru yang diunggah SEBELUM
+ * permintaannya dibuat: begitu nasabah mengunggah ulang, tandanya hilang
+ * walau permintaannya baru ditutup saat perbaikan dikirim. verificationStatus
+ * sengaja tidak diubah (dokumen lama bisa tetap VERIFIED; petugas hanya minta
+ * versi baru).
+ */
+function documentsView(docs, openRequests = []) {
+  return docs.map((doc) => {
+    const request =
+      doc.isLatest === false
+        ? null
+        : openRequests.find(
+            (item) => item.docType === doc.docType && Date.parse(doc.uploadedAt) < Date.parse(item.requestedAt)
+          );
+    return { ...documentView(doc), revisionRequested: Boolean(request), revisionReason: request?.reason ?? null };
+  });
+}
+
 /** Skor lengkap untuk STAFF/ADMIN (K1/K2). */
 function scoreView(score) {
   if (!score) return null;
@@ -66,4 +86,4 @@ function wibDatePlusDays(days, now = new Date()) {
   return wib.toISOString().slice(0, 10);
 }
 
-export { documentView, scoreView, nasabahScoreView, maskNik, wibDatePlusDays };
+export { documentView, documentsView, scoreView, nasabahScoreView, maskNik, wibDatePlusDays };

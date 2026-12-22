@@ -277,13 +277,20 @@ test('properti yang belum pernah dipakai dihapus, berkas gagal tidak menggagalka
   assert.deepEqual(deps.log, ['hapus baris foto', 'hapus properti', 'hapus berkas a.jpg']);
 });
 
-test('INACTIVE ditolak selama ada pengajuan aktif, SOLD tetap boleh', async () => {
+test('INACTIVE dan SOLD ditolak selama ada pengajuan aktif', async () => {
   const deps = propertyFakes({ activeApplications: 1 });
   const service = new PropertyService(deps);
-  await assert.rejects(service.setPropertyStatus({ id: 3, status: 'INACTIVE' }), {
-    code: 'BUSINESS_RULE_VIOLATED',
-  });
-  await service.setPropertyStatus({ id: 3, status: 'SOLD' });
+  for (const status of ['INACTIVE', 'SOLD']) {
+    await assert.rejects(service.setPropertyStatus({ id: 3, status }), {
+      code: 'BUSINESS_RULE_VIOLATED',
+    });
+  }
+  assert.deepEqual(deps.log, []);
+});
+
+test('SOLD boleh bila tidak ada pengajuan aktif (pengajuan APPROVED tidak dihitung)', async () => {
+  const deps = propertyFakes({ activeApplications: 0, applications: 1 });
+  await new PropertyService(deps).setPropertyStatus({ id: 3, status: 'SOLD' });
   assert.deepEqual(deps.log, ['status SOLD']);
 });
 

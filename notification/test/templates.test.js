@@ -60,3 +60,25 @@ test('email registrasi memakai layout BNI dan meng-escape nama', async () => {
   assert.doesNotMatch(email.html, /<b>Rina<\/b>/);
   assert.match(email.text, /http:\/\/app\.test/);
 });
+
+test('E2E-012: persetujuan memakai label "Persetujuan awal" dan tautan /pengajuan/:id', async () => {
+  const { renderApplicationStatusPush } = await import('../src/notifications/templates.js');
+  const email = render('UNDER_REVIEW', 'APPROVED');
+  const push = renderApplicationStatusPush({
+    applicationsId: 1, applicationNumber: 'KPR-1', fromStatus: 'UNDER_REVIEW', toStatus: 'APPROVED',
+  });
+  assert.equal(email.subject, 'Pengajuan KPR KPR-1 mendapat persetujuan awal');
+  assert.match(email.text, /Persetujuan awal/);
+  assert.match(email.text, /belum persetujuan kredit final/);
+  for (const text of [email.subject, email.text, email.html, push.title, push.body]) {
+    assert.doesNotMatch(text, /disetujui/i);
+  }
+});
+
+test('semua email status menautkan ke /pengajuan/:id di web nasabah', () => {
+  for (const to of ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'UNDER_REVIEW', 'APPROVED', 'REJECTED']) {
+    const email = render('UNDER_REVIEW', to);
+    assert.match(email.html, /href="http:\/\/app\.test\/pengajuan\/1"/, to);
+    assert.doesNotMatch(email.html, /\/applications\//, to);
+  }
+});

@@ -362,7 +362,9 @@ seluruh daftar (`[]` mengosongkan), tidak dikirim berarti tidak berubah.
 Di F5, `null` **mengosongkan** field opsional: `area`, `description`, `clusterTower`, `blockFloor`,
 `electricityWatt`, `hasPdamLine`, `hasPhoneLine`, `certificateType`, `subsidyStatus`, `unitQuota`,
 `latitude`/`longitude` (keduanya `null`). `null` untuk field wajib (`name`, `price`, …) → 400.
-**F6** — `status*`; INACTIVE ditolak 422 bila masih ada pengajuan aktif. Semua tercatat di audit log.
+**F6** — `status*`; INACTIVE dan SOLD ditolak 422 bila masih ada pengajuan aktif (SUBMITTED sampai UNDER_REVIEW;
+pengajuan APPROVED tidak dihitung, jadi "setujui lalu tandai terjual" tetap bisa). Aturan yang sama berlaku untuk
+`status` di F5. Semua tercatat di audit log.
 
 **F7** — multipart, field berkas `file` (JPG/PNG ≤ 5 MB), `displayOrder`, `isPrimary`.
 Foto pertama otomatis utama. **F9** — bila foto utama dihapus, foto berikutnya jadi utama.
@@ -375,7 +377,8 @@ Produk terjadwal juga ditolak 422 di H1–H3 dan I1 ("baru berlaku mulai …"). 
 `{ "ratesId", "rateName", "interestRate", "fixedPeriodMonths", "minTenorMonths", "maxTenorMonths", "isActive", "effectiveDate", "createdAt", "updatedAt" }`.
 
 **G2** — `rateName*`, `interestRate*` (0–100), `minTenorMonths*`, `maxTenorMonths*` (12–360),
-`fixedPeriodMonths`, `isActive`, `effectiveDate`. **G3** — sama, opsional. Perubahan tercatat di audit log.
+`fixedPeriodMonths`, `isActive`, `effectiveDate` (`YYYY-MM-DD`; tidak dikirim = tanggal WIB hari ini, jadi produk
+langsung tampil di G1; tanggal besok atau sesudahnya = terjadwal, belum tampil). **G3** — sama, opsional. Perubahan tercatat di audit log.
 
 **G4** — satu-satunya sumber aturan simulasi dan pengajuan:
 
@@ -637,8 +640,14 @@ dimatikan (`DOCUMENT_CONTENT_CHECK=false`), file tetap diterima dan diperiksa pe
 { "documentsId": 22, "applicationsId": 21, "docType": "KTP", "verificationStatus": "VERIFIED",
   "mimeType": "image/png", "fileSize": 218320, "fileName": "…png",
   "uploadedAt": "2026-12-02T07:09:42.270Z", "rejectionReason": null,
-  "verifiedAt": "2026-12-02T08:49:59.783Z", "verifiedByName": "SIM Hendra Wijaya", "isLatest": true }
+  "verifiedAt": "2026-12-02T08:49:59.783Z", "verifiedByName": "SIM Hendra Wijaya", "isLatest": true,
+  "revisionRequested": false, "revisionReason": null }
 ```
+
+`revisionRequested` = petugas meminta versi baru dokumen ini (REQUEST_REVISION di L1 atau REJECTED di J4) dan
+nasabah belum mengunggah ulang; `revisionReason` alasannya. Hanya versi terbaru yang bisa `true`.
+`verificationStatus` **tidak** ikut berubah: dokumen yang diminta lewat L1 bisa tetap `VERIFIED`, jadi tampilkan
+"Perlu diunggah ulang" dari `revisionRequested`, bukan dari status. Field yang sama ada di `documents` I3.
 
 **J3** — berkas asli (bukan JSON).
 

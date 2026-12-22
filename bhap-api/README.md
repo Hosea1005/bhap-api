@@ -604,3 +604,4 @@ Kalau ada selisih antara kode dan DDL, DDL yang benar.
 | `16-fe-requests.sql` | Kuota unit, koordinat properti/cabang, konfirmasi wondr sebelum pengajuan, perbaikan data SIM (skor, NIK, berkas) |
 | `17-developer-profile.sql` | Kolom `description` dan `logo_key` developer. Wajib sebelum bhap-api versi ini menyala |
 | `18-seed-katalog-publik.sql` | 4 developer dan 7 properti asli dari sumber publik (sumber dan batasannya di kepala berkas) |
+| `19-rate-effective-date.sql` | Merapikan `effective_date` produk bunga yang tersimpan dengan jam, dan DEFAULT kolom menjadi `TRUNC(SYSDATE)` (ADM-025). Tidak wajib, aman diulang |

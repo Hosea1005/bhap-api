@@ -45,7 +45,7 @@ test('pengajuan baru: email terkirim ke pemohon dan dicatat SENT', async () => {
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, 'andi@example.com');
   assert.match(sent[0].subject, /KPR-2026-000042/);
-  assert.match(sent[0].text, /http:\/\/app\.test\/applications\/42/);
+  assert.match(sent[0].text, /http:\/\/app\.test\/pengajuan\/42/);
   const [, row] = calls.find(([kind]) => kind === 'create');
   assert.equal(row.template, 'APPLICATION_SUBMITTED');
   assert.equal(row.recipientUserId, 7);

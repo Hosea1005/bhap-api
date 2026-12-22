@@ -20,7 +20,7 @@ import {
 } from '../constants.js';
 import { recordCreditScore } from './shared/recordCreditScore.js';
 import { staticParameters } from './simulationParameterService.js';
-import { documentView, wibDatePlusDays } from './shared/views.js';
+import { documentView, documentsView, wibDatePlusDays } from './shared/views.js';
 import { evaluateExtraction } from '../rules/documentMatch.js';
 import { toApplicantDocumentCheck, ASSISTED_DOCUMENT_TYPES } from '../rules/applicantDocumentCheck.js';
 import { streamToBuffer } from './shared/streamToBuffer.js';
@@ -183,7 +183,11 @@ class DocumentService {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
     application.assertVisibleTo(actor);
-    return (await this.documents.listByApplication(applicationsId)).map(documentView);
+    const [documents, openRequests] = await Promise.all([
+      this.documents.listByApplication(applicationsId),
+      this.revisionRequests?.listOpen(applicationsId) ?? [],
+    ]);
+    return documentsView(documents, openRequests);
   }
 
   /**

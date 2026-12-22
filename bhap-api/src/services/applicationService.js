@@ -26,7 +26,7 @@ import {
 import { loadActiveRate } from './shared/loadActiveRate.js';
 import { preliminaryReviewOf } from './shared/preliminaryReviewOf.js';
 import { staticParameters } from './simulationParameterService.js';
-import { documentView, nasabahScoreView, scoreView, maskNik } from './shared/views.js';
+import { documentView, documentsView, nasabahScoreView, scoreView, maskNik } from './shared/views.js';
 import logger from '../utils/logger.js';
 
 const RELATED_SIMULATION_LIMIT = 10;
@@ -367,7 +367,7 @@ class ApplicationService {
         longitude: property?.longitude ?? null,
       },
       applicant: { ...detail.applicant, nikMasked: maskNik(identity?.ktp?.nik ?? null) },
-      documents: documents.map(documentView),
+      documents: documentsView(documents, requestedDocs ?? []),
       score: staffView ? scoreView(score) : nasabahScoreView(score),
       decision: decisionView(decision),
       requestedDocs: (requestedDocs ?? []).map((item) => ({ docType: item.docType, reason: item.reason })),

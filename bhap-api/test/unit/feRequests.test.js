@@ -6,7 +6,7 @@ import BranchService from '../../src/services/branchService.js';
 import DecisionService from '../../src/services/decisionService.js';
 import RateService from '../../src/services/rateService.js';
 import { loadActiveRate } from '../../src/services/shared/loadActiveRate.js';
-import { wibDatePlusDays } from '../../src/services/shared/views.js';
+import { wibDatePlusDays, documentsView } from '../../src/services/shared/views.js';
 import { staticParameters } from '../../src/services/simulationParameterService.js';
 import { distanceKm } from '../../src/rules/geo.js';
 import Application from '../../src/models/Application.js';
@@ -213,9 +213,21 @@ test('D: produk bunga dengan effective_date besok belum bisa dipakai dan tidak d
   await service.listRates({ actor: user('NASABAH') });
   await service.listRates({ includeInactive: true, actor: user('ADMIN') });
   assert.deepEqual(calls, [
-    { includeInactive: false, effectiveOn: wibDatePlusDays(0) },
-    { includeInactive: true, effectiveOn: undefined },
+    { includeInactive: false, effectiveBefore: wibDatePlusDays(1) },
+    { includeInactive: true, effectiveBefore: undefined },
   ]);
+});
+
+test('ADM-025: produk bunga baru tanpa effectiveDate disimpan dengan tanggal WIB hari ini', async () => {
+  const created = [];
+  const service = new RateService({
+    rates: { create: async (data) => (created.push(data), { ratesId: 9, ...data }) },
+  });
+  const base = { rateName: 'KPR Uji', interestRate: 6.5, minTenorMonths: 12, maxTenorMonths: 360 };
+  await service.createRate({ ...base, actor: user('ADMIN') });
+  await service.createRate({ ...base, effectiveDate: '2027-01-05', actor: user('ADMIN') });
+  assert.equal(created[0].effectiveDate, wibDatePlusDays(0));
+  assert.equal(created[1].effectiveDate, '2027-01-05');
 });
 
 // ---------------------------------------------------------------------------
@@ -394,4 +406,28 @@ test('A1: pengajuan baru ditolak bila unit habis; properti developer nonaktif ti
 
   const { service: inactive } = applicationService(preConfirmationStore(), { property: { developerActive: false } });
   await assert.rejects(inactive.createApplication({ actor: nasabah, input: INPUT }), { code: 'BUSINESS_RULE_VIOLATED' });
+});
+
+test('STF-025: dokumen yang diminta diperbaiki ditandai, status verifikasinya tetap', () => {
+  const requests = [{ docType: 'NPWP', reason: 'Foto buram', requestedAt: '2026-12-22T03:00:00Z' }];
+  const docs = [
+    { documentsId: 1, docType: 'KTP', verificationStatus: 'VERIFIED', uploadedAt: '2026-12-21T01:00:00Z' },
+    { documentsId: 2, docType: 'NPWP', verificationStatus: 'VERIFIED', uploadedAt: '2026-12-21T01:00:00Z' },
+  ];
+  const [ktp, npwp] = documentsView(docs, requests);
+  assert.equal(ktp.revisionRequested, false);
+  assert.deepEqual(
+    { status: npwp.verificationStatus, flag: npwp.revisionRequested, reason: npwp.revisionReason },
+    { status: 'VERIFIED', flag: true, reason: 'Foto buram' }
+  );
+
+  // Sesudah diunggah ulang: versi lama tidak lagi terbaru, versi baru tidak ditandai.
+  const reuploaded = documentsView(
+    [
+      { ...docs[1], isLatest: false },
+      { documentsId: 3, docType: 'NPWP', verificationStatus: 'PENDING', uploadedAt: '2026-12-22T04:00:00Z' },
+    ],
+    requests
+  );
+  assert.deepEqual(reuploaded.map((doc) => doc.revisionRequested), [false, false]);
 });
