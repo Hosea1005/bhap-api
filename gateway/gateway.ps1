@@ -31,6 +31,7 @@ $GatewayPort  = if ($env:GATEWAY_PORT) { $env:GATEWAY_PORT } else { '8080' }
 $AuthUpstream = if ($env:AUTH_UPSTREAM) { $env:AUTH_UPSTREAM } else { '127.0.0.1:3001' }
 $ApiUpstream  = if ($env:API_UPSTREAM) { $env:API_UPSTREAM } else { '127.0.0.1:3000' }
 $CorsRegex    = if ($env:GATEWAY_CORS_ORIGINS_REGEX) { $env:GATEWAY_CORS_ORIGINS_REGEX } else { '^http://localhost:5173$' }
+$TrustedProxy = if ($env:GATEWAY_TRUSTED_PROXY) { $env:GATEWAY_TRUSTED_PROXY } else { '127.0.0.1/32' }
 
 $Root     = $PSScriptRoot
 $Prefix   = Join-Path $Root '.nginx'                      # runtime: biner, conf, logs, temp
@@ -75,6 +76,7 @@ function Write-Config {
     $conf = $conf.Replace('${AUTH_UPSTREAM}', $AuthUpstream)
     $conf = $conf.Replace('${API_UPSTREAM}', $ApiUpstream)
     $conf = $conf.Replace('${GATEWAY_CORS_ORIGINS_REGEX}', $CorsRegex)
+    $conf = $conf.Replace('${GATEWAY_TRUSTED_PROXY}', $TrustedProxy)
     $conf = $conf.Replace('access_log /dev/stdout gateway_json;', 'access_log logs/access.log gateway_json;')
     $conf = $conf.Replace('error_log  /dev/stderr warn;', 'error_log  logs/error.log warn;')
     $conf = $conf -replace 'listen 80 default_server;', "listen $GatewayPort default_server;"

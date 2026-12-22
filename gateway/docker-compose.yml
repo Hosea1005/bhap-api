@@ -21,7 +21,9 @@ services:
       GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-^http://localhost:5173$$}
       # Hanya variabel di atas yang disubstitusi ke template; variabel Nginx
       # seperti $host dan $request_id dibiarkan utuh.
-      NGINX_ENVSUBST_FILTER: "^(AUTH_UPSTREAM|API_UPSTREAM|GATEWAY_CORS_ORIGINS_REGEX)$$"
+      # Alamat proxy yang boleh mengisi X-Forwarded-For (lihat template).
+      GATEWAY_TRUSTED_PROXY: ${GATEWAY_TRUSTED_PROXY:-127.0.0.1/32}
+      NGINX_ENVSUBST_FILTER: "^(AUTH_UPSTREAM|API_UPSTREAM|GATEWAY_CORS_ORIGINS_REGEX|GATEWAY_TRUSTED_PROXY)$$"
     volumes:
       - ./templates:/etc/nginx/templates:ro
     extra_hosts:

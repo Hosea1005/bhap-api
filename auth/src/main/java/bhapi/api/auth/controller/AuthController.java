@@ -35,6 +35,12 @@ public class AuthController {
     @Value("${app.cookie-secure:true}")
     private boolean cookieSecure;
 
+    // Lax (default): cookie hanya terkirim bila web dan API satu situs. None:
+    // web di origin lain (mis. localhost:5173 ke API publik HTTPS) tetap bisa
+    // refresh lewat cookie; browser mensyaratkan Secure (app.cookie-secure=true).
+    @Value("${app.cookie-same-site:Lax}")
+    private String cookieSameSite;
+
     public AuthController(AuthService authService, BranchDirectory branches) {
         this.authService = authService;
         this.branches = branches;
@@ -113,15 +119,19 @@ public class AuthController {
         cookie.setSecure(cookieSecure); // true di production (HTTPS); set app.cookie-secure=false di application.yaml untuk dev lokal lewat HTTP
         cookie.setPath("/api/v1/auth");
         cookie.setMaxAge(REFRESH_COOKIE_MAX_AGE_SECONDS);
-        cookie.setAttribute("SameSite", "Lax");
+        cookie.setAttribute("SameSite", cookieSameSite);
         response.addCookie(cookie);
     }
 
     private void clearRefreshCookie(HttpServletResponse response) {
         Cookie cookie = new Cookie(REFRESH_COOKIE_NAME, "");
         cookie.setHttpOnly(true);
+        // Atribut sama dengan saat dipasang: dengan SameSite=None, browser
+        // menolak Set-Cookie lintas situs yang tidak Secure/None.
+        cookie.setSecure(cookieSecure);
         cookie.setPath("/api/v1/auth");
         cookie.setMaxAge(0);
+        cookie.setAttribute("SameSite", cookieSameSite);
         response.addCookie(cookie);
     }
 

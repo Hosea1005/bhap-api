@@ -105,6 +105,105 @@ when you sign in*, dan System Settings → Energy → *Prevent automatic sleepin
 | `Login gagal (HTTP 500)` | Jalankan perintah `docker compose logs auth` yang ditampilkan skrip, kirim hasilnya |
 | Mulai ulang dari nol | `docker compose down -v` (**menghapus database, upload, Redis, RabbitMQ**), lalu `bash scripts/setup.sh` |
 
+## Akses publik gratis (Tailscale Funnel)
+
+Funnel memberi alamat HTTPS publik yang tetap, mis.
+`https://mac-mini.tail1234.ts.net`, tanpa domain, tanpa membuka port router,
+dan tetap jalan di balik CGNAT. Gratis, dengan batas bandwidth yang tidak
+diumumkan (cukup untuk tim dev dan tester).
+
+```
+HP / web ──HTTPS──> Tailscale ──> tailscaled (di Mac) ──> localhost:8080 (gateway) ──> auth / bhap-api
+```
+
+### 1. Amankan backend dulu (wajib)
+
+Tambahkan ke `.env` root di Mac:
+
+```bash
+GATEWAY_BIND=127.0.0.1          # port 8080 hanya dari Mac ini; akses luar lewat Funnel
+GATEWAY_TRUSTED_PROXY=0.0.0.0/0 # IP asli klien dari X-Forwarded-For (rate limit per orang)
+AUTH_COOKIE_SECURE=true         # cookie refresh token hanya lewat HTTPS
+AUTH_COOKIE_SAMESITE=None       # web di origin lain tetap bisa refresh lewat cookie
+```
+
+`GATEWAY_TRUSTED_PROXY=0.0.0.0/0` hanya aman bersama `GATEWAY_BIND=127.0.0.1`.
+Tanpa itu, siapa pun di Wi-Fi yang sama bisa memalsukan IP untuk lolos dari
+rate limit.
+
+```bash
+docker compose up -d --build gateway auth bhap-api
+```
+
+Ganti password akun contoh (`rahasia123` diketahui semua orang yang membaca
+repo). Password diminta lewat prompt:
+
+```bash
+bash scripts/set-password.sh admin@example.com staff1@example.com staff2@example.com
+```
+
+Akun nasabah contoh (`andi@`, `siti@`, ...) boleh dibiarkan untuk tester, atau
+diganti juga dengan cara yang sama.
+
+### 2. Pasang dan nyalakan Funnel
+
+1. Unduh Tailscale versi **Standalone** dari https://tailscale.com/download/mac,
+   buka, lalu login (akun Google/GitHub, gratis).
+2. Menu bar Tailscale → **Settings** → **Install CLI** (supaya perintah
+   `tailscale` ada di Terminal).
+3. Buka https://login.tailscale.com/admin/dns → **Enable HTTPS**.
+4. Terminal:
+
+   ```bash
+   tailscale funnel --bg 8080
+   ```
+
+   Pertama kali muncul tautan untuk mengizinkan Funnel di tailnet: buka,
+   setujui, ulangi perintahnya. Hasilnya alamat seperti
+   `https://mac-mini.tail1234.ts.net`. `--bg` membuat Funnel tetap aktif
+   sesudah Mac restart.
+
+### 3. Cek
+
+1. Dari HP dengan **data seluler** (bukan Wi-Fi rumah):
+   `https://<alamat-funnel>/api/v1/health` harus menjawab JSON.
+2. IP asli terbaca gateway:
+
+   ```bash
+   docker compose logs gateway --tail 3
+   ```
+
+   `remoteAddr` harus IP publik HP, bukan `192.168.65.x`/`172.x.x.x`. Kalau
+   masih alamat internal, Funnel tidak mengirim `X-Forwarded-For`: semua
+   pengguna berbagi kuota login (10/menit). Laporkan ke tim backend.
+
+### 4. Bagikan ke tim
+
+- `baseUrl`: `https://<alamat-funnel>/api/v1` (Postman, APK, web).
+- Web yang memakai cookie refresh token: `fetch(..., { credentials: 'include' })`.
+  Origin web selain `http://localhost:5173` didaftarkan di `.env` root, lalu
+  `docker compose up -d`:
+
+  ```bash
+  WEB_ORIGINS=http://localhost:5173,https://web-tim.example.com
+  GATEWAY_CORS_ORIGINS_REGEX=^(http://localhost:5173|https://web-tim\.example\.com)$
+  ```
+
+- Mobile (React Native) tidak butuh CORS.
+
+### Sehari-hari
+
+```bash
+tailscale funnel status   # alamat dan status
+tailscale funnel reset    # mematikan akses publik
+tailscale funnel --bg 8080   # menyalakan lagi
+```
+
+Selama Funnel aktif: jangan isi data nasabah asli, dan Mac harus menyala
+(System Settings → Energy → *Prevent automatic sleeping*). Akses dari jaringan
+lokal lewat `http://<IP Mac>:8080` tidak lagi bisa karena `GATEWAY_BIND`;
+pakai alamat Funnel.
+
 ## Laptop dengan Oracle sendiri (Windows): sebelum mulai
 
 Tanpa `.env` root (tanpa profil `db`), compose memakai Oracle yang sudah jalan di laptop.

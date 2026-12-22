@@ -74,3 +74,6 @@ app:
   cors-origins: http://localhost:5173
   # false untuk dev lokal (HTTP biasa). Ubah ke true saat production (HTTPS).
   cookie-secure: false
+  # Lax: web dan API satu situs. None (wajib cookie-secure: true): web di origin
+  # lain, mis. localhost:5173 ke API publik HTTPS (Docker: AUTH_COOKIE_SAMESITE).
+  cookie-same-site: Lax
