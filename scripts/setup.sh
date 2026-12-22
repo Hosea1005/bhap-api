@@ -63,8 +63,43 @@ get_yaml_value() {
 strip_cr() { [ -f "$1" ] && tr -d '\r' <"$1" >"$1.tmp" && mv "$1.tmp" "$1" || true; }
 
 # sqlplus di container oracle; perintah lewat stdin supaya password tidak
-# muncul di daftar proses.
-sqlplus_oracle() { docker compose exec -T oracle sqlplus -s -L /nolog; }
+# muncul di daftar proses. NLS_LANG UTF-8: tanpa itu sqlplus memakai ASCII dan
+# huruf/simbol non-ASCII di data seed (–, ·, é) tersimpan sebagai "?".
+sqlplus_oracle() { docker compose exec -T -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 oracle sqlplus -s -L /nolog; }
+
+# Satu objek per file migrasi: kalau ada yang kurang, file itu gagal atau tidak
+# pernah jalan. TABEL = tabelnya ada; TABEL.KOLOM = kolomnya ada.
+REQUIRED_OBJECTS="GRY_APPLICANT_IDENTITIES GRY_OUTBOX_EVENTS GRY_BRANCHES
+GRY_APP_USERS.PREFERRED_BRANCHES_ID GRY_DEVICES GRY_PROPERTY_FACILITIES
+GRY_PROPERTIES.LATITUDE GRY_DEVELOPERS.LOGO_KEY GRY_AUTH_OUTBOX_EVENTS
+GRY_APP_USERS.EMAIL_HASH GRY_APP_USERS.ACCOUNT_NUMBER GRY_NOTIFICATIONS.CHANNEL
+GRY_SIMULATION_PARAMETERS"
+
+# Mencetak objek wajib yang belum ada (kosong = skema lengkap).
+missing_objects() {
+  {
+    echo "WHENEVER SQLERROR EXIT FAILURE"
+    echo "$connect_app"
+    echo "SET HEADING OFF FEEDBACK OFF PAGESIZE 0 LINESIZE 200"
+    echo "WITH need (obj) AS ("
+    first=true
+    for obj in $REQUIRED_OBJECTS; do
+      if [ "$first" = true ]; then first=false; else echo "  UNION ALL"; fi
+      echo "  SELECT '$obj' FROM dual"
+    done
+    echo ")"
+    echo "SELECT obj FROM need n WHERE NOT EXISTS ("
+    echo "  SELECT 1 FROM user_tab_columns c"
+    echo "  WHERE c.table_name = REGEXP_SUBSTR(n.obj, '^[^.]+')"
+    echo "    AND (INSTR(n.obj, '.') = 0 OR c.column_name = SUBSTR(n.obj, INSTR(n.obj, '.') + 1)));"
+    echo "EXIT"
+  } | sqlplus_oracle | tr -d '\r' | sed -e 's/^[ \t]*//' -e '/^$/d'
+}
+
+# Error SQL di log beserta file yang sedang dijalankan (penanda "== file").
+show_sql_errors() {
+  awk '/^== / { file = substr($0, 4) } /^(ORA|SP2|PLS)-[0-9]+/ { print "      [" file "] " $0 }' "$DB_LOG" | head -n "${1:-8}"
+}
 
 # -----------------------------------------------------------------------------
 step "1/6 Memeriksa Docker"
@@ -247,37 +282,78 @@ EXIT
 EOF
 ) || die "Login sebagai $DB_USER gagal. Password di .env berbeda dengan user yang sudah ada di database."
 
-fresh_db=false
+reset_hint="Database di mesin ini hanya berisi data contoh? Mulai ulang dari nol:
+         docker compose down -v && bash scripts/setup.sh
+       Ada data yang perlu disimpan? Jalankan file SQL yang kurang:
+         bash scripts/run-sql.sh <folder>/sql/<file>.sql"
+
 if [ "$tables" = 0 ]; then
-  fresh_db=true
   info "Database kosong: menjalankan SQL (beberapa menit, termasuk 50.000 data uji)..."
+  # Daftar file diambil dari 00-run-all.sql lalu dijalankan satu per satu dengan
+  # penanda "== file", supaya setiap error di log jelas asal filenya. Path
+  # "../../auth/sql/..." di 00-run-all relatif terhadap bhap-api/sql.
+  run_all_files=$(sed -n 's/^@@//p' bhap-api/sql/00-run-all.sql | tr -d '\r')
+  [ -n "$run_all_files" ] || die "Daftar file di bhap-api/sql/00-run-all.sql kosong."
   {
     echo "$connect_app"
     echo "SET DEFINE OFF"
     echo "SET SQLBLANKLINES ON"
-    echo "SET ECHO OFF"
     echo "SET SERVEROUTPUT ON"
-    echo "@/bhap/bhap-api/sql/00-run-all.sql"
-    for f in 02-outbox 03-pii-phone 04-pii-name-email 05-wondr-account; do echo "@/bhap/auth/sql/$f.sql"; done
-    for f in 01-notifications 02-mask-recipient 03-push-channel; do echo "@/bhap/notification/sql/$f.sql"; done
+    echo "SET ECHO ON"
+    for f in $run_all_files; do
+      echo "PROMPT == bhap-api/sql/$f"
+      echo "@/bhap/bhap-api/sql/$f"
+    done
+    for f in 02-outbox 03-pii-phone 04-pii-name-email 05-wondr-account; do
+      echo "PROMPT == auth/sql/$f.sql"
+      echo "@/bhap/auth/sql/$f.sql"
+    done
+    for f in 01-notifications 02-mask-recipient 03-push-channel; do
+      echo "PROMPT == notification/sql/$f.sql"
+      echo "@/bhap/notification/sql/$f.sql"
+    done
     echo "EXIT"
   } | sqlplus_oracle >"$DB_LOG" 2>&1 || true
   errors=$(grep -cE '^(ORA|SP2|PLS)-[0-9]+' "$DB_LOG" || true)
+  missing=$(missing_objects) || die "Gagal memeriksa skema sesudah SQL. Lihat $DB_LOG."
+  if [ -n "$missing" ]; then
+    printf '\n\033[1;31mSQL gagal: skema belum lengkap.\033[0m Kurang: %s\n' "$(echo $missing)" >&2
+    echo "    Error di $DB_LOG ($errors), dengan file asalnya:" >&2
+    show_sql_errors 10 >&2
+    die "Kirim baris di atas (dan $DB_LOG bila perlu) ke tim backend.
+       $reset_hint"
+  fi
   if [ "$errors" -gt 0 ]; then
-    warn "$errors pesan error di $DB_LOG. Lima yang pertama:"
-    grep -E '^(ORA|SP2|PLS)-[0-9]+' "$DB_LOG" | head -n 5 | sed 's/^/      /'
+    warn "Skema lengkap, tapi ada $errors pesan error di $DB_LOG:"
+    show_sql_errors 5
   else
-    info "SQL selesai tanpa error (log: $DB_LOG)."
+    info "SQL selesai tanpa error, skema lengkap (log: $DB_LOG)."
   fi
 else
-  info "Skema sudah ada: SQL dilewati supaya data tidak terhapus."
+  missing=$(missing_objects) || die "Gagal memeriksa skema."
+  if [ -n "$missing" ]; then
+    die "Skema database belum lengkap, kurang: $(echo $missing)
+       Biasanya karena setup sebelumnya terhenti di tengah SQL.
+       $reset_hint"
+  fi
+  info "Skema sudah lengkap: SQL dilewati supaya data tidak terhapus."
 fi
+
+# Akun contoh yang masih memakai penanda dari 02-seed.sql (password belum dipasang).
+placeholder=$(sqlplus_oracle <<EOF | tr -d '[:space:]'
+WHENEVER SQLERROR EXIT FAILURE
+$connect_app
+SET HEADING OFF FEEDBACK OFF PAGESIZE 0
+SELECT COUNT(*) FROM gry_app_users WHERE role = 'ADMIN' AND password_hash = 'HASH-SIMULASI-BUKAN-PASSWORD';
+EXIT
+EOF
+) || die "Gagal membaca gry_app_users."
 
 # -----------------------------------------------------------------------------
 step "6/6 Build dan menyalakan semua service"
 docker compose build
 
-if [ "$fresh_db" = true ]; then
+if [ "$placeholder" != 0 ]; then
   info "Memasang password akun contoh ($SEED_PASSWORD)..."
   update_sql=$(docker compose run --rm --no-deps -T \
     -v "$ROOT_DIR/bhap-api/scripts:/app/scripts:ro" \
@@ -316,7 +392,9 @@ if [ "$login_ok" = true ]; then
 elif [ "$code" = 401 ]; then
   warn "Auth jalan, tapi andi@example.com tidak bisa login dengan $SEED_PASSWORD (password akun di database ini berbeda)."
 else
-  warn "Login belum berhasil (HTTP ${code:-?}). Cek: docker compose logs auth"
+  die "Login gagal (HTTP ${code:-?}); service lain sudah jalan. Lihat penyebabnya:
+         docker compose logs auth --tail 80 | grep -E 'ERROR|ORA-|Caused by'
+       Kirim hasilnya ke tim backend."
 fi
 
 cat <<EOF

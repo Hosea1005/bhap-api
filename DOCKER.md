@@ -100,7 +100,9 @@ when you sign in*, dan System Settings → Energy → *Prevent automatic sleepin
 | `Docker Desktop belum menyala` | Buka aplikasi Docker, tunggu *Engine running* |
 | `port is already allocated` (8080) | Isi `GATEWAY_PORT=8090` di `.env` root, ulangi skrip |
 | Oracle `unhealthy` | `docker compose logs oracle`. Volume lama dengan password lain: `docker compose down` lalu `docker volume rm bhap-app_oradata` (**menghapus database**) |
-| Ada error di `setup-db.log` | Kirim lima baris error yang ditampilkan skrip ke tim backend |
+| `SQL gagal: skema belum lengkap` | Skrip menampilkan error beserta nama filenya. Kirim baris itu ke tim backend |
+| `Skema database belum lengkap` | Setup sebelumnya terhenti di tengah SQL. Data contoh saja: `docker compose down -v` lalu ulangi skrip |
+| `Login gagal (HTTP 500)` | Jalankan perintah `docker compose logs auth` yang ditampilkan skrip, kirim hasilnya |
 | Mulai ulang dari nol | `docker compose down -v` (**menghapus database, upload, Redis, RabbitMQ**), lalu `bash scripts/setup.sh` |
 
 ## Laptop dengan Oracle sendiri (Windows): sebelum mulai

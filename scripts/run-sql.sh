@@ -41,4 +41,4 @@ done
     echo "@/bhap/$file"
   done
   echo "EXIT"
-} | docker compose exec -T oracle sqlplus -s -L /nolog
+} | docker compose exec -T -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 oracle sqlplus -s -L /nolog
