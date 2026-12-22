@@ -183,4 +183,21 @@ function renderWelcomeEmail(data, { appBaseUrl, occurredAt }) {
   return { template: 'USER_REGISTERED', subject, text, html };
 }
 
-export { renderApplicationStatusEmail, renderApplicationStatusPush, renderWelcomeEmail };
+/** Batas teks push agar tidak terpotong sembarangan di layar kunci. */
+const PUSH_BODY_MAX = 150;
+
+/**
+ * Push pengumuman (event announcement.published). Isi lengkapnya dibaca
+ * aplikasi dari Firestore lewat data.announcementId.
+ */
+function renderAnnouncementPush(data) {
+  const text = data.body.replace(/\s+/g, ' ').trim();
+  return {
+    template: 'ANNOUNCEMENT',
+    title: data.title,
+    body: text.length > PUSH_BODY_MAX ? `${text.slice(0, PUSH_BODY_MAX - 1).trimEnd()}…` : text,
+    data: { type: 'ANNOUNCEMENT', announcementId: data.announcementId, category: data.category },
+  };
+}
+
+export { renderApplicationStatusEmail, renderApplicationStatusPush, renderWelcomeEmail, renderAnnouncementPush };

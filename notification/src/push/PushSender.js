@@ -24,6 +24,16 @@ class PushSender {
     throw new Error('PushSender.send() belum diimplementasikan.');
   }
 
+  /**
+   * Satu kiriman ke semua HP yang berlangganan topik (FCM topic messaging).
+   * Melempar bila gagal, supaya event dicoba lagi.
+   * @param {string} topic
+   * @param {PushMessage} message
+   */
+  async sendToTopic(topic, message) {
+    throw new Error('PushSender.sendToTopic() belum diimplementasikan.');
+  }
+
   async close() {}
 }
 

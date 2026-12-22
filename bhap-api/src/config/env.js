@@ -213,6 +213,17 @@ const env = Object.freeze({
     ),
   }),
 
+  // Cloud Firestore untuk pengumuman (/announcements). Opsional dengan
+  // sengaja: tanpa FIREBASE_SERVICE_ACCOUNT_FILE aplikasi tetap boot, hanya
+  // endpoint pengumuman yang menjawab 503. Service account yang sama dengan
+  // notification-service (proyek Firebase yang sama). RAHASIA: jangan di-commit.
+  firebase: Object.freeze({
+    serviceAccountFile: process.env.FIREBASE_SERVICE_ACCOUNT_FILE || null,
+    // Kosong = project_id dari service account.
+    projectId: process.env.FIREBASE_PROJECT_ID || null,
+    firestoreDatabaseId: process.env.FIRESTORE_DATABASE_ID || '(default)',
+  }),
+
   // RabbitMQ untuk event ke service lain (saat ini notification-service).
   // Opsional dengan sengaja: tanpa RABBITMQ_URL, bhap-api tetap jalan normal
   // dan event tetap dicatat di gry_outbox_events -- hanya belum dikirim.

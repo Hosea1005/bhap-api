@@ -11,6 +11,7 @@ import { currentTraceId } from '../utils/requestContext.js';
 /** Nama event yang dikirim ke RabbitMQ (juga routing key-nya). */
 const EVENT_TYPES = Object.freeze({
   APPLICATION_STATUS_CHANGED: 'application.status_changed',
+  ANNOUNCEMENT_PUBLISHED: 'announcement.published',
 });
 
 /**
@@ -75,6 +76,22 @@ class OutboxRepository {
         },
         BaseRepository.options(tx)
       )
+    );
+  }
+
+  /**
+   * Pengumuman baru tampil: notification-service mengirim push ke topik FCM
+   * "announcements" (semua HP). Tanpa data pribadi. Ditulis tanpa transaksi
+   * karena pengumumannya sendiri disimpan di Firestore, bukan di Oracle.
+   */
+  async addAnnouncementPublished({ announcementId, title, body, category }) {
+    await this.#db.run(() =>
+      OutboxEvent.create({
+        eventId: randomUUID(),
+        eventType: EVENT_TYPES.ANNOUNCEMENT_PUBLISHED,
+        traceId: currentTraceId(),
+        payload: JSON.stringify({ announcementId, title, body, category }),
+      })
     );
   }
 

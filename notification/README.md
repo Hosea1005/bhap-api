@@ -43,6 +43,10 @@ data:         { type: "APPLICATION_STATUS", applicationsId: "81",
 - `data` dipakai aplikasi untuk membuka detail pengajuan saat notifikasi diketuk.
 - Registrasi (`user.registered`) hanya email: belum ada HP terdaftar.
 - Aplikasi memanggil N6 `DELETE /devices/{pushToken}` saat logout.
+- **Pengumuman** (`announcement.published`): satu push ke topik FCM
+  `announcements` (`FCM_ANNOUNCEMENT_TOPIC`), bukan per HP, dan tanpa email.
+  Tidak dicatat di `gry_notifications` karena tabel itu per penerima. Gagal
+  dicoba lagi seperti push biasa. Lihat `docs/PENGUMUMAN-FIRESTORE.md`.
 
 Setiap saluran punya baris sendiri di `gry_notifications` (`channel` = `EMAIL`
 / `PUSH`, UNIQUE `event_id + channel`):

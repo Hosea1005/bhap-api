@@ -15,6 +15,7 @@ import { registerBranchRoutes } from './branch.routes.js';
 import { registerNotificationRoutes } from './notification.routes.js';
 import { registerDeviceRoutes } from './device.routes.js';
 import { registerAuditLogRoutes } from './auditLog.routes.js';
+import { registerAnnouncementRoutes } from './announcement.routes.js';
 
 /**
  * Titik rakit seluruh route. Satu berkas per fitur (*.routes.js), dan daftar
@@ -47,6 +48,7 @@ function createRoutes({ controllers, middlewares }) {
   registerNotificationRoutes(router, deps);
   registerDeviceRoutes(router, deps);
   registerAuditLogRoutes(router, deps);
+  registerAnnouncementRoutes(router, deps);
 
   return router;
 }

@@ -66,9 +66,29 @@ const userRegistered = z.object({
   }),
 });
 
+/**
+ * Dari bhap-api saat admin menerbitkan pengumuman (isinya di Firestore).
+ * Dikirim sebagai push ke topik FCM, bukan ke satu nasabah; tanpa data pribadi.
+ */
+const announcementPublished = z.object({
+  eventId: z.string().uuid(),
+  eventType: z.literal('announcement.published'),
+  version: z.literal(1),
+  source: z.string().optional(),
+  occurredAt: z.string().datetime({ offset: true }),
+  traceId: z.string().max(64).nullable().optional(),
+  data: z.object({
+    announcementId: z.string().regex(/^[A-Za-z0-9]{1,64}$/),
+    title: z.string().min(1).max(120),
+    body: z.string().min(1).max(2000),
+    category: z.enum(['INFO', 'PROMO', 'MAINTENANCE']),
+  }),
+});
+
 const SCHEMAS = {
   'application.status_changed': applicationStatusChanged,
   'user.registered': userRegistered,
+  'announcement.published': announcementPublished,
 };
 
 class InvalidEventError extends Error {

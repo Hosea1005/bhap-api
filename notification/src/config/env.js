@@ -91,6 +91,8 @@ const env = Object.freeze({
     // Service accounts -> Generate new private key). RAHASIA: simpan di
     // secrets/ (diabaikan git), jangan di-commit.
     serviceAccountFile: pushProvider === 'fcm' ? required('FIREBASE_SERVICE_ACCOUNT_FILE') : null,
+    // Topik FCM untuk pengumuman; aplikasi berlangganan topik yang sama.
+    announcementTopic: process.env.FCM_ANNOUNCEMENT_TOPIC || 'announcements',
   }),
 
   // Tautan di email menuju aplikasi web.

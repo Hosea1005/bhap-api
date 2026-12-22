@@ -21,6 +21,12 @@ export default Object.freeze({
   'DELETE /developers/:id/logo': ['Hapus logo developer', 204],
   'GET /developers/:id/logo/file': ['Berkas logo developer (publik)'],
 
+  'GET /announcements': ['Pengumuman yang tampil (publik); token ADMIN + includeInactive=true menampilkan semua'],
+  'GET /announcements/:id': ['Detail pengumuman (publik)'],
+  'POST /announcements': ['Buat pengumuman (Firestore) dan kirim push ke semua HP', 201],
+  'PATCH /announcements/:id': ['Ubah / nonaktifkan pengumuman; notify=true mengirim push lagi'],
+  'DELETE /announcements/:id': ['Hapus pengumuman', 204],
+
   'GET /rates': ['Daftar produk bunga aktif; includeInactive=true hanya berlaku dengan token ADMIN'],
   'GET /rates/:id': ['Detail produk bunga'],
   'POST /rates': ['Tambah produk bunga', 201],

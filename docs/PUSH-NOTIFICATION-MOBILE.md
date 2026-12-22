@@ -146,7 +146,8 @@ lagi saat aplikasi dibuka berikutnya.
 
 ## 4. Push yang akan diterima
 
-Satu jenis push untuk saat ini: perubahan status pengajuan KPR.
+Dua jenis push: perubahan status pengajuan KPR (di bawah) dan pengumuman
+(lihat akhir bagian ini).
 
 ```json
 {
@@ -165,7 +166,7 @@ Satu jenis push untuk saat ini: perubahan status pengajuan KPR.
 
 | Field `data` | Isi |
 |---|---|
-| `type` | `APPLICATION_STATUS`. Abaikan push dengan `type` lain yang belum dikenal (jenis baru bisa ditambah nanti). |
+| `type` | `APPLICATION_STATUS`, atau `ANNOUNCEMENT` untuk pengumuman. Abaikan `type` lain yang belum dikenal (jenis baru bisa ditambah nanti). |
 | `applicationsId` | id pengajuan untuk `GET /applications/{id}` (I3) |
 | `applicationNumber` | nomor pengajuan untuk ditampilkan |
 | `toStatus` | status baru, lihat tabel di bawah |
@@ -185,6 +186,10 @@ lain, karena push tampil di layar kunci.
 
 `CREDIT_SCORING` tidak dikirimi push karena status itu langsung berlanjut ke
 `UNDER_REVIEW`.
+
+**Push pengumuman** (`data.type = "ANNOUNCEMENT"`) dikirim ke topik FCM
+`announcements`, bukan ke token per HP. Aplikasi perlu `subscribeToTopic("announcements")`
+sekali. Isi dan cara menanganinya: [PENGUMUMAN-FIRESTORE.md](PENGUMUMAN-FIRESTORE.md#7-push-notification-pengumuman) bagian 7.
 
 Pengaturan per platform yang dikirim backend:
 

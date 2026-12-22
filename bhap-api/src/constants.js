@@ -233,8 +233,16 @@ const REVISION_DUE_DAYS = 7;
 const PUSH_TOKEN_MAX_AGE_DAYS = 60;
 const PUSH_MAX_DEVICES = 10;
 
+// Kategori pengumuman (koleksi Firestore `announcements`).
+const ANNOUNCEMENT_CATEGORY = Object.freeze({
+  INFO: 'INFO',
+  PROMO: 'PROMO',
+  MAINTENANCE: 'MAINTENANCE',
+});
+
 export {
   ROLES,
+  ANNOUNCEMENT_CATEGORY,
   APPLICATION_STATUS,
   DECIDED_STATUSES,
   PROPERTY_STATUS,

@@ -13,3 +13,4 @@ export * from './branch.schemas.js';
 export * from './notification.schemas.js';
 export * from './device.schemas.js';
 export * from './audit.schemas.js';
+export * from './announcement.schemas.js';

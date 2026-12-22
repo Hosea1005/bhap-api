@@ -20,6 +20,10 @@ class LogPushSender extends PushSender {
     );
     return { sent: targets.length, invalid: [], failed: [] };
   }
+
+  async sendToTopic(topic, { title }) {
+    this.#logger.info({ title, topic }, 'push topik (mode log, tidak benar-benar dikirim)');
+  }
 }
 
 export default LogPushSender;

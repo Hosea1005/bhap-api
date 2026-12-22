@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Aturan akses aplikasi (Firebase SDK) ke Cloud Firestore BHAP.
+//
+// bhap-api menulis dengan service account (IAM), yang TIDAK melewati aturan
+// ini. Jadi aplikasi cukup diberi hak baca, dan semua penulisan ditolak.
+//
+// Deploy: firebase deploy --only firestore (dari folder firebase/).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pengumuman: publik, tanpa login. Yang nonaktif tidak bisa dibaca,
+    // jadi query aplikasi WAJIB memuat where("isActive", "==", true).
+    // Kedaluwarsa (expiresAt) disaring di aplikasi.
+    match /announcements/{announcementId} {
+      allow get, list: if resource.data.isActive == true;
+      allow write: if false;
+    }
+
+    // Selain itu tertutup.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

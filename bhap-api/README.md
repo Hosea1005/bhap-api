@@ -524,6 +524,36 @@ relay (di proses ini, tiap 2 detik) ──► RabbitMQ exchange bhap.events
 `gry_outbox_events`, setiap perubahan status gagal (sengaja: lebih baik gagal
 daripada status berubah tanpa notifikasi).
 
+## Pengumuman (Cloud Firestore)
+
+Pengumuman untuk nasabah (`/announcements`, grup R) disimpan di **Cloud
+Firestore**, satu-satunya data yang tidak ada di Oracle. Aplikasi membacanya
+langsung dari Firestore, jadi pengumuman baru tampil tanpa refresh.
+
+```
+ADMIN ──R3──► announcementService ──► Firestore announcements/{id} ──► listener aplikasi
+                     └──► gry_outbox_events (announcement.published) ──► notification-service ──► FCM topik
+```
+
+- **Kenapa Firestore:** isinya konten publik tanpa relasi ke tabel lain dan
+  tanpa data pribadi, dan butuh pembaruan real-time ke aplikasi. Tidak ada data
+  yang tersimpan ganda, jadi tidak ada yang perlu disinkronkan.
+- **Tanpa firebase-admin.** `integrations/firebase/FirestoreClient.js`
+  memanggil REST API Firestore; login lewat service account yang
+  ditandatangani `node:crypto` (pola yang sama dengan push di
+  notification-service).
+- **Aplikasi hanya membaca.** `../firebase/firestore.rules` mengizinkan baca
+  dokumen aktif dan menolak semua penulisan. bhap-api menulis lewat IAM
+  service account, yang tidak melewati aturan itu.
+- **Opsional.** Tanpa `FIREBASE_SERVICE_ACCOUNT_FILE`, bhap-api tetap boot dan
+  hanya endpoint pengumuman yang menjawab 503.
+- **Push tidak menahan pengumuman.** Event outbox ditulis setelah dokumen
+  Firestore tersimpan, di luar transaksi (Firestore tidak ikut transaksi
+  Oracle). Gagal mencatat event hanya membuat `pushQueued: false`.
+
+Penyiapan proyek Firebase (database, aturan, index, izin) dan contoh kode
+aplikasi: [docs/PENGUMUMAN-FIRESTORE.md](../docs/PENGUMUMAN-FIRESTORE.md).
+
 ## Catatan produk
 
 `APPROVED` di sistem ini berarti **persetujuan awal**, bukan persetujuan kredit

@@ -70,11 +70,23 @@ class FcmPushSender extends PushSender {
     return result;
   }
 
-  async #sendOne({ pushToken }, { title, body, data }, accessToken) {
+  /** Topik: satu pesan untuk semua pelanggan. Gagal apa pun dilempar (dicoba lagi). */
+  async sendToTopic(topic, message) {
+    const accessToken = await this.#getAccessToken();
+    const outcome = await this.#post({ topic }, message, accessToken);
+    if (!outcome.ok) throw new Error(`push topik ${topic} gagal: ${outcome.reason}`);
+  }
+
+  async #sendOne({ pushToken }, message, accessToken) {
+    return this.#post({ token: pushToken }, message, accessToken);
+  }
+
+  /** @param {{ token: string } | { topic: string }} target */
+  async #post(target, { title, body, data }, accessToken) {
     const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(this.#account.project_id)}/messages:send`;
     const payload = {
       message: {
-        token: pushToken,
+        ...target,
         notification: { title, body },
         // FCM hanya menerima string di data.
         data: Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, String(v)])),

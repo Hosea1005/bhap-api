@@ -35,6 +35,7 @@ async function main() {
     notifications: new NotificationRepository(),
     emailSender,
     pushSender,
+    announcementTopic: env.push.announcementTopic,
     appBaseUrl: env.appBaseUrl,
     logger,
   });

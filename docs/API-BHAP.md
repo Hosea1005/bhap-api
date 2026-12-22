@@ -186,6 +186,11 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | O4 | `GET /dashboard/by-branch` | STAFF, ADMIN | 200 |
 | P1 | `GET /audit-logs` | ADMIN | 200 |
 | Q1 | `GET /health` | Publik | 200 / 503 |
+| R1 | `GET /announcements` | Publik (ADMIN: semua) | 200 |
+| R2 | `GET /announcements/{id}` | Publik (ADMIN: semua) | 200 |
+| R3 | `POST /announcements` | ADMIN | 201 |
+| R4 | `PATCH /announcements/{id}` | ADMIN | 200 |
+| R5 | `DELETE /announcements/{id}` | ADMIN | 204 |
 
 ## 6. Rincian per grup
 
@@ -741,6 +746,38 @@ Satu baris per field yang berubah: `entityType`, `entityId`, `field`, `oldValue`
 ### Q. Health
 
 **Q1** — `{ "status": "ok", "version": "1.0.0", "services": { "database": "up" }, "time": "…" }`; 503 bila database mati.
+
+### R. Pengumuman
+
+Disimpan di **Cloud Firestore** (koleksi `announcements`), bukan Oracle. Aplikasi sebaiknya membaca Firestore
+langsung supaya pengumuman baru tampil real-time; R1/R2 untuk klien tanpa Firebase SDK dan panel admin.
+Panduan aplikasi dan penyiapan Firebase: [PENGUMUMAN-FIRESTORE.md](PENGUMUMAN-FIRESTORE.md).
+
+**R1** — publik: yang `isActive` dan belum lewat `expiresAt`, urut disematkan dulu lalu terbaru. Tanpa `meta`.
+Token ADMIN + `includeInactive=true` menampilkan semua.
+
+```json
+{ "data": [ { "announcementId": "Q8m2s7Lx0fK3pZ1aBcDe", "title": "Libur Natal",
+  "body": "Cabang tutup tanggal 25 Desember. Pengajuan online tetap jalan.", "category": "INFO",
+  "isPinned": true, "publishedAt": "2026-12-22T03:00:00.000Z", "expiresAt": null } ] }
+```
+
+Dengan token ADMIN, item juga memuat `isActive`, `createdAt`, `updatedAt`.
+**R2** — satu item; yang nonaktif atau kedaluwarsa → 404, kecuali dengan token ADMIN.
+
+**R3** — `title*` (3–120), `body*` (10–2000), `category` (`INFO` default, `PROMO`, `MAINTENANCE`), `isPinned`
+(default `false`), `isActive` (default `true`), `expiresAt` (ISO 8601 dengan zona waktu, harus di masa depan, `null` =
+tanpa batas), `notify` (default `true`). Respons = item versi ADMIN + `pushQueued`.
+**R4** — field R3, semua opsional, minimal satu selain `notify`. `notify` default `false`; `true` mengirim push lagi,
+mis. saat mengaktifkan pengumuman. `expiresAt: null` menghapus batas.
+**R5** — 204; id yang tidak ada → 404.
+
+- Push ke semua HP (topik FCM `announcements`) dikirim bila pengumuman tampil dan `notify` bernilai `true`.
+  `pushQueued: false` = tidak dikirim (nonaktif, `notify: false`, atau gagal dicatat); pengumumannya tetap tersimpan.
+- Push: `data = { "type": "ANNOUNCEMENT", "announcementId", "category" }`, `body` paling banyak 150 karakter.
+  Tidak masuk kotak notifikasi N1.
+- `publishedAt` diisi saat pertama kali aktif dan tidak berubah sesudahnya.
+- 503 SERVICE_UNAVAILABLE bila Firestore belum dikonfigurasi (`FIREBASE_SERVICE_ACCOUNT_FILE`) atau sedang gagal.
 
 ## 7. Alur status pengajuan
 

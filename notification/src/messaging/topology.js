@@ -2,7 +2,8 @@
  * Topologi RabbitMQ milik notification-service.
  *
  *   bhap-api ──publish──► [bhap.events] (topic, durable)
- *                              │ routing key application.status_changed, user.registered
+ *                              │ routing key application.status_changed, user.registered,
+ *                              │             announcement.published
  *                              ▼
  *                 notification.application-events ──► konsumen
  *                    ▲                │ gagal (masih ada jatah)
@@ -21,7 +22,7 @@
  * RabbitMQ > Queues > ... > Delete), lalu restart service ini.
  */
 // Satu queue untuk semua event yang dikirimi email; konsumen memilih skema dari eventType.
-const ROUTING_KEYS = ['application.status_changed', 'user.registered'];
+const ROUTING_KEYS = ['application.status_changed', 'user.registered', 'announcement.published'];
 
 function names() {
   return {

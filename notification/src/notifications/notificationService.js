@@ -1,5 +1,10 @@
 import { parseEvent } from './applicationEvent.js';
-import { renderApplicationStatusEmail, renderApplicationStatusPush, renderWelcomeEmail } from './templates.js';
+import {
+  renderApplicationStatusEmail,
+  renderApplicationStatusPush,
+  renderWelcomeEmail,
+  renderAnnouncementPush,
+} from './templates.js';
 import { CHANNELS } from '../repositories/notificationRepository.js';
 import { maskToken } from '../push/PushSender.js';
 
@@ -50,14 +55,16 @@ class NotificationService {
    *   notifications: import('../repositories/notificationRepository.js').default,
    *   emailSender: import('../email/EmailSender.js').default,
    *   pushSender?: import('../push/PushSender.js').default,
+   *   announcementTopic?: string,
    *   appBaseUrl: string,
    *   logger: import('pino').Logger
    * }} deps
    */
-  constructor({ notifications, emailSender, pushSender, appBaseUrl, logger }) {
+  constructor({ notifications, emailSender, pushSender, announcementTopic = 'announcements', appBaseUrl, logger }) {
     this.notifications = notifications;
     this.emailSender = emailSender;
     this.pushSender = pushSender ?? null;
+    this.announcementTopic = announcementTopic;
     this.appBaseUrl = appBaseUrl;
     this.logger = logger;
   }
@@ -93,6 +100,7 @@ class NotificationService {
 
   async handle(raw) {
     const event = parseEvent(raw);
+    if (event.eventType === 'announcement.published') return this.#broadcast(event);
     const composed = this.#compose(event);
     const { email, push, devices, recipient, context } = composed;
     const log = this.logger.child({
@@ -244,6 +252,29 @@ class NotificationService {
     await this.notifications.markFailedById(record.notificationsId, summary);
     log.warn({ template: push.template }, 'push tidak dikirim: semua token perangkat tidak berlaku');
     return 'FAILED';
+  }
+
+  /**
+   * Pengumuman: satu push ke topik FCM, bukan per nasabah, jadi tidak dicatat
+   * di gry_notifications (tabel itu per penerima). Gagal dilempar supaya
+   * dicoba lagi. Pengiriman ganda hanya mungkin bila push terkirim tetapi ack
+   * ke RabbitMQ gagal; isinya sama, jadi dampaknya kecil.
+   */
+  async #broadcast(event) {
+    const log = this.logger.child({
+      eventId: event.eventId,
+      traceId: event.traceId ?? undefined,
+      eventType: event.eventType,
+      announcementId: event.data.announcementId,
+    });
+    if (!this.pushSender) {
+      log.debug('push pengumuman dilewati: pengirim push tidak ada');
+      return 'SKIPPED';
+    }
+    const push = renderAnnouncementPush(event.data);
+    await this.pushSender.sendToTopic(this.announcementTopic, { title: push.title, body: push.body, data: push.data });
+    log.info({ topic: this.announcementTopic }, 'push pengumuman terkirim ke topik');
+    return 'SENT';
   }
 
   /** Dipanggil konsumen saat semua percobaan habis. Tidak pernah melempar. */

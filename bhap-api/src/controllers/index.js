@@ -12,6 +12,7 @@ import { createBranchController } from './branchController.js';
 import { createNotificationController } from './notificationController.js';
 import { createDeviceController } from './deviceController.js';
 import { createAuditLogController } from './auditLogController.js';
+import { createAnnouncementController } from './announcementController.js';
 
 /**
  * @param {{
@@ -30,7 +31,8 @@ import { createAuditLogController } from './auditLogController.js';
  *   branchService: import('../services/branchService.js').default,
  *   notificationService: import('../services/notificationService.js').default,
  *   deviceService: import('../services/deviceService.js').default,
- *   auditLogService: import('../services/auditLogService.js').default
+ *   auditLogService: import('../services/auditLogService.js').default,
+ *   announcementService: import('../services/announcementService.js').default
  * }} services
  */
 function createControllers(services) {
@@ -49,6 +51,7 @@ function createControllers(services) {
     notification: createNotificationController(services),
     device: createDeviceController(services),
     auditLog: createAuditLogController(services),
+    announcement: createAnnouncementController(services),
   };
 }
 

@@ -27,6 +27,7 @@ import AuditLogRepository from './repositories/auditLogRepository.js';
 import SimulationParameterRepository from './repositories/simulationParameterRepository.js';
 import InboxNotificationRepository from './repositories/inboxNotificationRepository.js';
 import DeviceRepository from './repositories/deviceRepository.js';
+import AnnouncementRepository from './repositories/announcementRepository.js';
 
 // Layanan teknis (integrasi luar)
 import JwtTokenService from './integrations/security/JwtTokenService.js';
@@ -36,6 +37,8 @@ import HttpIdentityVerificationService from './integrations/identity/HttpIdentit
 import MockIdentityVerificationService from './integrations/identity/MockIdentityVerificationService.js';
 import HttpCreditBureauService from './integrations/creditbureau/HttpCreditBureauService.js';
 import MockCreditBureauService from './integrations/creditbureau/MockCreditBureauService.js';
+import GoogleServiceAccountToken from './integrations/firebase/GoogleServiceAccountToken.js';
+import FirestoreClient, { FIRESTORE_SCOPE } from './integrations/firebase/FirestoreClient.js';
 
 // Service
 import DeveloperService from './services/developerService.js';
@@ -56,6 +59,7 @@ import BranchService from './services/branchService.js';
 import NotificationService from './services/notificationService.js';
 import DeviceService from './services/deviceService.js';
 import AuditLogService from './services/auditLogService.js';
+import AnnouncementService from './services/announcementService.js';
 
 // Versi untuk /health (Q1), dibaca sekali saat start.
 const APP_VERSION = (() => {
@@ -220,6 +224,11 @@ async function buildContainer() {
     creditBureauService = new HttpCreditBureauService(env.slikOjk);
   }
 
+  // Opsional: tanpa service account, endpoint pengumuman menjawab 503 dan
+  // fitur lain tetap jalan. File yang salah juga hanya mematikan fitur ini.
+  const firestore = createFirestore(env.firebase);
+  const announcements = new AnnouncementRepository({ firestore });
+
   // ------------------------------------------------------------------ service
   const services = {
     developerService: new DeveloperService({ developers, fileStorage }),
@@ -306,6 +315,7 @@ async function buildContainer() {
     notificationService: new NotificationService({ inboxNotifications }),
     deviceService: new DeviceService({ devices }),
     auditLogService: new AuditLogService({ auditLogs }),
+    announcementService: new AnnouncementService({ announcements, outbox }),
     complianceService: new ComplianceService({
       applications,
       users,
@@ -336,6 +346,29 @@ async function buildContainer() {
     integrations: { tokenService, fileStorage },
     repositories: { users },
   };
+}
+
+/**
+ * Pesan error sengaja tidak memuat isi file: ada kunci privat di dalamnya.
+ * @returns {FirestoreClient|null}
+ */
+function createFirestore({ serviceAccountFile, projectId, firestoreDatabaseId }) {
+  if (!serviceAccountFile) return null;
+  try {
+    const account = JSON.parse(fs.readFileSync(serviceAccountFile, 'utf8'));
+    if (account.type !== 'service_account') throw new Error('bukan service account');
+    return new FirestoreClient({
+      projectId: projectId ?? account.project_id,
+      databaseId: firestoreDatabaseId,
+      token: new GoogleServiceAccountToken(account, { scope: FIRESTORE_SCOPE }),
+    });
+  } catch (error) {
+    logger.error(
+      { file: serviceAccountFile, reason: error.code ?? error.message },
+      'FIREBASE_SERVICE_ACCOUNT_FILE tidak bisa dipakai -- fitur pengumuman dimatikan'
+    );
+    return null;
+  }
 }
 
 export { buildContainer };
