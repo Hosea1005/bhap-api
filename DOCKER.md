@@ -103,6 +103,8 @@ when you sign in*, dan System Settings → Energy → *Prevent automatic sleepin
 | `SQL gagal: skema belum lengkap` | Skrip menampilkan error beserta nama filenya. Kirim baris itu ke tim backend |
 | `Skema database belum lengkap` | Setup sebelumnya terhenti di tengah SQL. Data contoh saja: `docker compose down -v` lalu ulangi skrip |
 | `Login gagal (HTTP 500)` | Jalankan perintah `docker compose logs auth` yang ditampilkan skrip, kirim hasilnya |
+| Auth gagal start: `private.pem (Permission denied)` (Linux) | Setup lama. `sudo chown $USER: auth/src/main/resources/keys/*.pem && chmod 644 auth/src/main/resources/keys/*.pem`, lalu `docker compose up -d auth` |
+| Submit pengajuan gagal (error `ORA-` di `docker compose logs bhap-api`) | Kolom data nasabah belum dienkripsi (setup lama). Jalankan lagi `bash scripts/setup.sh`: langkah *db:encrypt-pii* otomatis, data tidak terhapus |
 | Mulai ulang dari nol | `docker compose down -v` (**menghapus database, upload, Redis, RabbitMQ**), lalu `bash scripts/setup.sh` |
 
 ## Akses publik gratis (Tailscale Funnel)

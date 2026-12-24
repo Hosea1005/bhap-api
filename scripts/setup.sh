@@ -221,6 +221,13 @@ if [ ! -f "$KEYS_DIR/private.pem" ]; then
 else
   info "Kunci JWT sudah ada."
 fi
+# Di Linux izin file ikut masuk ke container. private.pem dibuat container root
+# (mode 600), sedangkan auth berjalan sebagai user non-root "app": tanpa ini auth
+# gagal start dengan "private.pem (Permission denied)". Mac/Windows tidak terdampak.
+if [ "$(uname -s)" = Linux ]; then
+  docker run --rm -v "$ROOT_DIR/$KEYS_DIR:/out" "$NODE_IMAGE" sh -c \
+    "chown $(id -u):$(id -g) /out/private.pem /out/public.pem && chmod 644 /out/private.pem /out/public.pem"
+fi
 
 # -----------------------------------------------------------------------------
 step "3/6 Konfigurasi compose (.env root)"
@@ -364,6 +371,31 @@ if [ "$placeholder" != 0 ]; then
   info "$(echo "$result" | grep -i 'updated' | head -n 1 | sed 's/^ *//')"
 fi
 
+# Data nasabah (penghasilan, tanggal lahir, alamat, ...) disimpan terenkripsi,
+# sedangkan sql/*.sql membuat kolomnya NUMBER/DATE. Tanpa migrasi ini submit
+# pengajuan gagal di Oracle. Migrasinya aman diulang; dijalankan saat bhap-api mati.
+pii_column_type() {
+  sqlplus_oracle <<EOF | tr -d '[:space:]'
+WHENEVER SQLERROR EXIT FAILURE
+$connect_app
+SET HEADING OFF FEEDBACK OFF PAGESIZE 0
+SELECT data_type FROM user_tab_columns WHERE table_name = 'GRY_APPLICATIONS' AND column_name = 'MONTHLY_INCOME';
+EXIT
+EOF
+}
+if [ "$(pii_column_type)" != VARCHAR2 ]; then
+  info "Mengenkripsi kolom data nasabah (db:encrypt-pii)..."
+  docker compose stop bhap-api >/dev/null 2>&1 || true
+  docker compose run --rm --no-deps -T \
+    -v "$ROOT_DIR/bhap-api/scripts:/app/scripts:ro" \
+    bhap-api node scripts/encrypt-pii.js || die "Migrasi enkripsi data nasabah gagal (lihat pesan di atas)."
+  [ "$(pii_column_type)" = VARCHAR2 ] ||
+    die "Kolom data nasabah belum terenkripsi setelah migrasi. Kirim output di atas ke tim backend."
+  info "Kolom data nasabah terenkripsi."
+else
+  info "Kolom data nasabah sudah terenkripsi."
+fi
+
 docker compose up -d
 info "Menunggu gateway dan bhap-api..."
 waited=0
@@ -377,17 +409,25 @@ info "Health OK: http://localhost:$GATEWAY_PORT/api/v1/health"
 info "Menunggu auth (Spring Boot)..."
 waited=0
 login_ok=false
-while [ "$waited" -lt 240 ]; do
+auth_crashed=false
+# Jeda 7 detik: login dibatasi gateway 10/menit; lebih cepat dari itu hasilnya 429.
+while [ "$waited" -lt 600 ]; do
+  restarts=$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq auth)" 2>/dev/null || echo 0)
+  if [ "${restarts:-0}" -gt 0 ]; then auth_crashed=true; break; fi
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://localhost:$GATEWAY_PORT/api/v1/auth/login" \
     -H 'Content-Type: application/json' \
     -d "{\"email\":\"andi@example.com\",\"password\":\"$SEED_PASSWORD\"}" || true)
   if [ "$code" = 200 ]; then login_ok=true; break; fi
   # 401 = auth jalan tapi password akun contoh bukan rahasia123 (database lama).
   if [ "$code" = 401 ]; then break; fi
-  sleep 5
-  waited=$((waited + 5))
+  sleep 7
+  waited=$((waited + 7))
 done
-if [ "$login_ok" = true ]; then
+if [ "$auth_crashed" = true ]; then
+  die "Auth gagal start (container restart). Penyebabnya:
+         docker compose logs auth --tail 80 | grep -E 'ERROR|ORA-|Caused by'
+       Kirim hasilnya ke tim backend."
+elif [ "$login_ok" = true ]; then
   info "Login andi@example.com / $SEED_PASSWORD berhasil."
 elif [ "$code" = 401 ]; then
   warn "Auth jalan, tapi andi@example.com tidak bisa login dengan $SEED_PASSWORD (password akun di database ini berbeda)."
