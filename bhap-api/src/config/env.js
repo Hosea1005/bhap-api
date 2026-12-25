@@ -97,7 +97,11 @@ const env = Object.freeze({
   http: Object.freeze({
     port: number('PORT', 3000),
     host: process.env.HOST || '0.0.0.0',
-    corsOrigins: list('CORS_ORIGINS', ['http://localhost:5173']),
+    // Header Origin dari browser tidak pernah diakhiri "/"; "https://web.com/"
+    // di env tetap harus cocok (auth/Spring juga membuangnya).
+    corsOrigins: list('CORS_ORIGINS', ['http://localhost:5173']).map((origin) =>
+      origin.replace(/\/+$/, '')
+    ),
   }),
 
   database: Object.freeze({

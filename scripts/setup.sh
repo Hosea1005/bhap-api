@@ -10,7 +10,8 @@
 #   2. Memakai file rahasia yang disalin dari laptop lama, ATAU membuat baru bila
 #      belum ada sama sekali: bhap-api/.env, notification/.env,
 #      auth/secrets.yaml, dan kunci JWT.
-#   3. Menulis .env di root (profil "db": Oracle ikut di compose).
+#   3. Menulis .env di root (profil "db": Oracle ikut di compose), termasuk
+#      WEB_ORIGINS dan AUTH_COOKIE_* bila diberikan saat menjalankan skrip.
 #   4. Menyalakan Oracle dan menunggu siap (pertama kali 3-5 menit).
 #   5. HANYA bila database masih kosong: membuat user aplikasi, menjalankan
 #      semua SQL sesuai urutan, dan memasang password akun contoh (rahasia123).
@@ -240,6 +241,37 @@ GATEWAY_PORT=${GATEWAY_PORT:-$(get_env .env GATEWAY_PORT)}
 GATEWAY_PORT=${GATEWAY_PORT:-8080}
 info "Profil db aktif; gateway di port $GATEWAY_PORT."
 
+# Origin web dan cookie refresh token, diberikan saat menjalankan skrip, mis. di server:
+#   WEB_ORIGINS=https://web.example.com AUTH_COOKIE_SECURE=true AUTH_COOKIE_SAMESITE=None bash scripts/setup.sh
+# Tanpa itu nilai di .env root dipakai (default http://localhost:5173).
+for key in WEB_ORIGINS AUTH_COOKIE_SECURE AUTH_COOKIE_SAMESITE; do
+  value=${!key:-}
+  [ -z "$value" ] || set_env .env "$key" "$value"
+done
+WEB_ORIGINS=$(get_env .env WEB_ORIGINS)
+WEB_ORIGINS=${WEB_ORIGINS:-http://localhost:5173}
+cors_origins=()
+IFS=',' read -ra origin_items <<<"$WEB_ORIGINS"
+for origin in "${origin_items[@]}"; do
+  origin=$(printf '%s' "$origin" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's:/*$::')
+  [ -n "$origin" ] || continue
+  printf '%s' "$origin" | grep -Eq '^https?://[^/[:space:]*]+$' ||
+    die "WEB_ORIGINS berisi \"$origin\". Tulis origin persis seperti di browser, mis. https://web.example.com
+       atau http://1.2.3.4:5173 (tanpa path, tanpa *), dipisah koma."
+  cors_origins+=("$origin")
+done
+[ "${#cors_origins[@]}" -gt 0 ] || die "WEB_ORIGINS di .env root kosong."
+
+cookie_secure=$(get_env .env AUTH_COOKIE_SECURE)
+cookie_samesite=$(get_env .env AUTH_COOKIE_SAMESITE)
+if [ "$(printf '%s' "$cookie_samesite" | tr '[:upper:]' '[:lower:]')" = none ] && [ "$cookie_secure" != true ]; then
+  die "AUTH_COOKIE_SAMESITE=None butuh AUTH_COOKIE_SECURE=true (dan HTTPS); browser menolak cookie-nya."
+fi
+if [ -n "$(get_env .env GATEWAY_CORS_ORIGINS_REGEX)" ]; then
+  warn "GATEWAY_CORS_ORIGINS_REGEX di .env root menimpa regex yang dibuat dari WEB_ORIGINS. Hapus barisnya kecuali memang perlu."
+fi
+info "Origin web (CORS): ${cors_origins[*]}"
+
 # -----------------------------------------------------------------------------
 step "4/6 Menyalakan Oracle"
 docker compose up -d oracle
@@ -437,6 +469,26 @@ else
        Kirim hasilnya ke tim backend."
 fi
 
+# Preflight seperti browser, ke auth dan bhap-api lewat gateway.
+cors_ok=true
+for origin in "${cors_origins[@]}"; do
+  for path in /api/v1/auth/login /api/v1/applications; do
+    allow=$(curl -s -o /dev/null -D - -X OPTIONS "http://localhost:$GATEWAY_PORT$path" \
+      -H "Origin: $origin" -H 'Access-Control-Request-Method: POST' \
+      -H 'Access-Control-Request-Headers: content-type,authorization' |
+      tr -d '\r' | awk -F': ' 'tolower($1) == "access-control-allow-origin" { print $2 }' || true)
+    if [ "$allow" != "$origin" ]; then
+      cors_ok=false
+      warn "CORS $origin -> $path ditolak (Access-Control-Allow-Origin: ${allow:-tidak ada})."
+    fi
+  done
+done
+if [ "$cors_ok" = true ]; then
+  info "CORS OK untuk: ${cors_origins[*]}"
+else
+  warn "Cek WEB_ORIGINS di .env root, lalu: docker compose up -d (bukan restart)."
+fi
+
 cat <<EOF
 
 $(printf '\033[1;32m')Selesai.$(printf '\033[0m')
@@ -446,6 +498,7 @@ $(printf '\033[1;32m')Selesai.$(printf '\033[0m')
   Mailpit (email)      http://localhost:8026
   RabbitMQ             http://localhost:15674   (bhap / bhap-dev-password)
   Oracle (SQL client)  localhost:1521/FREEPDB1  user $DB_USER
+  Origin web (CORS)    ${cors_origins[*]}
 
   Akun contoh: admin@example.com, staff1@example.com, andi@example.com
                password $SEED_PASSWORD (bila database dibuat oleh skrip ini)

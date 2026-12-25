@@ -47,12 +47,26 @@ function createApp(container) {
   // Origin disebut eksplisit, bukan '*'. Wildcard tidak bisa dipakai bersama
   // credentials: true, dan cookie refresh token untuk web memerlukannya.
   // Aplikasi mobile tidak terkena CORS sama sekali -- itu aturan browser.
+  // Origin yang ditolak dicatat: browser hanya menampilkan "CORS error" dan
+  // pustaka cors diam saja, jadi tanpa ini salah isi CORS_ORIGINS di server
+  // tidak terlihat di log mana pun.
+  const corsOrigins = new Set(env.http.corsOrigins);
   app.use(
-    cors({
-      origin: env.http.corsOrigins,
-      credentials: true,
-      // Supaya frontend bisa membaca traceId dari response (lihat requestLogger.js).
-      exposedHeaders: ['x-trace-id'],
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      const allowed = !origin || corsOrigins.has(origin);
+      if (!allowed) {
+        req.log.warn(
+          { origin, corsOrigins: env.http.corsOrigins },
+          'origin ditolak CORS; tambahkan ke CORS_ORIGINS (Docker: WEB_ORIGINS) bila ini web kita'
+        );
+      }
+      callback(null, {
+        origin: allowed,
+        credentials: true,
+        // Supaya frontend bisa membaca traceId dari response (lihat requestLogger.js).
+        exposedHeaders: ['x-trace-id'],
+      });
     })
   );
 

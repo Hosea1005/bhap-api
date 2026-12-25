@@ -389,13 +389,17 @@ Daftar lengkap beserta penjelasannya ada di file contoh masing-masing.
 | auth | [application.yaml](auth/src/main/resources/application.yaml), [secrets.example.yaml](auth/secrets.example.yaml) | database, Redis, JWT, `app.cors-origins`, `app.cookie-secure` |
 | bhap-api | [.env.example](bhap-api/.env.example) | `DB_*`, `JWT_PUBLIC_KEY_PATH`, `CORS_ORIGINS`, `STORAGE_PROVIDER`, `DSR_LIMIT_PERCENT`, `RABBITMQ_URL` |
 | notification | [.env.example](notification/.env.example) | `DB_*`, `RABBITMQ_URL`, `EMAIL_PROVIDER`, `SMTP_*`, `APP_BASE_URL` |
-| gateway | [gateway/README.md](gateway/README.md) | `GATEWAY_PORT`, `AUTH_UPSTREAM`, `API_UPSTREAM`, `GATEWAY_CORS_ORIGINS_REGEX` |
+| gateway | [gateway/README.md](gateway/README.md) | `GATEWAY_PORT`, `AUTH_UPSTREAM`, `API_UPSTREAM`, `GATEWAY_CORS_ORIGINS` |
+| Docker (semua) | [.env.example](.env.example) | `WEB_ORIGINS`, `AUTH_COOKIE_*`, `GATEWAY_*`, database, RabbitMQ |
 
 Nilai yang **harus sama** antar service:
 
 - issuer dan audience JWT (`bhap-auth`, `bhap-business`)
 - pasangan kunci JWT
-- daftar origin CORS (auth, bhap-api, gateway)
+- daftar origin CORS (auth, bhap-api, gateway). Di Docker cukup satu
+  `WEB_ORIGINS` di `.env` root; nilai `CORS_ORIGINS` di `bhap-api/.env` ditimpa.
+  Origin yang ditolak tercatat di log bhap-api (`origin ditolak CORS`) dan auth
+  (`Reject: '...' origin is not allowed`)
 - `RABBITMQ_URL` dan `RABBITMQ_EXCHANGE` (bhap-api, notification)
 
 Jangan commit `.env`, `secrets.yaml`, private key, atau berkas unggahan nasabah.

@@ -52,7 +52,11 @@ services:
     environment:
       AUTH_UPSTREAM: auth:3001
       API_UPSTREAM: bhap-api:3000
-      GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-^http://localhost:5173$$}
+      # Header CORS untuk error buatan gateway (429/503/404); regex-nya dibuat
+      # dari WEB_ORIGINS oleh gateway/docker-entrypoint.d/15-cors-origins.envsh.
+      GATEWAY_CORS_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
+      # Opsional, hanya untuk menimpa regex otomatis di atas.
+      GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-}
       # Alamat proxy yang boleh mengisi X-Forwarded-For (IP asli untuk rate limit).
       GATEWAY_TRUSTED_PROXY: ${GATEWAY_TRUSTED_PROXY:-127.0.0.1/32}
     depends_on: [auth, bhap-api]
@@ -72,7 +76,8 @@ services:
       # di origin lain (mis. localhost:5173) tetap bisa refresh lewat cookie.
       APP_COOKIESECURE: ${AUTH_COOKIE_SECURE:-false}
       APP_COOKIESAMESITE: ${AUTH_COOKIE_SAMESITE:-Lax}
-      # Origin web yang boleh memanggil auth dari browser (dipisah koma).
+      # Origin web yang boleh memanggil auth dari browser (dipisah koma). Satu
+      # WEB_ORIGINS di .env root untuk auth, bhap-api, dan gateway.
       APP_CORSORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
     volumes:
       # Password dan private key dipasang saat run, tidak ada di dalam image.
@@ -105,7 +110,8 @@ services:
       RABBITMQ_URL: amqp://bhap:${RABBITMQ_PASSWORD:-bhap-dev-password}@rabbitmq:5672
       STORAGE_DIR: /app/storage
       # Origin web yang boleh memanggil API dari browser; sama dengan auth.
-      CORS_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173,http://localhost:3001}
+      # Menimpa CORS_ORIGINS di bhap-api/.env: di Docker isi WEB_ORIGINS di .env root.
+      CORS_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
     volumes:
       - ./auth/src/main/resources/keys/public.pem:/run/keys/public.pem:ro
       - uploads:/app/storage

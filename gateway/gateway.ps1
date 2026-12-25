@@ -30,8 +30,18 @@ $NginxVersion = '1.27.5'
 $GatewayPort  = if ($env:GATEWAY_PORT) { $env:GATEWAY_PORT } else { '8080' }
 $AuthUpstream = if ($env:AUTH_UPSTREAM) { $env:AUTH_UPSTREAM } else { '127.0.0.1:3001' }
 $ApiUpstream  = if ($env:API_UPSTREAM) { $env:API_UPSTREAM } else { '127.0.0.1:3000' }
-$CorsRegex    = if ($env:GATEWAY_CORS_ORIGINS_REGEX) { $env:GATEWAY_CORS_ORIGINS_REGEX } else { '^http://localhost:5173$' }
+$CorsOrigins  = if ($env:GATEWAY_CORS_ORIGINS) { $env:GATEWAY_CORS_ORIGINS } else { 'http://localhost:5173' }
+$CorsRegex    = $env:GATEWAY_CORS_ORIGINS_REGEX
 $TrustedProxy = if ($env:GATEWAY_TRUSTED_PROXY) { $env:GATEWAY_TRUSTED_PROXY } else { '127.0.0.1/32' }
+
+# Padanan docker-entrypoint.d/15-cors-origins.envsh: daftar origin -> regex.
+if (-not $CorsRegex) {
+    $escaped = $CorsOrigins -split ',' |
+        ForEach-Object { $_.Trim().TrimEnd('/') } |
+        Where-Object { $_ } |
+        ForEach-Object { [regex]::Escape($_) }
+    $CorsRegex = '^(' + ($escaped -join '|') + ')$'
+}
 
 $Root     = $PSScriptRoot
 $Prefix   = Join-Path $Root '.nginx'                      # runtime: biner, conf, logs, temp

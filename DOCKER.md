@@ -75,7 +75,8 @@ password `rahasia123`.
 
 Dari HP/laptop lain di jaringan yang sama: `http://<IP Mac>:8080/api/v1`
 (IP di **System Settings → Network**). Web dari origin selain
-`http://localhost:5173` perlu `GATEWAY_CORS_ORIGINS_REGEX` di `.env` root.
+`http://localhost:5173` perlu didaftarkan di `WEB_ORIGINS` (`.env` root, lihat
+[.env.example](.env.example)).
 
 ### 5. Sehari-hari
 
@@ -188,8 +189,10 @@ diganti juga dengan cara yang sama.
 
   ```bash
   WEB_ORIGINS=http://localhost:5173,https://web-tim.example.com
-  GATEWAY_CORS_ORIGINS_REGEX=^(http://localhost:5173|https://web-tim\.example\.com)$
   ```
+
+  Satu nilai ini dipakai auth, bhap-api, dan gateway (regex gateway dibuat
+  otomatis).
 
 - Mobile (React Native) tidak butuh CORS.
 
@@ -291,3 +294,36 @@ docker compose up -d --no-build
 
 Sebelum dipakai di produksi: ganti password RabbitMQ, pakai SMTP sungguhan,
 pasang HTTPS di depan gateway, dan set `app.cookie-secure: true`.
+
+### Server cloud (mis. AWS EC2) dan CORS
+
+Web yang dibuka dari domain/IP lain akan kena **CORS error** sampai origin-nya
+didaftarkan. Di `.env` root server:
+
+```bash
+WEB_ORIGINS=https://web.example.com          # origin web persis, dipisah koma
+AUTH_COOKIE_SECURE=true                      # bila API lewat HTTPS
+AUTH_COOKIE_SAMESITE=None                    # bila web dan API beda situs
+```
+
+Atau sekalian saat setup:
+`WEB_ORIGINS=https://web.example.com AUTH_COOKIE_SECURE=true AUTH_COOKIE_SAMESITE=None bash scripts/setup.sh`.
+Skrip memvalidasi nilainya dan di akhir menguji preflight CORS ke auth dan bhap-api.
+
+Lalu `docker compose up -d` (**bukan** `restart`, yang tidak membaca ulang `.env`).
+Cek:
+
+```bash
+docker compose logs bhap-api | grep -i "origin"   # daftar yang diizinkan dan yang ditolak
+curl -i -X OPTIONS http://localhost:8080/api/v1/auth/login \
+  -H "Origin: https://web.example.com" -H "Access-Control-Request-Method: POST"
+```
+
+Yang juga terlihat seperti CORS error di browser:
+
+| Gejala | Penyebab |
+| --- | --- |
+| Web HTTPS memanggil `http://<ip>:8080` | Mixed content: browser memblokir. Pasang HTTPS di depan gateway (ALB, Caddy, Nginx + Let's Encrypt) |
+| Login berhasil tapi refresh selalu gagal | Web dan API beda situs: perlu `AUTH_COOKIE_SECURE=true` dan `AUTH_COOKIE_SAMESITE=None` lewat HTTPS |
+| CORS error disertai status 502/503 | auth atau bhap-api mati; cek `docker compose ps` dan `docker compose logs auth bhap-api` |
+| Request menggantung lalu gagal | Security Group EC2 belum membuka port gateway (8080 atau 443) |

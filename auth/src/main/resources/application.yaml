@@ -43,6 +43,9 @@ spring:
 logging:
   level:
     root: info
+    # Mencatat "Reject: '<origin>' origin is not allowed". Tanpa ini salah isi
+    # app.cors-origins hanya terlihat sebagai "CORS error" di browser.
+    org.springframework.web.cors.DefaultCorsProcessor: debug
   pattern:
     # Tampilkan traceId (diisi RequestLoggingFilter) di setiap baris log console;
     # baris di luar request (startup dsb) tidak menampilkan "[traceId=]" kosong.
@@ -70,7 +73,8 @@ app:
     audience: bhap-business
     access-token-ttl-minutes: 15
   # Origin frontend yang boleh memanggil service ini dari browser (pisahkan
-  # dengan koma). Samakan dengan CORS_ORIGINS di bhap-api.
+  # dengan koma). Samakan dengan CORS_ORIGINS di bhap-api. Docker: WEB_ORIGINS
+  # di .env root (env APP_CORSORIGINS).
   cors-origins: http://localhost:5173
   # false untuk dev lokal (HTTP biasa). Ubah ke true saat production (HTTPS).
   cookie-secure: false

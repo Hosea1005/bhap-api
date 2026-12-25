@@ -8,6 +8,9 @@ node_modules/
 *.log
 npm-debug.log*
 .DS_Store
+# File kunci sementara Office (~$nama.docx) dan notebook SQL coretan VS Code.
+~$*
+*.sqlnb
 coverage/
 oradata/
 # Kunci service account (Firebase/Google). Simpan di notification/secrets/.

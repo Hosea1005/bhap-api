@@ -30,6 +30,7 @@ async function main() {
       { url: `http://${env.http.host}:${env.http.port}/api/v1` },
       'server listening'
     );
+    logCorsOrigins();
     if (env.http.host === '0.0.0.0') {
       logger.info(
         'host 0.0.0.0: bisa diakses dari HP di jaringan yang sama lewat IP lokal'
@@ -39,6 +40,21 @@ async function main() {
 
   await startBackground(container.background);
   setupGracefulShutdown(server, container.background);
+}
+
+function logCorsOrigins() {
+  const origins = env.http.corsOrigins;
+  logger.info({ corsOrigins: origins }, 'origin CORS yang diizinkan');
+  const localOnly = origins.every((origin) =>
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  );
+  if (env.isProduction && localOnly) {
+    logger.warn(
+      { corsOrigins: origins },
+      'CORS_ORIGINS hanya berisi localhost: web yang dibuka dari domain/IP server akan kena CORS error. ' +
+        'Isi WEB_ORIGINS di .env root (Docker) atau CORS_ORIGINS; abaikan bila web memang di localhost.'
+    );
+  }
 }
 
 /** Relay outbox -> RabbitMQ. Tidak pernah membuat bhap-api gagal start. */

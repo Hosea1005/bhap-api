@@ -1,0 +1,17 @@
+# Di-source (bukan dijalankan) oleh /docker-entrypoint.sh image nginx karena
+# berakhiran .envsh, jadi export di sini terbaca 20-envsubst-on-templates.sh.
+#
+# GATEWAY_CORS_ORIGINS: origin web dipisah koma, nilai yang sama dengan
+# WEB_ORIGINS untuk auth dan bhap-api. Diubah menjadi regex untuk
+# "map $http_origin" di template. GATEWAY_CORS_ORIGINS_REGEX yang diisi
+# langsung tetap dipakai apa adanya.
+if [ -z "${GATEWAY_CORS_ORIGINS_REGEX:-}" ]; then
+  GATEWAY_CORS_ORIGINS_REGEX=$(
+    printf '%s' "${GATEWAY_CORS_ORIGINS:-http://localhost:5173}" | tr ',' '\n' |
+      sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's:/*$::' -e 's/[][\.*^$()+?{}|]/\\&/g' |
+      awk 'NF { printf "%s%s", sep, $0; sep = "|" }'
+  )
+  GATEWAY_CORS_ORIGINS_REGEX="^(${GATEWAY_CORS_ORIGINS_REGEX})\$"
+  export GATEWAY_CORS_ORIGINS_REGEX
+fi
+echo "15-cors-origins.envsh: origin CORS gateway ${GATEWAY_CORS_ORIGINS_REGEX}"

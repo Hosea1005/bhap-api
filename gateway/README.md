@@ -65,7 +65,13 @@ Konfigurasi lewat environment variable (Docker juga membaca `.env` di folder ini
 | `GATEWAY_PORT` | `8080` | `8080` |
 | `AUTH_UPSTREAM` | `127.0.0.1:3001` | `host.docker.internal:3001` |
 | `API_UPSTREAM` | `127.0.0.1:3000` | `host.docker.internal:3000` |
-| `GATEWAY_CORS_ORIGINS_REGEX` | `^http://localhost:5173$` | `^http://localhost:5173$` |
+| `GATEWAY_CORS_ORIGINS` | `http://localhost:5173` | `http://localhost:5173` (compose root: `WEB_ORIGINS`) |
+| `GATEWAY_CORS_ORIGINS_REGEX` | dibuat dari `GATEWAY_CORS_ORIGINS` | dibuat dari `GATEWAY_CORS_ORIGINS` |
+
+`GATEWAY_CORS_ORIGINS` adalah origin dipisah koma, sama dengan `CORS_ORIGINS`
+bhap-api dan `app.cors-origins` auth. Regex untuk template dibuat otomatis
+(`docker-entrypoint.d/15-cors-origins.envsh`, dan padanannya di `gateway.ps1`);
+isi `GATEWAY_CORS_ORIGINS_REGEX` hanya bila perlu menimpanya.
 
 Nginx versi Windows cukup untuk dev, tapi menurut nginx.org kurang stabil dan
 lebih lambat daripada versi Linux. **Production tetap memakai versi Docker/Linux.**

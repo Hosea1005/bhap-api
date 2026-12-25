@@ -16,9 +16,12 @@ services:
     environment:
       AUTH_UPSTREAM: ${AUTH_UPSTREAM:-host.docker.internal:3001}
       API_UPSTREAM: ${API_UPSTREAM:-host.docker.internal:3000}
-      # Regex origin frontend, untuk header CORS pada error buatan gateway
-      # (429/503/404). Samakan dengan CORS_ORIGINS bhap-api & app.cors-origins auth.
-      GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-^http://localhost:5173$$}
+      # Origin frontend (dipisah koma) untuk header CORS pada error buatan
+      # gateway (429/503/404). Samakan dengan CORS_ORIGINS bhap-api dan
+      # app.cors-origins auth. Regex-nya dibuat docker-entrypoint.d/15-cors-origins.envsh;
+      # GATEWAY_CORS_ORIGINS_REGEX hanya untuk menimpa regex itu.
+      GATEWAY_CORS_ORIGINS: ${GATEWAY_CORS_ORIGINS:-http://localhost:5173}
+      GATEWAY_CORS_ORIGINS_REGEX: ${GATEWAY_CORS_ORIGINS_REGEX:-}
       # Hanya variabel di atas yang disubstitusi ke template; variabel Nginx
       # seperti $host dan $request_id dibiarkan utuh.
       # Alamat proxy yang boleh mengisi X-Forwarded-For (lihat template).
@@ -26,6 +29,7 @@ services:
       NGINX_ENVSUBST_FILTER: "^(AUTH_UPSTREAM|API_UPSTREAM|GATEWAY_CORS_ORIGINS_REGEX|GATEWAY_TRUSTED_PROXY)$$"
     volumes:
       - ./templates:/etc/nginx/templates:ro
+      - ./docker-entrypoint.d/15-cors-origins.envsh:/docker-entrypoint.d/15-cors-origins.envsh:ro
     extra_hosts:
       # Docker Desktop (Windows/Mac) sudah mengenal host.docker.internal;
       # baris ini membuatnya juga jalan di Docker Linux.
