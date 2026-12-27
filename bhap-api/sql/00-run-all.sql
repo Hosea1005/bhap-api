@@ -34,6 +34,8 @@
 -- Role Pemutus Kredit dan Administrasi Kredit; menggantikan view 05, jadi
 -- harus sesudahnya.
 @@20-role-pemutus-adk.sql
+-- Aturan 5 gry_cek_validasi: penolakan sebelum skor bukan pelanggaran.
+@@21-cek-validasi-tolak-awal.sql
 @@07-index.sql
 
 -- Ringkasan jumlah baris tiap tabel (SIM + UJI).
