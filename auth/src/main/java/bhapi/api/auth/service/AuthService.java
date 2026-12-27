@@ -95,8 +95,8 @@ public class AuthService {
     public LoginResult login(LoginRequest request) {
         String email = AppUser.normalizeEmail(request.email());
         // Alasan gagal dibedakan di log (untuk investigasi brute force), tapi
-        // response ke klien tetap sama "Email atau password salah." supaya
-        // tidak bisa dipakai menebak email mana yang terdaftar.
+        // email tak terdaftar dan password salah dijawab sama "Email atau kata
+        // sandi salah." supaya tidak bisa dipakai menebak email mana yang terdaftar.
         //
         // Batas percobaan dicek PALING AWAL, sebelum menyentuh database atau
         // bcrypt: selain menghentikan penebakan password, ini juga mencegah
@@ -124,11 +124,12 @@ public class AuthService {
         // Password benar: hitungan gagal dihapus, walaupun akun ternyata nonaktif
         // (itu bukan penebakan password).
         loginAttempts.reset(email);
-        // Akun nonaktif dijawab sama dengan kata sandi salah (handoff A2), supaya
-        // status akun tidak bisa ditebak dari luar.
+        // Akun nonaktif: 403 ACCOUNT_INACTIVE (F13). Diperiksa SESUDAH password
+        // terbukti benar, jadi pesan ini hanya sampai ke pemilik password; email
+        // tak terdaftar dan password salah tetap 401 CREDENTIALS_INVALID.
         if (!user.isActiveUser()) {
             log.warn("event=login_failed reason=account_inactive userId={}", user.getId());
-            throw ApiException.credentialsInvalid();
+            throw ApiException.loginAccountInactive();
         }
 
         // Entity terkelola: tersimpan saat transaksi selesai.

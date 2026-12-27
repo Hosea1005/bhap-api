@@ -205,7 +205,7 @@ dalam transaksi yang sama; relay milik auth sendiri meneruskannya ke RabbitMQ (t
 BHAP KPR BNI berhasil" (template `USER_REGISTERED`). Email dikirim asinkron, jadi respons 201 tidak
 menunggu SMTP, dan kegagalan SMTP tidak membatalkan registrasi.
 
-**A2 login** — `email*`, `password*`. 401 CREDENTIALS_INVALID (juga untuk akun nonaktif), 429 RATE_LIMITED.
+**A2 login** — `email*`, `password*`. 401 CREDENTIALS_INVALID (email tak terdaftar atau password salah), 403 ACCOUNT_INACTIVE (password benar tetapi akun dinonaktifkan admin), 429 RATE_LIMITED.
 
 **A3 refresh** — `refreshToken` di body (mobile) atau cookie (web). Respons: `accessToken`, `refreshToken`, `expiresIn`.
 
@@ -838,7 +838,8 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 | TOKEN_MISSING | 401 | tanpa token | "Sesi kamu berakhir. Silakan masuk lagi." |
 | TOKEN_EXPIRED | 401 | access token kedaluwarsa → refresh sekali | sama |
 | TOKEN_INVALID | 401 | token rusak / dicabut / akun nonaktif | sama |
-| CREDENTIALS_INVALID | 401 | login gagal | "Email atau kata sandi salah." |
+| CREDENTIALS_INVALID | 401 | login gagal: email tak terdaftar / password salah | "Email atau kata sandi salah." |
+| ACCOUNT_INACTIVE ★ | 403 | login dengan password benar ke akun nonaktif | "Akun kamu sudah dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali." |
 | ROLE_FORBIDDEN | 403 | peran tidak berhak | "Peranmu tidak berhak melakukan aksi ini." |
 | CONSENT_REQUIRED | 403 | C1 belum disetujui | "Berikan persetujuan berbagi data wondr dulu sebelum mengajukan KPR." |
 | NOT_FOUND ★ | 404 | data tidak ada / bukan milik | pesan server |

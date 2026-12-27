@@ -37,6 +37,16 @@ public class ApiException extends RuntimeException {
         return new ApiException("CREDENTIALS_INVALID", HttpStatus.UNAUTHORIZED, "Email atau kata sandi salah.");
     }
 
+    /**
+     * Login dengan password BENAR ke akun nonaktif (F13). Aman dibedakan dari
+     * CREDENTIALS_INVALID: hanya pemilik password yang bisa melihat pesan ini,
+     * jadi orang luar tetap tidak bisa menebak email mana yang terdaftar.
+     */
+    public static ApiException loginAccountInactive() {
+        return new ApiException("ACCOUNT_INACTIVE", HttpStatus.FORBIDDEN,
+            "Akun kamu sudah dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali.");
+    }
+
     public static ApiException duplicateEmail() {
         return new ApiException("DUPLICATE", HttpStatus.CONFLICT, "Email sudah terdaftar.");
     }

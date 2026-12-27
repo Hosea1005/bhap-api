@@ -211,6 +211,9 @@ const AKAD_ACTION = Object.freeze({
 // (15.00 tepat masih boleh). Libur nasional tidak dicek.
 const AKAD_RULES = Object.freeze({
   minDaysAhead: 3,
+  // Paling lambat H+30 (tanggal WIB): SPK berlaku 30 hari sejak terbit, jadi
+  // akad sesudahnya jatuh saat SPK sudah kedaluwarsa. Sama dengan dashboard.
+  maxDaysAhead: 30,
   firstMinuteWib: 8 * 60,
   lastMinuteWib: 15 * 60,
 });

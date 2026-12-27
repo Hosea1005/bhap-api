@@ -5,7 +5,7 @@ import { wibParts, formatDateWib } from '../models/akad.js';
  * Aturan jadwal akad (R1/R2, dokumen 35 §3). Fungsi murni; semua hari dan jam
  * dihitung dalam WIB.
  *
- *   - minimal H+3 dari hari ini (tanggal WIB, bukan 72 jam);
+ *   - minimal H+3 dan paling lambat H+30 dari hari ini (tanggal WIB, bukan jam);
  *   - Senin-Jumat;
  *   - pukul 08.00-15.00 WIB, 15.00 tepat masih boleh (detik ikut dihitung:
  *     15.00.30 sudah lewat). Libur nasional tidak dicek.
@@ -20,6 +20,10 @@ function akadScheduleProblem(scheduledAt, now = new Date()) {
   const earliest = wibParts(new Date(now.getTime() + AKAD_RULES.minDaysAhead * 24 * 60 * 60 * 1000));
   if (target.date < earliest.date) {
     return `Jadwal akad minimal ${AKAD_RULES.minDaysAhead} hari dari hari ini.`;
+  }
+  const latest = wibParts(new Date(now.getTime() + AKAD_RULES.maxDaysAhead * 24 * 60 * 60 * 1000));
+  if (target.date > latest.date) {
+    return `Jadwal akad paling lambat ${AKAD_RULES.maxDaysAhead} hari dari hari ini.`;
   }
   if (target.weekday === 0 || target.weekday === 6) {
     return 'Akad hanya bisa dijadwalkan Senin sampai Jumat.';

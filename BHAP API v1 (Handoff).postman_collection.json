@@ -247,7 +247,7 @@
                 "login"
               ]
             },
-            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nRespons: `accessToken`, `refreshToken` (juga di cookie httpOnly untuk web), `expiresIn` (detik), `user`.\n\nGagal: 401 CREDENTIALS_INVALID, 429 RATE_LIMITED."
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nRespons: `accessToken`, `refreshToken` (juga di cookie httpOnly untuk web), `expiresIn` (detik), `user`.\n\nGagal: 401 CREDENTIALS_INVALID, 429 RATE_LIMITED.\n\nGagal: 401 `CREDENTIALS_INVALID` (email tak terdaftar / password salah), 403 `ACCOUNT_INACTIVE` (password benar, akun nonaktif), 429 `RATE_LIMITED`."
           },
           "response": [
             {
@@ -349,7 +349,7 @@
                 "login"
               ]
             },
-            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik"
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nGagal: 401 `CREDENTIALS_INVALID` (email tak terdaftar / password salah), 403 `ACCOUNT_INACTIVE` (password benar, akun nonaktif), 429 `RATE_LIMITED`."
           },
           "response": [
             {
@@ -450,7 +450,7 @@
                 "login"
               ]
             },
-            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik"
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nGagal: 401 `CREDENTIALS_INVALID` (email tak terdaftar / password salah), 403 `ACCOUNT_INACTIVE` (password benar, akun nonaktif), 429 `RATE_LIMITED`."
           },
           "response": [
             {
@@ -551,7 +551,7 @@
                 "login"
               ]
             },
-            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nAkun demo dari `sql/20-role-pemutus-adk.sql`, cabang 1. Pemutus hanya melihat pengajuan cabangnya."
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nAkun demo dari `sql/20-role-pemutus-adk.sql`, cabang 1. Pemutus hanya melihat pengajuan cabangnya.\n\nGagal: 401 `CREDENTIALS_INVALID` (email tak terdaftar / password salah), 403 `ACCOUNT_INACTIVE` (password benar, akun nonaktif), 429 `RATE_LIMITED`."
           },
           "response": [
             {
@@ -652,7 +652,7 @@
                 "login"
               ]
             },
-            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nAkun demo dari `sql/20-role-pemutus-adk.sql`, cabang 1. Menjadwalkan akad dan menerbitkan SPK."
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nAkun demo dari `sql/20-role-pemutus-adk.sql`, cabang 1. Menjadwalkan akad dan menerbitkan SPK.\n\nGagal: 401 `CREDENTIALS_INVALID` (email tak terdaftar / password salah), 403 `ACCOUNT_INACTIVE` (password benar, akun nonaktif), 429 `RATE_LIMITED`."
           },
           "response": [
             {
@@ -862,7 +862,7 @@
                 "login"
               ]
             },
-            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nToken ini dipakai alur pengajuan (I1 → L1)."
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nToken ini dipakai alur pengajuan (I1 → L1).\n\nGagal: 401 `CREDENTIALS_INVALID` (email tak terdaftar / password salah), 403 `ACCOUNT_INACTIVE` (password benar, akun nonaktif), 429 `RATE_LIMITED`."
           },
           "response": [
             {
@@ -6797,7 +6797,7 @@
                 }
               ]
             },
-            "description": "**I2** · `GET /applications`\n\n**Peran:** STAFF, APPROVER, CREDIT_ADMIN (cabangnya), ADMIN (semua)\n\nPetugas menerima tambahan per baris: `riskTier`, `approverRevisionCount`, `submittedForApprovalAt`, `decidedByRole` (hanya bila sudah diputus), `propertyUnavailable`. Semua role menerima `akadScheduledAt`.\n\n`sort` baru: `submittedForApprovalAt`, `-submittedForApprovalAt` (antrean pemutus), `akadScheduledAt`, `-akadScheduledAt` (antrean Administrasi Kredit)."
+            "description": "**I2** · `GET /applications`\n\n**Peran:** STAFF, APPROVER, CREDIT_ADMIN (cabangnya), ADMIN (semua)\n\nPetugas menerima tambahan per baris: `riskTier`, `approverRevisionCount`, `submittedForApprovalAt`, `decidedByRole` (hanya bila sudah diputus), `propertyUnavailable`. Semua role menerima `akadScheduledAt` dan `revisionDueDate` (YYYY-MM-DD, tenggat perbaikan dokumen; null di luar DOCUMENT_REVISION).\n\n`sort` baru: `submittedForApprovalAt`, `-submittedForApprovalAt` (antrean pemutus), `akadScheduledAt`, `-akadScheduledAt` (antrean Administrasi Kredit)."
           },
           "response": [
             {
@@ -12011,7 +12011,7 @@
                 "akad"
               ]
             },
-            "description": "**R1** · `POST /applications/:applicationId/akad`\n\n**Peran:** CREDIT_ADMIN (cabangnya)\n\nHanya dari `APPROVED`. Hasil: `AKAD_SCHEDULED`, jadwal `ACTIVE`, SPK versi 1 (PDF). Nasabah mendapat email dan notifikasi in-app berisi waktu dan cabang.\n\nBody: `scheduledAt` ISO-8601 **dengan zona waktu** (mis. `2026-12-28T10:00:00+07:00`), `branchesId` (cabang aktif), `notaryName` 3–150, `notes` 5–1000 (dibaca nasabah).\n\nPre-request script mengisi `akadScheduledAt` dengan hari kerja pertama ≥ H+3 pukul 10.00 WIB.\n\nGagal: 404 (cabang lain), 409 (bukan APPROVED / sudah dijadwalkan), 400 field `scheduledAt` (aturan waktu) atau `branchesId` (cabang tidak aktif).",
+            "description": "**R1** · `POST /applications/:applicationId/akad`\n\n**Peran:** CREDIT_ADMIN (cabangnya)\n\nHanya dari `APPROVED`. Hasil: `AKAD_SCHEDULED`, jadwal `ACTIVE`, SPK versi 1 (PDF). Nasabah mendapat email dan notifikasi in-app berisi waktu dan cabang.\n\nBody: `scheduledAt` ISO-8601 **dengan zona waktu** (mis. `2026-12-28T10:00:00+07:00`), `branchesId` (cabang aktif), `notaryName` 3–150, `notes` 5–1000 (dibaca nasabah).\n\nPre-request script mengisi `akadScheduledAt` dengan hari kerja pertama ≥ H+3 pukul 10.00 WIB.\n\nPaling lambat H+30 (SPK berlaku 30 hari).\n\nGagal: 404 (cabang lain), 409 (bukan APPROVED / sudah dijadwalkan), 400 field `scheduledAt` (aturan waktu) atau `branchesId` (cabang tidak aktif).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
@@ -12128,6 +12128,59 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Jadwal akad minimal 3 hari dari hari ini.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid\",\n        \"message\": \"Jadwal akad minimal 3 hari dari hari ini.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (lewat H+30)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Jadwal akad paling lambat 30 hari dari hari ini.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid\",\n        \"message\": \"Jadwal akad paling lambat 30 hari dari hari ini.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
             },
             {
               "name": "400 VALIDATION_FAILED (Sabtu/Minggu)",

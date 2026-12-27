@@ -223,7 +223,7 @@ class ApplicationRepository {
       ApplicationRow.findAll({
         attributes: [
           'applicationsId', 'applicationNumber', 'status', 'submittedAt', 'decidedAt',
-          'loanAmount', 'tenorMonths', 'monthlyInstallment',
+          'loanAmount', 'tenorMonths', 'monthlyInstallment', 'revisionDueDate',
           subquery(
             `CASE WHEN EXISTS (SELECT 1 FROM gry_revision_requests rr
                                 WHERE rr.applications_id = "Application"."APPLICATIONS_ID"
@@ -273,6 +273,8 @@ class ApplicationRepository {
           city: property.city,
           branchName: branch?.name ?? null,
           hasRequestedDocs: toBoolean(row.hasRequestedDocs),
+          // Tenggat perbaikan dokumen (YYYY-MM-DD); null di luar DOCUMENT_REVISION.
+          revisionDueDate: toDateOnly(row.revisionDueDate),
           akadScheduledAt: row.akadScheduledAt ?? null,
           ...(filter.officerView
             ? {

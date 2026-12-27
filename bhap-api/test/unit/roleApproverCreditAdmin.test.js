@@ -5,7 +5,9 @@ import AkadService from '../../src/services/akadService.js';
 import ApplicationService from '../../src/services/applicationService.js';
 import StatusHistoryRepository from '../../src/repositories/statusHistoryRepository.js';
 import PdfKitCreditLetterRenderer from '../../src/integrations/pdf/PdfKitCreditLetterRenderer.js';
-import { StatusHistory } from '../../src/database/models/index.js';
+import { StatusHistory, Application as ApplicationRow } from '../../src/database/models/index.js';
+import ApplicationRepository from '../../src/repositories/applicationRepository.js';
+import { configurePii } from '../../src/database/pii.js';
 import { akadScheduleProblem, completionProblem, sameInstant } from '../../src/rules/akadSchedule.js';
 import { applicantTimeline, applicantStatusFilter } from '../../src/rules/applicantView.js';
 import { letterNumberFor, formatAkadWib } from '../../src/models/akad.js';
@@ -42,6 +44,10 @@ test('R1 aturan waktu: H+3 tanggal WIB, Senin-Jumat, 08.00-15.00 WIB (15.00 tepa
     ['2026-12-14T15:01:00+07:00', 'Akad hanya bisa dijadwalkan pukul 08.00 sampai 15.00 WIB.'],
     // Zona lain dihitung sebagai WIB: 01.00Z = 08.00 WIB.
     ['2026-12-14T01:00:00Z', null],
+    // F01: paling lambat H+30 (tanggal WIB). H+30 = Rabu 6 Jan 2027.
+    ['2027-01-06T15:00:00+07:00', null],
+    ['2027-01-07T08:00:00+07:00', 'Jadwal akad paling lambat 30 hari dari hari ini.'], // H+31
+    ['2027-01-06T23:30:00Z', 'Jadwal akad paling lambat 30 hari dari hari ini.'], // 06.30 WIB 7 Jan
   ];
   for (const [at, expected] of cases) {
     assert.equal(akadScheduleProblem(new Date(at), now), expected, at);
@@ -437,4 +443,29 @@ test('perpindahan internal (ke PENDING_APPROVAL, dikembalikan pemutus) tanpa out
   });
   assert.deepEqual(sent, []);
   assert.equal(StatusHistory.create.mock.callCount(), 3);
+});
+
+test('F03: daftar pengajuan memuat revisionDueDate (YYYY-MM-DD atau null) untuk semua role', async (t) => {
+  t.mock.method(ApplicationRow, 'count', async () => 2);
+  let attributes;
+  t.mock.method(ApplicationRow, 'findAll', async (options) => {
+    attributes = options.attributes;
+    const base = {
+      applicationsId: 1, applicationNumber: 'KPR-1', submittedAt: new Date(NOW), decidedAt: null,
+      loanAmount: 1, tenorMonths: 12, monthlyInstallment: 1, hasRequestedDocs: 0, akadScheduledAt: null,
+      property: { name: 'P', city: 'Bekasi' }, applicant: { name: null }, branch: { name: 'KC 1' },
+    };
+    return [
+      { ...base, status: 'DOCUMENT_REVISION', revisionDueDate: new Date('2026-12-20T00:00:00Z') },
+      { ...base, applicationsId: 2, status: 'UNDER_REVIEW', revisionDueDate: null },
+    ];
+  });
+  configurePii(Buffer.alloc(32, 7).toString('base64')); // kunci uji, bukan kunci asli
+  const repo = new ApplicationRepository({ numberPrefix: 'KPR' });
+  for (const officerView of [false, true]) {
+    const { items } = await repo.search({ officerView }, { page: 1, pageSize: 10 });
+    assert.ok(attributes.includes('revisionDueDate'));
+    assert.equal(items[0].revisionDueDate, '2026-12-20');
+    assert.equal(items[1].revisionDueDate, null);
+  }
 });
