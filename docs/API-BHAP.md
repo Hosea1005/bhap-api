@@ -1125,6 +1125,7 @@ batasan status maupun batas panggilan.
 ## 13. Postman
 
 File: `BHAP API v1 (Handoff).postman_collection.json` (root repo). Nama request diawali ID handoff.
+Collection lama `BHAP API By BNI.postman_collection.json` sudah dihapus; semua endpoint-nya ada di sini.
 
 1. Impor, lalu pastikan variabel `baseUrl` = `http://localhost:8080/api/v1`.
 2. Jalankan folder **A Auth**: login andi (NASABAH), STAFF, ADMIN, APPROVER (`approver1@example.com`),
@@ -1141,9 +1142,9 @@ File: `BHAP API v1 (Handoff).postman_collection.json` (root repo). Nama request 
 Setiap request punya tes kode HTTP, jadi bisa dijalankan dengan Collection Runner.
 Request selain GET mengubah data: pakai hanya di database development.
 Setiap request punya contoh respons hasil menjalankan collection dari atas ke bawah di BHAP Dev
-(token di contoh diganti placeholder). Beberapa request punya contoh tambahan untuk skenario lain (error I1/L3,
-skenario I6, pemeriksaan dokumen nasabah); yang tidak bisa dimunculkan lewat run biasa dihasilkan dari kode
-service yang sama.
+(token di contoh diganti placeholder). Beberapa request punya contoh tambahan untuk skenario lain (error I1,
+error L1/L3 dan AK1–AK4 termasuk **AK2 COMPLETE** 200 pada tanggal akad, skenario I6, pemeriksaan dokumen
+nasabah); yang tidak bisa dimunculkan lewat run biasa dihasilkan dari kode service yang sama.
 
 Memperbarui semua contoh (auth, bhap-api, notification, dan gateway harus menyala; **mengubah data dev DB**):
 

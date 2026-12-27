@@ -1,5 +1,6 @@
-// Menambah contoh respons error (kode baru dari permintaan FE) ke collection.
-// Kuota unit dicek saat pemutus menyetujui (L3), bukan saat analis merekomendasikan (L1).
+// Menambah contoh respons error I1 (kode baru dari permintaan FE) ke collection.
+// Contoh error L1, L3, dan AK1-AK4 (termasuk kuota unit saat pemutus menyetujui)
+// dibuat add-approver-akad-examples.mjs dari kode server yang sama.
 // Bentuk body sama persis dengan presenters/response.js fail(); traceId diganti placeholder.
 // Pemakaian: node add-error-examples.cjs <collection.json>
 const fs = require('fs');
@@ -35,10 +36,8 @@ const withoutConfirmation = (raw) => raw.replace(/,\s*"confirmationId":\s*"[^"]*
 const withConfirmation = (id) => (raw) => raw.replace(/"confirmationId":\s*"[^"]*"/, `"confirmationId": "${id}"`);
 
 const I1 = find('I1 ');
-const L3 = find('L3 · Pemutus: setujui');
 const keep = (item) => { item.response = item.response.filter((r) => r.code < 400); };
 keep(I1);
-keep(L3);
 
 I1.response.push(
   example(I1, '422 CONFIRMATION_REQUIRED (confirmationId wajib)', {
@@ -72,16 +71,5 @@ I1.response.push(
   }),
 );
 
-const propertyId = (() => {
-  try { return JSON.parse(find('I3 ').response[0].body).data.property.propertiesId; } catch { return 247; }
-})();
-L3.response.push(
-  example(L3, '422 UNIT_QUOTA_EXHAUSTED (unit habis saat disetujui)', {
-    code: 'UNIT_QUOTA_EXHAUSTED',
-    message: 'Unit properti ini sudah habis terjual.',
-    details: { propertiesId: propertyId, unitQuota: 10, unitsRemaining: 0 },
-  }),
-);
-
 fs.writeFileSync(file, JSON.stringify(c, null, 2) + '\n');
-console.log('I1 examples', I1.response.length, 'L3 examples', L3.response.length);
+console.log('I1 examples', I1.response.length);

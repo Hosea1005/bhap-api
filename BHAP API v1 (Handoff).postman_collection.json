@@ -11143,6 +11143,218 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"PENDING_APPROVAL\",\n    \"decidedAt\": null\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (tanpa catatan rekomendasi)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{staffToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "decision"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Tulis catatan rekomendasi untuk pemutus, minimal 5 karakter.\",\n    \"details\": [\n      {\n        \"field\": \"notes\",\n        \"issue\": \"custom\",\n        \"message\": \"Tulis catatan rekomendasi untuk pemutus, minimal 5 karakter.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "409 INVALID_STATE_TRANSITION (sudah di pemutus)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{staffToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "decision"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru.\",\n    \"details\": {\n      \"from\": \"PENDING_APPROVAL\",\n      \"to\": \"PENDING_APPROVAL\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "404 NOT_FOUND (pengajuan cabang lain)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{staffToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "decision"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Pengajuan tidak ditemukan.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "403 ROLE_FORBIDDEN (bukan analis)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "decision"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ROLE_FORBIDDEN\",\n    \"message\": \"Peranmu tidak berhak melakukan aksi ini.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -11448,7 +11660,60 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Data yang dikirim tidak valid.\",\n    \"details\": [\n      {\n        \"field\": \"notes\",\n        \"issue\": \"too_small\",\n        \"message\": \"Tulis apa yang perlu dicek analis, minimal 10 karakter.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Tulis apa yang perlu dicek analis, minimal 10 karakter.\",\n    \"details\": [\n      {\n        \"field\": \"notes\",\n        \"issue\": \"custom\",\n        \"message\": \"Tulis apa yang perlu dicek analis, minimal 10 karakter.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (tolak tanpa alasan)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"REJECT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Tulis alasan penolakan, minimal 5 karakter.\",\n    \"details\": [\n      {\n        \"field\": \"notes\",\n        \"issue\": \"custom\",\n        \"message\": \"Tulis alasan penolakan, minimal 5 karakter.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -11703,7 +11968,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11756,7 +12021,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11775,6 +12040,59 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Pengajuan ini tidak sedang menunggu keputusan pemutus.\",\n    \"details\": {\n      \"from\": \"APPROVED\",\n      \"to\": \"APPROVED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "409 INVALID_STATE_TRANSITION (sudah diputus pemutus lain)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Pengajuan ini sudah diputus pemutus lain. Muat ulang halaman.\",\n    \"details\": {\n      \"from\": \"PENDING_APPROVAL\",\n      \"to\": \"APPROVED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
             },
             {
               "name": "400 VALIDATION_FAILED (risiko HIGH tanpa catatan)",
@@ -11862,7 +12180,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -11881,6 +12199,59 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"UNIT_QUOTA_EXHAUSTED\",\n    \"message\": \"Unit properti ini sudah habis terjual.\",\n    \"details\": {\n      \"propertiesId\": 247,\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 0\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "403 ROLE_FORBIDDEN (bukan pemutus)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{staffToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ROLE_FORBIDDEN\",\n    \"message\": \"Peranmu tidak berhak melakukan aksi ini.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         }
@@ -12109,7 +12480,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-24T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12162,7 +12533,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "raw": "{\n  \"scheduledAt\": \"2027-01-22T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12215,7 +12586,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-26T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12268,7 +12639,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-28T07:59:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12287,6 +12658,112 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Akad hanya bisa dijadwalkan pukul 08.00 sampai 15.00 WIB.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid\",\n        \"message\": \"Akad hanya bisa dijadwalkan pukul 08.00 sampai 15.00 WIB.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (tanpa zona waktu)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-28T10:00:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Format waktu harus ISO-8601 dengan zona waktu, mis. 2026-12-14T10:00:00+07:00.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid_string\",\n        \"message\": \"Format waktu harus ISO-8601 dengan zona waktu, mis. 2026-12-14T10:00:00+07:00.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (cabang tidak aktif)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-28T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Cabang tidak ditemukan atau sudah tidak aktif.\",\n    \"details\": [\n      {\n        \"field\": \"branchesId\",\n        \"issue\": \"invalid\",\n        \"message\": \"Cabang tidak ditemukan atau sudah tidak aktif.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
             },
             {
               "name": "409 INVALID_STATE_TRANSITION (bukan APPROVED)",
@@ -12321,7 +12798,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-28T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12340,6 +12817,112 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Akad hanya bisa dijadwalkan untuk pengajuan yang sudah disetujui dan belum dijadwalkan.\",\n    \"details\": {\n      \"from\": \"AKAD_SCHEDULED\",\n      \"to\": \"AKAD_SCHEDULED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "404 NOT_FOUND (pengajuan cabang lain)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-28T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Pengajuan tidak ditemukan.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "403 ROLE_FORBIDDEN (bukan Administrasi Kredit)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{staffToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"2026-12-28T10:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ROLE_FORBIDDEN\",\n    \"message\": \"Peranmu tidak berhak melakukan aksi ini.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -12565,7 +13148,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"RESCHEDULE\",\n  \"scheduledAt\": \"{{akadRescheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n  \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\"\n}",
+                  "raw": "{\n  \"action\": \"RESCHEDULE\",\n  \"scheduledAt\": \"2026-12-29T13:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n  \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12584,6 +13167,59 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Pengajuan ini tidak sedang menunggu akad.\",\n    \"details\": {\n      \"from\": \"APPROVED\",\n      \"to\": \"APPROVED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (tanpa alasan)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"RESCHEDULE\",\n  \"scheduledAt\": \"2026-12-29T13:00:00+07:00\",\n  \"branchesId\": 1,\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Alasan wajib diisi.\",\n    \"details\": [\n      {\n        \"field\": \"reason\",\n        \"issue\": \"invalid_type\",\n        \"message\": \"Alasan wajib diisi.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -12671,6 +13307,45 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"AKAD_SCHEDULED\",\n    \"current\": {\n      \"akadSchedulesId\": 2,\n      \"scheduledAt\": \"2026-12-29T06:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"ACTIVE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": null,\n      \"createdByName\": null\n    },\n    \"history\": [],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 2,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+            },
+            {
+              "name": "404 NOT_FOUND (pengajuan nasabah lain)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{nasabahToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Pengajuan tidak ditemukan.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -12795,6 +13470,45 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"SPK belum diterbitkan.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "403 ROLE_FORBIDDEN (ADMIN)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/credit-letter",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "credit-letter"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ROLE_FORBIDDEN\",\n    \"message\": \"Peranmu tidak berhak melakukan aksi ini.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         },
@@ -12854,7 +13568,7 @@
           },
           "response": [
             {
-              "name": "200 OK",
+              "name": "200 OK (pada tanggal akad)",
               "originalRequest": {
                 "auth": {
                   "type": "bearer",
@@ -12904,7 +13618,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"COMPLETED\",\n    \"current\": {\n      \"akadSchedulesId\": 2,\n      \"scheduledAt\": \"2026-12-29T06:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"DONE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\",\n      \"createdByName\": \"SIM Sinta Maharani\"\n    },\n    \"history\": [\n      {\n        \"akadSchedulesId\": 1,\n        \"scheduledAt\": \"2026-12-28T03:00:00.000Z\",\n        \"branch\": {\n          \"branchesId\": 1,\n          \"name\": \"KC Bekasi (dummy)\",\n          \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n          \"city\": \"Bekasi\",\n          \"latitude\": -6.2486,\n          \"longitude\": 106.9919\n        },\n        \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n        \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n        \"status\": \"RESCHEDULED\",\n        \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n        \"reason\": null,\n        \"createdByName\": \"SIM Sinta Maharani\"\n      }\n    ],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 2,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"COMPLETED\",\n    \"current\": {\n      \"akadSchedulesId\": 1,\n      \"scheduledAt\": \"2026-12-28T03:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"DONE\",\n      \"createdAt\": \"2026-12-22T03:00:00.000Z\",\n      \"reason\": null,\n      \"createdByName\": \"SIM Sinta Maharani\"\n    },\n    \"history\": [],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 1,\n      \"generatedAt\": \"2026-12-22T03:00:00.000Z\"\n    }\n  }\n}"
             },
             {
               "name": "422 BUSINESS_RULE_VIOLATED (belum tanggal akad)",
@@ -12957,7 +13671,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"error\": {\n    \"code\": \"BUSINESS_RULE_VIOLATED\",\n    \"message\": \"Akad baru bisa ditandai selesai mulai Selasa, 29 Desember 2026.\",\n    \"details\": {\n      \"field\": \"action\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"code\": \"BUSINESS_RULE_VIOLATED\",\n    \"message\": \"Akad baru bisa ditandai selesai mulai Senin, 28 Desember 2026.\",\n    \"details\": {\n      \"field\": \"action\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         }
