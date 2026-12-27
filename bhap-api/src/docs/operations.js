@@ -81,31 +81,31 @@ export default Object.freeze({
   ],
 
   'POST /applications/:id/score': ['Hitung ulang skor sebelum keputusan', 201],
-  'GET /applications/:id/score': ['Skor terbaru beserta rinciannya (pemilik, STAFF, ADMIN)'],
+  'GET /applications/:id/score': ['Skor terbaru beserta rinciannya (pemilik, petugas cabangnya, ADMIN)'],
   'GET /applications/:id/prediction': [
-    'Ringkasan dan prediksi peluang disetujui dari parameter penilaian (pemilik, STAFF, ADMIN); narrative=true menambah ringkasan AI. Tidak mengubah data',
+    'Ringkasan dan prediksi peluang disetujui dari parameter penilaian (pemilik, petugas cabangnya, ADMIN); narrative=true menambah ringkasan AI. Tidak mengubah data',
   ],
   'GET /applications/:id/score/explain': [
-    'Narasi AI dari skor terakhir untuk STAFF/ADMIN, tidak mengubah angka (butuh GEMINI_API_KEY). Nasabah memakai GET /applications/:id/prediction',
+    'Narasi AI dari skor terakhir untuk petugas cabangnya dan ADMIN, tidak mengubah angka (butuh GEMINI_API_KEY). Nasabah memakai GET /applications/:id/prediction',
   ],
   'POST /applications/:id/decision': [
     'Keputusan analis (L1); APPROVE mengirim ke pemutus (PENDING_APPROVAL). notes wajib untuk semua aksi',
   ],
   'POST /applications/:id/approval': [
-    'Keputusan pemutus (L3) atas pengajuan PENDING_APPROVAL: APPROVE, REQUEST_REVISION (kembali ke analis), REJECT. 403 SAME_REVIEWER bila pemutus juga analis pemberi rekomendasi',
+    'Keputusan pemutus (L3) atas pengajuan PENDING_APPROVAL: APPROVE, REQUEST_REVISION (kembali ke analis), REJECT. notes wajib untuk REQUEST_REVISION (min. 10) dan REJECT (min. 5), serta APPROVE risiko HIGH. 403 SAME_REVIEWER bila pemutus juga analis pemberi rekomendasi',
   ],
-  'POST /applications/:id/akad': ['Jadwalkan akad dan terbitkan SPK versi 1 (Administrasi Kredit); H+3, Senin-Jumat, 08.00-15.00 WIB', 201],
-  'PATCH /applications/:id/akad': ['Ubah jadwal akad (SPK versi baru) atau tandai akad selesai'],
+  'POST /applications/:id/akad': ['Jadwalkan akad dan terbitkan SPK versi 1 (Administrasi Kredit); H+3 s.d. H+30, Senin-Jumat, 08.00-15.00 WIB', 201],
+  'PATCH /applications/:id/akad': ['Ubah jadwal akad (RESCHEDULE, SPK versi baru) atau tandai akad selesai (COMPLETE, mulai tanggal akad)'],
   'GET /applications/:id/akad': ['Jadwal akad, riwayatnya, dan SPK terbaru; nasabah tanpa riwayat dan nama petugas'],
   'GET /applications/:id/credit-letter': ['Isi PDF SPK versi terbaru (pemilik dan petugas cabangnya)'],
   'POST /applications/:id/decision/draft-notes': [
     'Draft catatan keputusan dari AI; staf tetap mengirim lewat endpoint decision (butuh GEMINI_API_KEY)',
   ],
 
-  'GET /dashboard/summary': ['Ringkasan pengajuan; from/to berdasarkan tanggal pengajuan'],
-  'GET /dashboard/by-city': ['Ringkasan per kota'],
-  'GET /dashboard/pipeline': ['Jumlah dan umur pengajuan per status'],
-  'GET /dashboard/by-branch': ['Ringkasan per cabang + jumlah petugas aktif'],
+  'GET /dashboard/summary': ['Ringkasan pengajuan; from/to berdasarkan tanggal pengajuan. Petugas hanya cabangnya, ADMIN semua (atau branchesId)'],
+  'GET /dashboard/by-city': ['Ringkasan per kota; petugas hanya cabangnya'],
+  'GET /dashboard/pipeline': ['Jumlah dan umur pengajuan per status; STAFF hanya cabangnya, ADMIN semua'],
+  'GET /dashboard/by-branch': ['Ringkasan per cabang + jumlah petugas aktif; petugas hanya cabangnya'],
   'GET /dashboard/attention': ['Hal yang perlu ditindak admin (hanya jumlah > 0)'],
 
   'GET /notifications': ['Notifikasi in-app milik sendiri'],
@@ -118,9 +118,9 @@ export default Object.freeze({
   'GET /audit-logs': ['Riwayat perubahan bunga, parameter, properti, pengguna'],
 
   'POST /applications/:id/identity-check': [
-    'Verifikasi NIK ke Dukcapil & bandingkan dengan data pengajuan (saran saja; EKYC_PROVIDER=mock untuk dummy ~3 detik, atau EKYC_API_KEY untuk vendor asli)',
+    'Cabangnya saja. Verifikasi NIK ke Dukcapil & bandingkan dengan data pengajuan (saran saja; EKYC_PROVIDER=mock untuk dummy ~3 detik, atau EKYC_API_KEY untuk vendor asli)',
   ],
   'POST /applications/:id/credit-bureau-check': [
-    'Cek riwayat kredit ke biro kredit berlisensi; bukan akses langsung SLIK OJK (saran saja; SLIK_OJK_PROVIDER=mock untuk dummy ~3 detik, atau SLIK_OJK_API_KEY untuk vendor asli)',
+    'Cabangnya saja. Cek riwayat kredit ke biro kredit berlisensi; bukan akses langsung SLIK OJK (saran saja; SLIK_OJK_PROVIDER=mock untuk dummy ~3 detik, atau SLIK_OJK_API_KEY untuk vendor asli)',
   ],
 });
