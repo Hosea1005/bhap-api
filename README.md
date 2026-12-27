@@ -379,12 +379,15 @@ aplikasi mobile: [docs/PUSH-NOTIFICATION-MOBILE.md](docs/PUSH-NOTIFICATION-MOBIL
 
 ![ERD BHAP](docs/erd-bhap.drawio.png)
 
-File ERD bisa dibuka dan diedit di [app.diagrams.net](https://app.diagrams.net).
+ERD dibuat oleh `node scripts/erd/build-erd.mjs` dari [scripts/erd/schema.json](scripts/erd/schema.json),
+menghasilkan [docs/erd-bhap.drawio](docs/erd-bhap.drawio) (bisa diedit di [app.diagrams.net](https://app.diagrams.net)),
+[docs/erd-bhap.svg](docs/erd-bhap.svg), dan PNG di atas. Setelah menambah tabel atau kolom lewat SQL baru,
+perbarui `schema.json` lalu jalankan ulang skripnya.
 
 | Ditulis oleh | Tabel |
 | --- | --- |
-| auth | `gry_app_users` |
-| bhap-api | `gry_developers`, `gry_properties`, `gry_property_images`, `gry_rates`, `gry_simulations`, `gry_applications`, `gry_documents`, `gry_scores`, `gry_status_history`, `gry_approvals`, `gry_applicant_identities`, `gry_outbox_events` |
+| auth | `gry_app_users`, `gry_auth_outbox_events` |
+| bhap-api | `gry_developers`, `gry_properties`, `gry_property_images`, `gry_property_facilities`, `gry_rates`, `gry_branches`, `gry_simulation_parameters`, `gry_applicant_identities`, `gry_devices`, `gry_inbox_notifications`, `gry_audit_logs`, `gry_applications`, `gry_simulations`, `gry_application_counters`, `gry_documents`, `gry_scores`, `gry_status_history`, `gry_approvals`, `gry_revision_requests`, `gry_app_confirmations`, `gry_outbox_events`, `gry_akad_schedules`, `gry_credit_letters` |
 | notification | `gry_notifications` |
 
 Skema dikelola dengan skrip SQL di [bhap-api/sql/](bhap-api/sql/); tidak ada

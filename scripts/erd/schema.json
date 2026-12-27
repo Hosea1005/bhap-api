@@ -1,0 +1,2377 @@
+{
+ "gry_developers": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "developers_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR2(150)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "contact_person",
+    "type": "VARCHAR2(150)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR2(25)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "is_active",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR2(150)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "address",
+    "type": "VARCHAR2(300)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "pks_valid_until",
+    "type": "DATE",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "description",
+    "type": "VARCHAR2(2000 CHAR)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "logo_key",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_properties": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "properties_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "developers_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR2(200)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "price",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "address",
+    "type": "VARCHAR2(300)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "city",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "province",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "description",
+    "type": "CLOB",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "area",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "bedrooms",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "bathrooms",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "land_area",
+    "type": "NUMBER(7)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "building_area",
+    "type": "NUMBER(7)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "type",
+    "type": "VARCHAR2(10)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "cluster_tower",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "block_floor",
+    "type": "VARCHAR2(50)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "electricity_watt",
+    "type": "NUMBER(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "has_pdam_line",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "has_phone_line",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "certificate_type",
+    "type": "VARCHAR2(10)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "subsidy_status",
+    "type": "VARCHAR2(12)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "unit_quota",
+    "type": "NUMBER(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "latitude",
+    "type": "NUMBER(9,6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "longitude",
+    "type": "NUMBER(9,6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_property_images": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "property_images_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "properties_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "url",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "is_primary",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "sort_order",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_property_facilities": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "property_facilities_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "properties_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK",
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR2(100)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "sort_order",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_rates": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "rates_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "rate_name",
+    "type": "VARCHAR2(100)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "interest_rate",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "min_tenor_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "max_tenor_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "is_active",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "effective_date",
+    "type": "DATE",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "fixed_period_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_branches": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "branches_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR2(150)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "address",
+    "type": "VARCHAR2(300)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "city",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "estimated_processing_days",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "is_active",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "latitude",
+    "type": "NUMBER(9,6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "longitude",
+    "type": "NUMBER(9,6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_simulation_parameters": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "parameters_id",
+    "type": "NUMBER(1)",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "dsr_limit_percent",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "dp_min_percent",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "dp_max_percent",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "tenor_min_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "tenor_max_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "min_age_years",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "max_file_size_bytes",
+    "type": "NUMBER(10)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "preview_dp_percent",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "preview_tenor_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "preview_rates_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_app_users": {
+  "owner": "auth",
+  "cols": [
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC"
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC"
+   },
+   {
+    "name": "password_hash",
+    "type": "VARCHAR2(255)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "role",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "is_active",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "data_consent_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "preferred_branches_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "branches_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "last_login_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "invitation_status",
+    "type": "VARCHAR2(10)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "email_hash",
+    "type": "VARCHAR2(64)",
+    "keys": [
+     "UK"
+    ],
+    "nn": false,
+    "mark": "HMAC"
+   },
+   {
+    "name": "account_number",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   }
+  ]
+ },
+ "gry_applicant_identities": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK",
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "nik",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "ktp_name",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "place_of_birth",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "gender",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "blood_type",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "address",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "rt_rw",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "village",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "district",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "religion",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "marital_status",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "occupation",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "nationality",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "ktp_valid_until",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "ktp_extracted_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "npwp_number",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "npwp_name",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "npwp_extracted_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "birth_date",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   }
+  ]
+ },
+ "gry_devices": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "devices_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "push_token",
+    "type": "VARCHAR2(512)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "platform",
+    "type": "VARCHAR2(10)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "registered_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_inbox_notifications": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "notifications_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "type",
+    "type": "VARCHAR2(40)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "title",
+    "type": "VARCHAR2(200)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "body",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "read_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_audit_logs": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "audit_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "entity_type",
+    "type": "VARCHAR2(30)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "entity_id",
+    "type": "NUMBER",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "field",
+    "type": "VARCHAR2(60)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "old_value",
+    "type": "VARCHAR2(4000)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "new_value",
+    "type": "VARCHAR2(4000)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "changed_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "changed_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "reason",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_applications": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "application_number",
+    "type": "VARCHAR2(30)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "properties_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "rates_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "loan_amount",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "tenor_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "dp_percentage",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "property_price_snapshot",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "interest_rate_snapshot",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "monthly_installment",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "employment_status",
+    "type": "VARCHAR2(30)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "employment_duration_months",
+    "type": "NUMBER(4)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR2(30)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "submitted_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "decided_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "branches_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "dp_source",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "marital_status",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "address",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "company_name",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "position",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "statements_accepted",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "previous_applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "revision_due_date",
+    "type": "DATE",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "monthly_income",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC"
+   },
+   {
+    "name": "existing_installment",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC"
+   },
+   {
+    "name": "birth_date",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC"
+   },
+   {
+    "name": "approver_revision_count",
+    "type": "NUMBER(4)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_simulations": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "simulations_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "properties_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "rates_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "simulation_type",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "property_price",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "dp_percentage",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "interest_rate_snapshot",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "tenor_months",
+    "type": "NUMBER(3)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "monthly_installment",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "max_affordable_price",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "monthly_income",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   },
+   {
+    "name": "existing_installment",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": "ENC"
+   }
+  ]
+ },
+ "gry_application_counters": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "year",
+    "type": "NUMBER(4)",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "last_value",
+    "type": "NUMBER(8)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_documents": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "documents_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "doc_type",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "file_url",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "file_size",
+    "type": "NUMBER(10)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "mime_type",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "verification_status",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "verified_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "verified_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "rejection_reason",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "uploaded_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "file_name",
+    "type": "VARCHAR2(255)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "is_latest",
+    "type": "NUMBER(1)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_scores": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "scores_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "score",
+    "type": "NUMBER(5,2)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "risk_tier",
+    "type": "VARCHAR2(10)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "breakdown_json",
+    "type": "CLOB",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "rule_version",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "calculated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_status_history": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "status_history_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "from_status",
+    "type": "VARCHAR2(30)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "to_status",
+    "type": "VARCHAR2(30)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "changed_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "notes",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "changed_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "event",
+    "type": "VARCHAR2(30)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "doc_type",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "actor_role",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_approvals": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "approvals_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "reviewer_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "action",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "notes",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "approved_amount",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "approved_installment",
+    "type": "NUMBER(15,2)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "suggestions_json",
+    "type": "CLOB",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "requested_docs_json",
+    "type": "CLOB",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "due_date",
+    "type": "DATE",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "actor_role",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_revision_requests": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "revision_requests_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "doc_type",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "reason",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "requested_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "requested_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "resolved_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_app_confirmations": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "confirmation_id",
+    "type": "VARCHAR2(40)",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "expires_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "decided_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "app_users_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_outbox_events": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "outbox_events_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "event_id",
+    "type": "VARCHAR2(36)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "event_type",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "payload",
+    "type": "CLOB",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC (name/email)"
+   },
+   {
+    "name": "trace_id",
+    "type": "VARCHAR2(64)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "published_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "attempts",
+    "type": "NUMBER(5)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "last_error",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_auth_outbox_events": {
+  "owner": "auth",
+  "cols": [
+   {
+    "name": "outbox_events_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "event_id",
+    "type": "VARCHAR2(36)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "event_type",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "payload",
+    "type": "CLOB",
+    "keys": [],
+    "nn": true,
+    "mark": "ENC (name/email)"
+   },
+   {
+    "name": "trace_id",
+    "type": "VARCHAR2(64)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "published_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "attempts",
+    "type": "NUMBER(5)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "last_error",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_notifications": {
+  "owner": "notification",
+  "cols": [
+   {
+    "name": "notifications_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "event_id",
+    "type": "VARCHAR2(36)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "event_type",
+    "type": "VARCHAR2(100)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR2(20)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "template",
+    "type": "VARCHAR2(50)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "recipient_user_id",
+    "type": "NUMBER",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "recipient_email",
+    "type": "VARCHAR2(150)",
+    "keys": [],
+    "nn": false,
+    "mark": "MASK"
+   },
+   {
+    "name": "subject",
+    "type": "VARCHAR2(200)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "reference_id",
+    "type": "VARCHAR2(50)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "attempts",
+    "type": "NUMBER(5)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "last_error",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "trace_id",
+    "type": "VARCHAR2(64)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "locked_until",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "sent_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_akad_schedules": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "akad_schedules_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "scheduled_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "branches_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "notary_name",
+    "type": "VARCHAR2(150)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "notes",
+    "type": "VARCHAR2(1000)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR2(20)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "reason",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "created_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": false,
+    "mark": ""
+   }
+  ]
+ },
+ "gry_credit_letters": {
+  "owner": "bhap-api",
+  "cols": [
+   {
+    "name": "credit_letters_id",
+    "type": "NUMBER",
+    "keys": [
+     "PK"
+    ],
+    "nn": false,
+    "mark": ""
+   },
+   {
+    "name": "applications_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "letter_number",
+    "type": "VARCHAR2(30)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "version",
+    "type": "NUMBER(4)",
+    "keys": [
+     "UK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "storage_path",
+    "type": "VARCHAR2(500)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "akad_schedules_id",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "generated_by",
+    "type": "NUMBER",
+    "keys": [
+     "FK"
+    ],
+    "nn": true,
+    "mark": ""
+   },
+   {
+    "name": "generated_at",
+    "type": "TIMESTAMP(6)",
+    "keys": [],
+    "nn": true,
+    "mark": ""
+   }
+  ]
+ }
+}
