@@ -2,7 +2,7 @@ import BaseRepository from '../database/BaseRepository.js';
 import { plain, pageOptions, toBoolean, fromBoolean } from '../database/mapper.js';
 import { Application, Developer, Property, PropertyFacility, Simulation } from '../database/models/index.js';
 import { Op, now, literal, subquery, containsText, inIgnoreCase } from '../database/sql.js';
-import { APPLICATION_STATUS, PROPERTY_STATUS } from '../constants.js';
+import { APPROVED_STATUSES, ACTIVE_APPLICATION_STATUSES, UNDECIDED_STATUSES, PROPERTY_STATUS } from '../constants.js';
 
 /**
  * Properti katalog (F1-F10). Kolom area, bedrooms, bathrooms, land_area,
@@ -37,9 +37,12 @@ function toInfo(r) {
 /** Nilai kolom dari body API (boolean -> 0/1). */
 const toColumn = (field, value) => (BOOLEAN_INFO.has(field) ? fromBoolean(value) : value);
 
-// A1: unit terjual = pengajuan APPROVED untuk properti ini.
+// A1: unit terjual = pengajuan "sudah disetujui" (APPROVED, AKAD_SCHEDULED,
+// COMPLETED). Menghitung APPROVED saja membuat unit kembali tersedia begitu
+// akad dijadwalkan.
+const APPROVED_IN = APPROVED_STATUSES.map((s) => `'${s}'`).join(', ');
 const APPROVED_COUNT_SQL = `SELECT COUNT(*) FROM gry_applications a
-      WHERE a.properties_id = "Property"."PROPERTIES_ID" AND a.status = '${APPLICATION_STATUS.APPROVED}'`;
+      WHERE a.properties_id = "Property"."PROPERTIES_ID" AND a.status IN (${APPROVED_IN})`;
 
 // Properti dari developer nonaktif tidak tampil di katalog (selain ADMIN/STAFF).
 const DEVELOPER_ACTIVE_SQL = `EXISTS (SELECT 1 FROM gry_developers d
@@ -216,15 +219,16 @@ class PropertyRepository {
 
   /**
    * A1: kunci baris properti (SELECT ... FOR UPDATE) lalu hitung sisa unit.
-   * Dipakai saat approve, di dalam transaksi keputusan: dua staf yang
-   * menyetujui unit terakhir bersamaan akan berurutan, bukan sama-sama lolos.
+   * Dipakai saat pemutus menyetujui (L3), di dalam transaksi keputusan: dua
+   * pemutus yang menyetujui unit terakhir bersamaan akan berurutan, bukan
+   * sama-sama lolos.
    * @returns {Promise<{unitQuota: number|null, approvedCount: number, unitsRemaining: number|null}|null>}
    */
   async lockQuota(id, tx) {
     const options = BaseRepository.options(tx);
     const row = await this.#db.run(() =>
       Property.findOne({
-        attributes: ['propertiesId', 'unitQuota'],
+        attributes: ['propertiesId', 'unitQuota', 'status'],
         where: { propertiesId: id },
         lock: true,
         raw: true,
@@ -233,9 +237,10 @@ class PropertyRepository {
     );
     if (!row) return null;
     const approvedCount = await this.#db.run(() =>
-      Application.count({ where: { propertiesId: id, status: APPLICATION_STATUS.APPROVED }, ...options })
+      Application.count({ where: { propertiesId: id, status: { [Op.in]: APPROVED_STATUSES } }, ...options })
     );
     return {
+      status: row.status ?? null,
       unitQuota: row.unitQuota ?? null,
       approvedCount,
       unitsRemaining: unitsRemaining(row.unitQuota, approvedCount),
@@ -343,20 +348,28 @@ class PropertyRepository {
     );
   }
 
-  /** Pengajuan aktif = belum APPROVED maupun REJECTED. */
+  /**
+   * Pengajuan aktif = "masih berjalan" (selain COMPLETED dan REJECTED),
+   * termasuk yang sudah disetujui tetapi akadnya belum selesai.
+   * undecidedApplications = belum diputus (dasar larangan menandai SOLD).
+   */
   async findUsage(id, tx) {
     const options = BaseRepository.options(tx);
-    const [activeApplications, applications, simulations] = await this.#db.run(() =>
+    const [activeApplications, undecidedApplications, applications, simulations] = await this.#db.run(() =>
       Promise.all([
         Application.count({
-          where: { propertiesId: id, status: { [Op.notIn]: ['APPROVED', 'REJECTED'] } },
+          where: { propertiesId: id, status: { [Op.in]: ACTIVE_APPLICATION_STATUSES } },
+          ...options,
+        }),
+        Application.count({
+          where: { propertiesId: id, status: { [Op.in]: UNDECIDED_STATUSES } },
           ...options,
         }),
         Application.count({ where: { propertiesId: id }, ...options }),
         Simulation.count({ where: { propertiesId: id }, ...options }),
       ])
     );
-    return { activeApplications, applications, simulations };
+    return { activeApplications, undecidedApplications, applications, simulations };
   }
 
   async remove(id, tx) {

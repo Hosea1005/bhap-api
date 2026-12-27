@@ -137,42 +137,135 @@ test('A2: properti tanpa koordinat -> distanceKm null; tanpa titik asal -> dafta
 });
 
 // ---------------------------------------------------------------------------
-// A1 kuota saat approve
+// L3 keputusan pemutus (dokumen 35 §3) dan A1 kuota saat approve
 // ---------------------------------------------------------------------------
 
-function decisionFakes(unitsRemaining) {
+function approverFakes({ unitsRemaining = 3, status = 'PENDING_APPROVAL', riskTier = 'LOW', recommendedBy = 2, moved = 1, branchesId = 1 } = {}) {
   const log = [];
+  const writes = { approvals: [], history: [], transition: null };
+  let current = status;
   return {
     log,
+    writes,
     unitOfWork,
     applications: {
       findById: async () =>
         new Application({
-          applicationsId: 1, appUsersId: 7, propertiesId: 3, status: 'UNDER_REVIEW',
+          applicationsId: 1, applicationNumber: 'KPR-00001', appUsersId: 7, propertiesId: 3, branchesId, status: current,
           loanAmount: 400_000_000, interestRateSnapshot: 7.5, tenorMonths: 240, monthlyInstallment: 3_000_000,
+          monthlyIncome: 15_000_000, dpPercentage: 20, propertyPriceSnapshot: 500_000_000,
         }),
-      transitionStatus: async (id, from, to) => {
+      transitionStatus: async (id, from, to, decidedAt, tx, options) => {
         log.push(`status ${from}>${to}`);
-        return 1;
+        writes.transition = { decidedAt, options };
+        if (moved) current = to;
+        return moved;
       },
     },
-    scores: { findLatestByApplication: async () => ({ riskTier: 'LOW' }) },
-    approvals: { create: async () => log.push('keputusan') },
-    statusHistory: { create: async () => log.push('riwayat') },
+    scores: { findLatestByApplication: async () => ({ riskTier }) },
+    approvals: {
+      create: async (data) => {
+        log.push('keputusan');
+        writes.approvals.push(data);
+      },
+      findLatestRecommendation: async () => (recommendedBy ? { reviewerId: recommendedBy, action: 'APPROVE' } : null),
+    },
+    statusHistory: {
+      create: async (data) => {
+        log.push('riwayat');
+        writes.history.push(data);
+      },
+    },
+    parameters: { get: async () => ({ dsrLimitPercent: 40, dpMaxPercent: 50 }) },
     properties: {
       lockQuota: async (id) => {
         log.push(`kunci properti ${id}`);
-        return { unitQuota: 5, approvedCount: 5 - unitsRemaining, unitsRemaining };
+        return { status: 'AVAILABLE', unitQuota: 5, approvedCount: 5 - unitsRemaining, unitsRemaining };
       },
+      setStatus: async (id, value) => log.push(`properti ${id} ${value}`),
     },
+    auditLogs: { createMany: async (entries) => log.push(`audit ${entries.map((e) => e.field).join(',')}`) },
   };
 }
 
-const approve = (deps, action = 'APPROVE') =>
-  new DecisionService(deps).decideApplication({ actor: user('STAFF', 2), applicationsId: 1, action });
+const approver = (extra = {}) => user('APPROVER', 5, { branchesId: 1, ...extra });
+const approve = (deps, action = 'APPROVE', notes = undefined, actor = approver()) =>
+  new DecisionService(deps).decideAsApprover({ actor, applicationsId: 1, action, notes });
 
-test('A1: approve ditolak UNIT_QUOTA_EXHAUSTED bila sisa unit 0, sebelum status berubah', async () => {
-  const deps = decisionFakes(0);
+test('L3 APPROVE: APPROVED, plafon = pinjaman, decided_at diisi, kuota dikunci', async () => {
+  const deps = approverFakes();
+  const result = await approve(deps);
+  assert.equal(result.status, 'APPROVED');
+  assert.deepEqual(deps.log, ['kunci properti 3', 'status PENDING_APPROVAL>APPROVED', 'keputusan', 'riwayat']);
+  assert.equal(deps.writes.transition.decidedAt, 'set');
+  assert.equal(deps.writes.approvals[0].actorRole, 'APPROVER');
+  assert.equal(deps.writes.approvals[0].approvedAmount, 400_000_000);
+  assert.equal(deps.writes.approvals[0].approvedInstallment, 3_000_000);
+  assert.equal(deps.writes.history[0].actorRole, 'APPROVER');
+});
+
+test('L3 REQUEST_REVISION: kembali ke UNDER_REVIEW, hitungan +1, decided_at kosong, tanpa kuota', async () => {
+  const deps = approverFakes({ unitsRemaining: 0 });
+  const result = await approve(deps, 'REQUEST_REVISION', 'Cek ulang slip gaji bulan Oktober');
+  assert.equal(result.status, 'UNDER_REVIEW');
+  assert.deepEqual(deps.log, ['status PENDING_APPROVAL>UNDER_REVIEW', 'keputusan', 'riwayat']);
+  assert.equal(deps.writes.transition.decidedAt, 'clear');
+  assert.equal(deps.writes.transition.options.incrementApproverRevision, true);
+});
+
+test('L3 REJECT: REJECTED dengan saran, tanpa memeriksa kuota', async () => {
+  const deps = approverFakes({ unitsRemaining: 0 });
+  const result = await approve(deps, 'REJECT', 'DSR terlalu tinggi');
+  assert.equal(result.status, 'REJECTED');
+  assert.ok(!deps.log.includes('kunci properti 3'));
+  assert.equal(deps.writes.transition.decidedAt, 'set');
+  assert.ok(Array.isArray(deps.writes.approvals[0].suggestions));
+});
+
+test('L3: risiko HIGH disetujui tanpa catatan -> 400 field notes; LOW boleh tanpa catatan', async () => {
+  const high = approverFakes({ riskTier: 'HIGH' });
+  await assert.rejects(approve(high), (error) => {
+    assert.equal(error.code, 'VALIDATION_FAILED');
+    assert.equal(error.details[0].field, 'notes');
+    return true;
+  });
+  assert.deepEqual(high.log, []);
+  await approve(approverFakes({ riskTier: 'HIGH' }), 'APPROVE', 'Agunan tambahan sudah ada');
+});
+
+test('L3: hanya dari PENDING_APPROVAL (409), cabang lain 404, sebelum menulis apa pun', async () => {
+  for (const status of ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'AKAD_SCHEDULED']) {
+    const deps = approverFakes({ status });
+    await assert.rejects(approve(deps), (error) => {
+      assert.equal(error.code, 'INVALID_STATE_TRANSITION');
+      assert.equal(error.message, 'Pengajuan ini tidak sedang menunggu keputusan pemutus.');
+      return true;
+    }, status);
+    assert.deepEqual(deps.log, []);
+  }
+  const other = approverFakes({ branchesId: 2 });
+  await assert.rejects(approve(other), { code: 'NOT_FOUND' });
+  assert.deepEqual(other.log, []);
+});
+
+test('L3: pemutus yang juga analis pemberi rekomendasi -> 403 SAME_REVIEWER', async () => {
+  const deps = approverFakes({ recommendedBy: 5 });
+  await assert.rejects(approve(deps), { code: 'SAME_REVIEWER' });
+  assert.deepEqual(deps.log, []);
+});
+
+test('L3: dua pemutus bersamaan -> yang kalah 409 dan tidak menulis keputusan', async () => {
+  const deps = approverFakes({ moved: 0 });
+  await assert.rejects(approve(deps), (error) => {
+    assert.equal(error.code, 'INVALID_STATE_TRANSITION');
+    assert.match(error.message, /sudah diputus pemutus lain/);
+    return true;
+  });
+  assert.ok(!deps.log.includes('keputusan'));
+});
+
+test('A1: approve pemutus ditolak UNIT_QUOTA_EXHAUSTED bila sisa unit 0, sebelum status berubah', async () => {
+  const deps = approverFakes({ unitsRemaining: 0 });
   await assert.rejects(approve(deps), (error) => {
     assert.equal(error.code, 'UNIT_QUOTA_EXHAUSTED');
     assert.deepEqual(error.details, { propertiesId: 3, unitQuota: 5, unitsRemaining: 0 });
@@ -181,14 +274,17 @@ test('A1: approve ditolak UNIT_QUOTA_EXHAUSTED bila sisa unit 0, sebelum status 
   assert.deepEqual(deps.log, ['kunci properti 3']);
 });
 
-test('A1: approve lolos bila masih ada sisa unit; REJECT tidak memeriksa kuota', async () => {
-  const ok = decisionFakes(1);
-  await approve(ok);
-  assert.deepEqual(ok.log, ['kunci properti 3', 'status UNDER_REVIEW>APPROVED', 'keputusan', 'riwayat']);
-
-  const reject = decisionFakes(0);
-  await approve(reject, 'REJECT');
-  assert.ok(!reject.log.includes('kunci properti 3'));
+test('A1: unit terakhir disetujui -> properti SOLD dan tercatat di audit, dalam transaksi yang sama', async () => {
+  const deps = approverFakes({ unitsRemaining: 1 });
+  await approve(deps);
+  assert.deepEqual(deps.log, [
+    'kunci properti 3',
+    'status PENDING_APPROVAL>APPROVED',
+    'properti 3 SOLD',
+    'audit status',
+    'keputusan',
+    'riwayat',
+  ]);
 });
 
 // ---------------------------------------------------------------------------

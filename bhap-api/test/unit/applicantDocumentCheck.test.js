@@ -10,14 +10,14 @@ import { evaluateExtraction } from '../../src/rules/documentMatch.js';
 
 const owner = new User({ appUsersId: 7, role: 'NASABAH' });
 const stranger = new User({ appUsersId: 99, role: 'NASABAH' });
-const staff = new User({ appUsersId: 2, role: 'STAFF' });
+const staff = new User({ appUsersId: 2, role: 'STAFF', branchesId: 1 });
 
 function service({ status = 'SUBMITTED', docType = 'KTP', fields, confidence = 'high', saved = [] } = {}) {
   return new DocumentService({
     applications: {
       findById: async () =>
         new Application({
-          applicationsId: 1, appUsersId: 7, propertiesId: 3, status,
+          applicationsId: 1, appUsersId: 7, propertiesId: 3, branchesId: 1, status,
           monthlyIncome: 20_000_000, birthDate: '1992-01-01', employmentStatus: 'KARYAWAN_TETAP',
         }),
     },

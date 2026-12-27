@@ -24,6 +24,7 @@ class Approval extends Model {
         suggestionsJson: { type: DataTypes.TEXT, field: 'SUGGESTIONS_JSON' }, // CLOB
         requestedDocsJson: { type: DataTypes.TEXT, field: 'REQUESTED_DOCS_JSON' }, // CLOB
         dueDate: { type: DataTypes.DATE, field: 'DUE_DATE' }, // DATE
+        actorRole: { type: DataTypes.STRING(20), field: 'ACTOR_ROLE' }, // VARCHAR2(20) NOT NULL DEFAULT 'STAFF' (sql/20)
       },
       { sequelize, modelName: 'Approval', tableName: 'GRY_APPROVALS', timestamps: false }
     );

@@ -2,7 +2,9 @@ import BaseRepository from '../database/BaseRepository.js';
 import { plain } from '../database/mapper.js';
 import { AppUser, Application, InboxNotification, StatusHistory } from '../database/models/index.js';
 import pii from '../database/pii.js';
-import { inboxCopyFor } from '../models/inboxNotification.js';
+import { inboxCopyFor, isInternalTransition } from '../models/inboxNotification.js';
+import { formatAkadWib } from '../models/akad.js';
+import { TIMELINE_EVENT } from '../constants.js';
 
 const BULAN = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -40,11 +42,19 @@ class StatusHistoryRepository {
    * Baris aktivitas dokumen (event DOCUMENT_UPLOADED/VERIFIED/REJECTED) hanya
    * masuk timeline, dengan fromStatus = toStatus = status saat itu.
    *
+   * Pengecualian (35 §9): perpindahan internal analis <-> pemutus tidak
+   * membuat event maupun notifikasi. Sebaliknya, AKAD_RESCHEDULED (status
+   * tidak berubah) tetap memberi tahu nasabah dengan template ubah jadwal.
+   *
    * @param {{applicationsId: number, fromStatus?: string|null, toStatus: string,
    *          changedBy?: number|null, notes?: string|null, actorRole?: string,
-   *          event?: string|null, docType?: string|null}} entry
+   *          event?: string|null, docType?: string|null,
+   *          akad?: {scheduledAt: Date|string, branchName: string}|null,
+   *          notify?: boolean}} entry
+   *   akad: jadwal yang berlaku, untuk notifikasi AKAD_SCHEDULED dan AKAD_RESCHEDULED.
+   *   notify: false = hanya baris timeline (mis. ubah jadwal tanpa ganti waktu/tempat).
    */
-  async create({ applicationsId, fromStatus, toStatus, changedBy, notes, actorRole, event, docType }, tx) {
+  async create({ applicationsId, fromStatus, toStatus, changedBy, notes, actorRole, event, docType, akad, notify = true }, tx) {
     await this.#db.run(() =>
       StatusHistory.create(
         {
@@ -60,15 +70,20 @@ class StatusHistoryRepository {
         BaseRepository.options(tx)
       )
     );
-    if (event) return;
+    const rescheduled = event === TIMELINE_EVENT.AKAD_RESCHEDULED;
+    if (!notify || (event && !rescheduled)) return;
+    if (isInternalTransition(fromStatus, toStatus)) return;
 
-    await this.#outbox.addApplicationStatusChanged({ applicationsId, fromStatus, toStatus }, tx);
-    await this.#addInboxNotification(applicationsId, toStatus, tx);
+    await this.#outbox.addApplicationStatusChanged({ applicationsId, fromStatus, toStatus, akad }, tx);
+    await this.#addInboxNotification(applicationsId, toStatus, tx, { rescheduled, akad });
   }
 
-  /** Salinan pesan in-app untuk pemohon; {no} dan {tgl} diisi dari pengajuan. */
-  async #addInboxNotification(applicationsId, toStatus, tx) {
-    const copy = inboxCopyFor(toStatus);
+  /**
+   * Salinan pesan in-app untuk pemohon; {no} dan {tgl} diisi dari pengajuan,
+   * {waktu} dan {cabang} dari jadwal akad.
+   */
+  async #addInboxNotification(applicationsId, toStatus, tx, { rescheduled = false, akad = null } = {}) {
+    const copy = inboxCopyFor(toStatus, { rescheduled });
     if (!copy) return;
 
     const application = await this.#db.run(() =>
@@ -82,7 +97,9 @@ class StatusHistoryRepository {
 
     const body = copy.body
       .replaceAll('{no}', application.applicationNumber)
-      .replaceAll('{tgl}', formatTanggal(application.revisionDueDate));
+      .replaceAll('{tgl}', formatTanggal(application.revisionDueDate))
+      .replaceAll('{waktu}', akad?.scheduledAt ? formatAkadWib(akad.scheduledAt) : '-')
+      .replaceAll('{cabang}', akad?.branchName ?? 'cabang');
 
     await this.#db.run(() =>
       InboxNotification.create(

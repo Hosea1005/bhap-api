@@ -36,8 +36,18 @@ const INBOX_COPY = Object.freeze({
   },
   [S.APPROVED]: {
     type: N.APPROVED,
-    title: 'BHAP · Persetujuan awal',
-    body: 'Selamat! Pengajuan {no} mendapat persetujuan awal. Petugas akan menghubungimu.',
+    title: 'BHAP · Disetujui',
+    body: '{no} disetujui. Cabang akan mengabarimu jadwal akad kredit.',
+  },
+  [S.AKAD_SCHEDULED]: {
+    type: N.AKAD_SCHEDULED,
+    title: 'BHAP · Akad dijadwalkan',
+    body: 'Akad kredit {no} dijadwalkan {waktu} di {cabang}. Buka detail untuk membaca catatan petugas dan SPK.',
+  },
+  [S.COMPLETED]: {
+    type: N.COMPLETED,
+    title: 'BHAP · Akad selesai',
+    body: 'Akad kredit {no} sudah selesai. Selamat atas rumah barumu!',
   },
   [S.REJECTED]: {
     type: N.REJECTED,
@@ -46,8 +56,25 @@ const INBOX_COPY = Object.freeze({
   },
 });
 
-function inboxCopyFor(toStatus) {
-  return INBOX_COPY[toStatus] ?? null;
+// Jadwal akad diubah (R2 RESCHEDULE): status tidak berubah, jadi bukan kunci status.
+const RESCHEDULED_COPY = Object.freeze({
+  type: N.AKAD_RESCHEDULED,
+  title: 'BHAP · Jadwal akad diubah',
+  body: 'Akad kredit {no} diubah menjadi {waktu} di {cabang}. Buka detail untuk membaca catatan petugas dan SPK.',
+});
+
+/**
+ * Perpindahan internal analis <-> pemutus tidak diberitahukan ke nasabah
+ * (35 §9): masuk PENDING_APPROVAL, dan PENDING_APPROVAL -> UNDER_REVIEW.
+ * Nasabah tetap melihat "Sedang ditinjau".
+ */
+function isInternalTransition(fromStatus, toStatus) {
+  return toStatus === S.PENDING_APPROVAL || (fromStatus === S.PENDING_APPROVAL && toStatus === S.UNDER_REVIEW);
 }
 
-export { INBOX_COPY, inboxCopyFor };
+function inboxCopyFor(toStatus, { rescheduled = false } = {}) {
+  if (rescheduled) return RESCHEDULED_COPY;
+  return Object.hasOwn(INBOX_COPY, toStatus) ? INBOX_COPY[toStatus] : null;
+}
+
+export { INBOX_COPY, RESCHEDULED_COPY, inboxCopyFor, isInternalTransition };

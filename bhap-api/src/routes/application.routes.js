@@ -4,7 +4,7 @@ import { authorize } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
-const { NASABAH, STAFF, ADMIN } = ROLES;
+const { NASABAH, STAFF, APPROVER, CREDIT_ADMIN, ADMIN } = ROLES;
 
 /**
  * @param {import('express').Router} router
@@ -39,7 +39,7 @@ function registerApplicationRoutes(router, { controllers, middlewares }) {
   router.get(
     '/applications',
     requireAuth,
-    authorize(NASABAH, STAFF, ADMIN),
+    authorize(NASABAH, STAFF, APPROVER, CREDIT_ADMIN, ADMIN),
     validate({ query: S.searchApplications }),
     h(application.search)
   );

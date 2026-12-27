@@ -145,3 +145,34 @@ test('event registrasi tanpa email atau eventType asing ditolak (DLQ)', async ()
   await assert.rejects(service.handle(broken), InvalidEventError);
   await assert.rejects(service.handle({ ...registered(), eventType: 'user.deleted' }), InvalidEventError);
 });
+
+test('status baru (pemutus dan akad) diterima; event lama tanpa akad tetap sah', async () => {
+  const { parseApplicationEvent } = await import('../src/notifications/applicationEvent.js');
+  for (const [fromStatus, toStatus] of [
+    ['UNDER_REVIEW', 'PENDING_APPROVAL'],
+    ['PENDING_APPROVAL', 'APPROVED'],
+    ['APPROVED', 'AKAD_SCHEDULED'],
+    ['AKAD_SCHEDULED', 'AKAD_SCHEDULED'],
+    ['AKAD_SCHEDULED', 'COMPLETED'],
+  ]) {
+    const parsed = parseApplicationEvent(event({ fromStatus, toStatus }));
+    assert.equal(parsed.data.toStatus, toStatus);
+  }
+  const withAkad = parseApplicationEvent(event({
+    fromStatus: 'APPROVED', toStatus: 'AKAD_SCHEDULED',
+    akad: { scheduledAt: '2026-12-14T03:00:00.000Z', branchName: 'KC Bekasi (dummy)' },
+  }));
+  assert.equal(withAkad.data.akad.branchName, 'KC Bekasi (dummy)');
+  assert.equal(parseApplicationEvent(event()).data.akad, undefined);
+  assert.throws(
+    () => parseApplicationEvent(event({ toStatus: 'AKAD_SCHEDULED', akad: { scheduledAt: 'besok', branchName: 'X' } })),
+    InvalidEventError
+  );
+});
+
+test('perpindahan ke PENDING_APPROVAL tidak mengirim apa pun', async () => {
+  const { service, sent, calls } = setup();
+  await service.handle(event({ fromStatus: 'UNDER_REVIEW', toStatus: 'PENDING_APPROVAL' }));
+  assert.deepEqual(sent, []);
+  assert.deepEqual(calls, []);
+});

@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Positive;
  */
 public class UpdateUserRequest {
 
-    @Pattern(regexp = "STAFF|ADMIN", message = "Peran harus STAFF atau ADMIN.")
+    @Pattern(regexp = "STAFF|APPROVER|CREDIT_ADMIN|ADMIN", message = "Peran harus STAFF, APPROVER, CREDIT_ADMIN, atau ADMIN.")
     private String role;
 
     @Positive(message = "Cabang tidak valid.")

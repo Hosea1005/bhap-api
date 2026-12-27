@@ -12,6 +12,7 @@ import { staticParameters } from './simulationParameterService.js';
 import { scoreView, nasabahScoreView } from './shared/views.js';
 import { preliminaryReviewOf } from './shared/preliminaryReviewOf.js';
 import { predictApproval } from '../rules/approvalPrediction.js';
+import * as statusMachine from '../rules/statusMachine.js';
 import { rejectionSuggestions } from '../rules/rejectionSuggestions.js';
 import logger from '../utils/logger.js';
 
@@ -58,10 +59,13 @@ class ScoringService {
   async runCreditScoring({ actor, applicationsId }) {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
+    // Pengajuan cabang lain: 404 (35 §6).
+    application.assertVisibleTo(actor);
 
     // Skor adalah dasar keputusan. Menambah skor sesudah keputusan membuat
-    // skor "terbaru" berbeda dari yang dilihat pemutus.
-    if (application.isFinal()) {
+    // skor "terbaru" berbeda dari yang dilihat pemutus. isDecided, bukan
+    // isFinal: APPROVED tidak lagi final, tetapi sudah diputus.
+    if (application.isDecided()) {
       throw new InvalidStateTransitionError(application.status, APPLICATION_STATUS.UNDER_REVIEW);
     }
 
@@ -97,7 +101,7 @@ class ScoringService {
     const score = await this.scores.findLatestByApplication(applicationsId);
     if (!score) throw new NotFoundError('Pengajuan ini belum punya skor.');
     // Nasabah hanya melihat tier risiko dan DSR-nya.
-    return actor.canSeeAllApplications() ? scoreView(score) : nasabahScoreView(score);
+    return actor.isOfficer?.() ? scoreView(score) : nasabahScoreView(score);
   }
 
   /**
@@ -183,7 +187,9 @@ class ScoringService {
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
     application.assertVisibleTo(actor);
 
-    const staffView = actor.canSeeAllApplications();
+    const staffView = Boolean(actor.isOfficer?.());
+    // Nasabah tidak melihat PENDING_APPROVAL (35 §5).
+    const status = staffView ? application.status : statusMachine.statusForApplicant(application.status);
     const [params, officialScore, stats] = await Promise.all([
       this.parameters.get(),
       this.scores.findLatestByApplication(applicationsId),
@@ -203,7 +209,7 @@ class ScoringService {
 
     const riskTier = officialScore?.riskTier ?? review.estimatedRiskTier;
     const prediction = predictApproval({
-      status: application.status,
+      status,
       review,
       officialScore,
       tierStats: stats[riskTier] ?? null,
@@ -226,7 +232,7 @@ class ScoringService {
     return {
       applicationsId: application.applicationsId,
       applicationNumber: application.applicationNumber,
-      status: application.status,
+      status,
       prediction,
       review,
       officialScore: staffView ? scoreView(officialScore) : nasabahScoreView(officialScore),

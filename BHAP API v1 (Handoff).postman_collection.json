@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "42991395-9632-4ce6-8882-2e22cec8a2e0",
     "name": "BHAP API v1 (Handoff)",
-    "description": "Seluruh API BHAP sesuai **API Handoff v1.0** (A1–Q1), lewat gateway `:8080`. Nama request diawali ID handoff; yang tanpa ID berada di luar handoff.\n\n**Urutan menjalankan (Collection Runner bisa dari atas ke bawah):**\n1. *A Auth*: login andi, STAFF, ADMIN; register + login nasabah baru. Token tersimpan otomatis.\n2. *D, E, F, G*: daftar cabang/developer/properti/bunga menyimpan ID untuk request berikutnya.\n3. *I → L*: nasabah baru setuju berbagi data (C1), buat pengajuan (respons memuat ulasan awal `preliminaryReview`; I6 memberi prediksi peluang disetujui), unggah 4 dokumen (pilih berkas manual), STAFF menolak satu dokumen, nasabah unggah ulang + kirim perbaikan (J5), STAFF verifikasi semua, skor, putuskan.\n4. *Z*: logout semua.\n\nAccess token berlaku 15 menit: bila 401 TOKEN_EXPIRED, jalankan A3 atau login lagi.\nAkun contoh memakai password `rahasia123` (lihat README, `scripts/hash-password.js`).\nRequest selain GET mengubah data: pakai hanya di database development.\n\nContoh respons di setiap request adalah hasil menjalankan collection ini dari atas ke bawah di BHAP Dev.\nRincian kontrak: `docs/API-BHAP.md`.",
+    "description": "Seluruh API BHAP sesuai **API Handoff v1.0** (A1–Q1), lewat gateway `:8080`. Nama request diawali ID handoff; yang tanpa ID berada di luar handoff.\n\n**Urutan menjalankan (Collection Runner bisa dari atas ke bawah):**\n1. *A Auth*: login andi, STAFF, ADMIN, APPROVER (pemutus), CREDIT_ADMIN (Administrasi Kredit); register + login nasabah baru. Token tersimpan otomatis.\n2. *D, E, F, G*: daftar cabang/developer/properti/bunga menyimpan ID untuk request berikutnya.\n3. *I → L*: nasabah baru setuju berbagi data (C1), buat pengajuan (respons memuat ulasan awal `preliminaryReview`; I6 memberi prediksi peluang disetujui), unggah 4 dokumen (pilih berkas manual), STAFF menolak satu dokumen, nasabah unggah ulang + kirim perbaikan (J5), STAFF verifikasi semua, skor, analis merekomendasikan (L1 → `PENDING_APPROVAL`), pemutus mengembalikan lalu menyetujui (L3 → `APPROVED`).\n4. *S Akad & SPK*: Administrasi Kredit menjadwalkan akad (SPK v1), mengubah jadwal (SPK v2), nasabah melihat jadwal dan mengunduh SPK.\n5. *Z*: logout semua.\n\nAccess token berlaku 15 menit: bila 401 TOKEN_EXPIRED, jalankan A3 atau login lagi.\nAkun contoh memakai password `rahasia123` (lihat README, `scripts/hash-password.js`).\nRequest selain GET mengubah data: pakai hanya di database development.\n\nContoh respons di setiap request adalah hasil menjalankan collection ini dari atas ke bawah di BHAP Dev.\nRincian kontrak: `docs/API-BHAP.md`.\n\n**Peran baru (dokumen 33/35):** `APPROVER` dan `CREDIT_ADMIN`, keduanya terikat cabang. Akun demo `approver1@example.com` dan `adk1@example.com` (cabang 1) dari `sql/20-role-pemutus-adk.sql`. Petugas cabang hanya melihat pengajuan cabangnya (lainnya 404).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -310,6 +310,7 @@
                   "  const body = pm.response.json();",
                   "  pm.collectionVariables.set('staffToken', body.data.accessToken);",
                   "  pm.collectionVariables.set('staffRefreshToken', body.data.refreshToken);",
+                  "  pm.collectionVariables.set('staffBranchId', body.data.user.branch ? body.data.user.branch.branchesId : '');",
                   "}"
                 ]
               }
@@ -496,6 +497,208 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"user\": {\n      \"appUsersId\": 1,\n      \"name\": \"SIM Admin Utama\",\n      \"nickname\": \"Admin\",\n      \"email\": \"admin@example.com\",\n      \"role\": \"ADMIN\",\n      \"phone\": \"02150000001\",\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.176605Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-22T04:23:54.325922300Z\",\n      \"branch\": null,\n      \"invitationStatus\": null\n    },\n    \"accessToken\": \"<accessToken>\",\n    \"refreshToken\": \"<refreshToken>\",\n    \"expiresIn\": 900\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "A2 · Login APPROVER (pemutus)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300 && pm.response.text()) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('approverToken', body.data.accessToken);",
+                  "  pm.collectionVariables.set('approverRefreshToken', body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{approverEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nAkun demo dari `sql/20-role-pemutus-adk.sql`, cabang 1. Pemutus hanya melihat pengajuan cabangnya."
+          },
+          "response": [
+            {
+              "name": "200",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{approverEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                }
+              },
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"user\": {\n      \"appUsersId\": 511,\n      \"name\": \"SIM Ratna Kusuma\",\n      \"nickname\": \"Ratna\",\n      \"email\": \"approver1@example.com\",\n      \"role\": \"APPROVER\",\n      \"phone\": null,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.187944Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-22T04:23:47.320739500Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\"\n      },\n      \"invitationStatus\": null\n    },\n    \"accessToken\": \"<accessToken>\",\n    \"refreshToken\": \"<refreshToken>\",\n    \"expiresIn\": 900\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "A2 · Login CREDIT_ADMIN (Administrasi Kredit)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300 && pm.response.text()) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('creditAdminToken', body.data.accessToken);",
+                  "  pm.collectionVariables.set('creditAdminRefreshToken', body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{creditAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**A2** · `POST /auth/login`\n\n**Peran:** Publik\n\nAkun demo dari `sql/20-role-pemutus-adk.sql`, cabang 1. Menjadwalkan akad dan menerbitkan SPK."
+          },
+          "response": [
+            {
+              "name": "200",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{creditAdminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                }
+              },
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"user\": {\n      \"appUsersId\": 512,\n      \"name\": \"SIM Sinta Maharani\",\n      \"nickname\": \"Sinta\",\n      \"email\": \"adk1@example.com\",\n      \"role\": \"CREDIT_ADMIN\",\n      \"phone\": null,\n      \"isActive\": true,\n      \"createdAt\": \"2026-12-02T02:05:34.187944Z\",\n      \"updatedAt\": null,\n      \"dataConsentAt\": null,\n      \"preferredBranch\": null,\n      \"lastLoginAt\": \"2026-12-22T04:23:47.320739500Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\"\n      },\n      \"invitationStatus\": null\n    },\n    \"accessToken\": \"<accessToken>\",\n    \"refreshToken\": \"<refreshToken>\",\n    \"expiresIn\": 900\n  }\n}"
             }
           ]
         },
@@ -827,7 +1030,11 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code < 300 && pm.response.text()) {",
                   "  const body = pm.response.json();",
-                  "  pm.collectionVariables.set('branchId', body.data[0].branchesId);",
+                  "  // Petugas hanya melihat pengajuan cabangnya (404 untuk cabang lain), jadi",
+                  "  // pengajuan contoh dibuat di cabang STAFF yang login (cabang 1 di data demo).",
+                  "  const staffBranch = pm.collectionVariables.get('staffBranchId');",
+                  "  const mine = body.data.find((b) => String(b.branchesId) === String(staffBranch));",
+                  "  pm.collectionVariables.set('branchId', (mine || body.data[0]).branchesId);",
                   "}"
                 ]
               }
@@ -1905,7 +2112,7 @@
                 "users"
               ]
             },
-            "description": "**B6** · `POST /users`\n\n**Peran:** ADMIN\n\n`role` STAFF|ADMIN; `branchesId` wajib untuk STAFF. Tanpa `password` → `invitationStatus: PENDING` (email undangan belum ada, T12)."
+            "description": "**B6** · `POST /users`\n\n**Peran:** ADMIN\n\n`role` STAFF|ADMIN; `branchesId` wajib untuk STAFF. Tanpa `password` → `invitationStatus: PENDING` (email undangan belum ada, T12).\n\n`role`: STAFF, APPROVER, CREDIT_ADMIN, ADMIN. STAFF/APPROVER/CREDIT_ADMIN wajib `branchesId` (400 field `branchesId`)."
           },
           "response": [
             {
@@ -2011,7 +2218,7 @@
                 "{{newUserId}}"
               ]
             },
-            "description": "**B7** · `PATCH /users/:newUserId`\n\n**Peran:** ADMIN\n\nField opsional, minimal satu. Perubahan peran dicatat di audit log."
+            "description": "**B7** · `PATCH /users/:newUserId`\n\n**Peran:** ADMIN\n\nField opsional, minimal satu. Perubahan peran dicatat di audit log.\n\n`role`: STAFF, APPROVER, CREDIT_ADMIN, ADMIN. Petugas cabang wajib punya cabang."
           },
           "response": [
             {
@@ -6455,7 +6662,7 @@
                 }
               ]
             },
-            "description": "**I2** · `GET /applications`\n\n**Peran:** NASABAH (miliknya)"
+            "description": "**I2** · `GET /applications`\n\n**Peran:** NASABAH (miliknya)\n\n`PENDING_APPROVAL` tampil sebagai `UNDER_REVIEW`; filter `status=UNDER_REVIEW` ikut mencakup pengajuan yang sedang di pemutus."
           },
           "response": [
             {
@@ -6590,7 +6797,7 @@
                 }
               ]
             },
-            "description": "**I2** · `GET /applications`\n\n**Peran:** STAFF, ADMIN"
+            "description": "**I2** · `GET /applications`\n\n**Peran:** STAFF, APPROVER, CREDIT_ADMIN (cabangnya), ADMIN (semua)\n\nPetugas menerima tambahan per baris: `riskTier`, `approverRevisionCount`, `submittedForApprovalAt`, `decidedByRole` (hanya bila sudah diputus), `propertyUnavailable`. Semua role menerima `akadScheduledAt`.\n\n`sort` baru: `submittedForApprovalAt`, `-submittedForApprovalAt` (antrean pemutus), `akadScheduledAt`, `-akadScheduledAt` (antrean Administrasi Kredit)."
           },
           "response": [
             {
@@ -6719,7 +6926,7 @@
                 "{{applicationId}}"
               ]
             },
-            "description": "**I3** · `GET /applications/:applicationId`\n\n**Peran:** Pemilik, STAFF, ADMIN\n\nSTAFF juga menerima `applicant.identity` (NIK tersamar). Bukan pemilik → 404.\n\n`preliminaryReview` sama dengan di I1, dihitung ulang dari data pengajuan (usia pada tanggal pengajuan, batas DSR saat ini). STAFF/ADMIN juga menerima `estimatedScore` dan `breakdown`; nasabah tidak. `null` bila data pengajuan lama tidak lengkap."
+            "description": "**I3** · `GET /applications/:applicationId`\n\n**Peran:** pemilik, petugas cabangnya (STAFF, APPROVER, CREDIT_ADMIN), ADMIN\n\nSTAFF dan APPROVER juga menerima `applicant.identity` (NIK tersamar). Bukan pemilik / cabang lain → 404.\n\n`decision` ditentukan per status dan sama untuk semua role (disetujui: plafon & cicilan; ditolak: alasan & saran; DOCUMENT_REVISION: permintaan analis; lainnya `null`). Catatan analis dan pemutus hanya ada di objek `internal` (petugas saja): `recommendation`, `approverNote`, `approverRevisionCount`, `submittedForApprovalAt`, `decidedBy`, `propertyUnavailable`. Nasabah tidak pernah melihat `PENDING_APPROVAL`.\n\n`preliminaryReview` sama dengan di I1, dihitung ulang dari data pengajuan (usia pada tanggal pengajuan, batas DSR saat ini). STAFF/ADMIN juga menerima `estimatedScore` dan `breakdown`; nasabah tidak. `null` bila data pengajuan lama tidak lengkap."
           },
           "response": [
             {
@@ -9003,7 +9210,7 @@
                 "documents"
               ]
             },
-            "description": "**J2** · `GET /applications/:applicationId/documents`\n\n**Peran:** Pemilik, STAFF"
+            "description": "**J2** · `GET /applications/:applicationId/documents`\n\n**Peran:** Pemilik, STAFF, APPROVER, CREDIT_ADMIN (cabangnya; APPROVER dan CREDIT_ADMIN baca saja)"
           },
           "response": [
             {
@@ -9075,7 +9282,7 @@
                 "file"
               ]
             },
-            "description": "**J3** · `GET /applications/:applicationId/documents/:docKTPId/file`\n\n**Peran:** Pemilik, STAFF\n\nMengembalikan berkas (bukan JSON)."
+            "description": "**J3** · `GET /applications/:applicationId/documents/:docKTPId/file`\n\n**Peran:** Pemilik, STAFF, APPROVER, CREDIT_ADMIN (cabangnya; APPROVER dan CREDIT_ADMIN baca saja)\n\nMengembalikan berkas (bukan JSON)."
           },
           "response": [
             {
@@ -10830,14 +11037,15 @@
           ]
         },
         {
-          "name": "L1 · Putuskan: setujui",
+          "name": "L1 · Analis: rekomendasikan ke pemutus",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Menunggu pemutus', () => pm.expect(pm.response.json().data.status).to.eql('PENDING_APPROVAL'));"
                 ]
               }
             }
@@ -10862,7 +11070,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman.\"\n}",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman. Rekomendasi disetujui.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -10880,7 +11088,7 @@
                 "decision"
               ]
             },
-            "description": "**L1** · `POST /applications/:applicationId/decision`\n\n**Peran:** STAFF\n\nHanya di status UNDER_REVIEW. `approvedAmount` opsional (default plafon pengajuan, tidak boleh melebihinya).\n\nTolak: `{\"action\":\"REJECT\",\"notes\":\"DSR melebihi batas.\"}`\n\nMinta perbaikan: `{\"action\":\"REQUEST_REVISION\",\"notes\":\"Slip gaji kurang jelas.\",\"requestedDocs\":[{\"docType\":\"SLIP_GAJI\",\"reason\":\"Foto buram.\"}],\"dueDate\":\"2026-12-20\"}`\n\nCatatan wajib (min 5 karakter) untuk REJECT dan REQUEST_REVISION, juga untuk APPROVE bila risiko HIGH. ADMIN → 403."
+            "description": "**L1** · `POST /applications/:applicationId/decision`\n\n**Peran:** STAFF (cabangnya)\n\n`APPROVE` sekarang berarti **rekomendasi**: `UNDER_REVIEW → PENDING_APPROVAL`, `decidedAt` tetap `null`, tanpa plafon dan tanpa cek kuota (kuota dicek pemutus di L3). `approvedAmount` dari klien lama diabaikan. Nasabah tidak diberi tahu.\n\n`notes` wajib untuk **semua** aksi, minimal 5 karakter. APPROVE tanpa catatan → 400 \"Tulis catatan rekomendasi untuk pemutus, minimal 5 karakter.\"\n\nTolak: `{\"action\":\"REJECT\",\"notes\":\"DSR melebihi batas.\"}` (boleh dari SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW; tidak dari PENDING_APPROVAL).\n\nMinta perbaikan dokumen: `{\"action\":\"REQUEST_REVISION\",\"notes\":\"Slip gaji kurang jelas.\",\"requestedDocs\":[{\"docType\":\"SLIP_GAJI\",\"reason\":\"Foto buram.\"}],\"dueDate\":\"2026-12-20\"}`\n\nCabang lain → 404. Bukan UNDER_REVIEW → 409. ADMIN/APPROVER → 403."
           },
           "response": [
             {
@@ -10905,7 +11113,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman.\"\n}",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman. Rekomendasi disetujui.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10934,10 +11142,373 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"APPROVED\",\n    \"decidedAt\": \"2026-12-22T04:25:02.400Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"PENDING_APPROVAL\",\n    \"decidedAt\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "I2 · Antrean pemutus (PENDING_APPROVAL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{approverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications?status=PENDING_APPROVAL&sort=submittedForApprovalAt&page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING_APPROVAL"
+                },
+                {
+                  "key": "sort",
+                  "value": "submittedForApprovalAt"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "**I2** · `GET /applications`\n\n**Peran:** APPROVER (cabangnya)\n\nAntrean pemutus, yang paling lama menunggu di atas. Baris memuat `riskTier`, `approverRevisionCount` (berapa kali sudah dikembalikan), `submittedForApprovalAt`, `propertyUnavailable`."
+          },
+          "response": []
+        },
+        {
+          "name": "I3 · Detail pengajuan (pemutus, dengan internal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Objek internal ada', () => pm.expect(pm.response.json().data.internal).to.include.keys('recommendation', 'approverNote', 'approverRevisionCount', 'submittedForApprovalAt', 'decidedBy', 'propertyUnavailable'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{approverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "**I3** · `GET /applications/:applicationId`\n\n**Peran:** APPROVER (cabangnya)\n\nPemutus membaca rekomendasi analis di `internal.recommendation` (teks, waktu, nama analis) sebelum memutus. Status asli `PENDING_APPROVAL` terlihat."
+          },
+          "response": []
+        },
+        {
+          "name": "I3 · Detail pengajuan (nasabah, saat di pemutus)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nasabah melihat UNDER_REVIEW, tanpa internal', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.application.status).to.eql('UNDER_REVIEW');",
+                  "  pm.expect(d.internal).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicantToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "**I3** · `GET /applications/:applicationId`\n\n**Peran:** NASABAH (pemilik)\n\nSelama di pemutus, nasabah melihat `UNDER_REVIEW`. Tidak ada `internal`, `decision` bernilai `null`, catatan analis/pemutus tidak ikut."
+          },
+          "response": []
+        },
+        {
+          "name": "L3 · Pemutus: kembalikan ke analis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status UNDER_REVIEW', () => pm.expect(pm.response.json().data.status).to.eql('UNDER_REVIEW'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{approverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "approval"
+              ]
+            },
+            "description": "**L3** · `POST /applications/:applicationId/approval`\n\n**Peran:** APPROVER (cabangnya)\n\nHanya untuk pengajuan `PENDING_APPROVAL`.\n\n| action | hasil | notes |\n| --- | --- | --- |\n| `APPROVE` | `APPROVED`, `decidedAt` diisi, plafon = pinjaman yang diajukan, kuota unit dikunci (unit terakhir → properti `SOLD`) | opsional; wajib ≥ 5 bila risiko HIGH |\n| `REQUEST_REVISION` | kembali ke `UNDER_REVIEW` (ke analis), `approverRevisionCount` + 1, nasabah tidak diberi tahu | wajib ≥ 10 |\n| `REJECT` | `REJECTED`, `decidedAt` diisi, saran untuk nasabah | wajib ≥ 5 |\n\nUrutan cek: role (403) → body (400) → ada & cabangnya (404) → status (409) → bukan analis pemberi rekomendasi (403 `SAME_REVIEWER`) → catatan risiko HIGH (400) → kuota (422).\n\nDua pemutus bersamaan: yang kalah 409 \"Pengajuan ini sudah diputus pemutus lain. Muat ulang halaman.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"REQUEST_REVISION\",\n  \"notes\": \"Mohon cek ulang slip gaji bulan terakhir.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"REQUEST_REVISION\",\n  \"notes\": \"Mohon cek ulang slip gaji bulan terakhir.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"UNDER_REVIEW\",\n    \"decidedAt\": null\n  }\n}"
             },
             {
-              "name": "422 UNIT_QUOTA_EXHAUSTED (unit habis saat disetujui)",
+              "name": "400 VALIDATION_FAILED (catatan kurang dari 10 karakter)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"REQUEST_REVISION\",\n  \"notes\": \"cek lagi\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Data yang dikirim tidak valid.\",\n    \"details\": [\n      {\n        \"field\": \"notes\",\n        \"issue\": \"too_small\",\n        \"message\": \"Tulis apa yang perlu dicek analis, minimal 10 karakter.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "L1 · Analis: rekomendasikan ulang",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Menunggu pemutus', () => pm.expect(pm.response.json().data.status).to.eql('PENDING_APPROVAL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Slip gaji sudah dicek ulang, sesuai. Tetap direkomendasikan.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "decision"
+              ]
+            },
+            "description": "**L1** · `POST /applications/:applicationId/decision`\n\n**Peran:** STAFF (cabangnya)\n\n`APPROVE` sekarang berarti **rekomendasi**: `UNDER_REVIEW → PENDING_APPROVAL`, `decidedAt` tetap `null`, tanpa plafon dan tanpa cek kuota (kuota dicek pemutus di L3). `approvedAmount` dari klien lama diabaikan. Nasabah tidak diberi tahu.\n\n`notes` wajib untuk **semua** aksi, minimal 5 karakter. APPROVE tanpa catatan → 400 \"Tulis catatan rekomendasi untuk pemutus, minimal 5 karakter.\"\n\nTolak: `{\"action\":\"REJECT\",\"notes\":\"DSR melebihi batas.\"}` (boleh dari SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW; tidak dari PENDING_APPROVAL).\n\nMinta perbaikan dokumen: `{\"action\":\"REQUEST_REVISION\",\"notes\":\"Slip gaji kurang jelas.\",\"requestedDocs\":[{\"docType\":\"SLIP_GAJI\",\"reason\":\"Foto buram.\"}],\"dueDate\":\"2026-12-20\"}`\n\nCabang lain → 404. Bukan UNDER_REVIEW → 409. ADMIN/APPROVER → 403."
+          },
+          "response": [
+            {
+              "name": "200 OK",
               "originalRequest": {
                 "auth": {
                   "type": "bearer",
@@ -10958,7 +11529,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Dokumen lengkap, DSR aman.\"\n}",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Slip gaji sudah dicek ulang, sesuai. Tetap direkomendasikan.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10977,6 +11548,328 @@
                   ]
                 }
               },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"PENDING_APPROVAL\",\n    \"decidedAt\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "L3 · Pemutus: setujui",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status APPROVED', () => pm.expect(pm.response.json().data.status).to.eql('APPROVED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{approverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "approval"
+              ]
+            },
+            "description": "**L3** · `POST /applications/:applicationId/approval`\n\n**Peran:** APPROVER (cabangnya)\n\nHanya untuk pengajuan `PENDING_APPROVAL`.\n\n| action | hasil | notes |\n| --- | --- | --- |\n| `APPROVE` | `APPROVED`, `decidedAt` diisi, plafon = pinjaman yang diajukan, kuota unit dikunci (unit terakhir → properti `SOLD`) | opsional; wajib ≥ 5 bila risiko HIGH |\n| `REQUEST_REVISION` | kembali ke `UNDER_REVIEW` (ke analis), `approverRevisionCount` + 1, nasabah tidak diberi tahu | wajib ≥ 10 |\n| `REJECT` | `REJECTED`, `decidedAt` diisi, saran untuk nasabah | wajib ≥ 5 |\n\nUrutan cek: role (403) → body (400) → ada & cabangnya (404) → status (409) → bukan analis pemberi rekomendasi (403 `SAME_REVIEWER`) → catatan risiko HIGH (400) → kuota (422).\n\nDua pemutus bersamaan: yang kalah 409 \"Pengajuan ini sudah diputus pemutus lain. Muat ulang halaman.\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"APPROVED\",\n    \"decidedAt\": \"2026-12-22T04:30:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "403 SAME_REVIEWER (pemutus = analis pemberi rekomendasi)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"SAME_REVIEWER\",\n    \"message\": \"Kamu yang merekomendasikan pengajuan ini, jadi keputusannya harus diambil pemutus lain.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "409 INVALID_STATE_TRANSITION (tidak menunggu pemutus)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Pengajuan ini tidak sedang menunggu keputusan pemutus.\",\n    \"details\": {\n      \"from\": \"APPROVED\",\n      \"to\": \"APPROVED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (risiko HIGH tanpa catatan)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Menyetujui pengajuan berisiko tinggi wajib disertai catatan, minimal 5 karakter.\",\n    \"details\": [\n      {\n        \"field\": \"notes\",\n        \"issue\": \"required\",\n        \"message\": \"Menyetujui pengajuan berisiko tinggi wajib disertai catatan, minimal 5 karakter.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "422 UNIT_QUOTA_EXHAUSTED (unit habis saat disetujui)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/approval",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "approval"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"APPROVE\",\n  \"notes\": \"Disetujui sesuai rekomendasi analis.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
               "status": "Unprocessable Entity",
               "code": 422,
               "_postman_previewlanguage": "json",
@@ -10987,7 +11880,1031 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"error\": {\n    \"code\": \"UNIT_QUOTA_EXHAUSTED\",\n    \"message\": \"Unit properti ini sudah habis terjual.\",\n    \"details\": {\n      \"propertiesId\": 244,\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 0\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+              "body": "{\n  \"error\": {\n    \"code\": \"UNIT_QUOTA_EXHAUSTED\",\n    \"message\": \"Unit properti ini sudah habis terjual.\",\n    \"details\": {\n      \"propertiesId\": 247,\n      \"unitQuota\": 10,\n      \"unitsRemaining\": 0\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "S Akad & SPK (Administrasi Kredit)",
+      "description": "Endpoint R1–R4 di dokumen 35 (diberi awalan **AK** di sini supaya tidak tertukar dengan folder *R Pengumuman*).\n\nAlur: `APPROVED → AKAD_SCHEDULED` (AK1, SPK v1) → ubah jadwal (AK2, SPK versi baru) → `COMPLETED` (AK2 COMPLETE, mulai tanggal akad).\n\nAturan waktu (WIB): minimal H+3 (tanggal, bukan 72 jam), Senin–Jumat, 08.00–15.00 (15.00 tepat boleh). Libur nasional tidak dicek. `decidedAt` tidak berubah sejak disetujui pemutus.",
+      "item": [
+        {
+          "name": "I2 · Antrean Administrasi Kredit (APPROVED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creditAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications?status=APPROVED,AKAD_SCHEDULED&sort=akadScheduledAt&page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "APPROVED,AKAD_SCHEDULED"
+                },
+                {
+                  "key": "sort",
+                  "value": "akadScheduledAt"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "**I2** · `GET /applications`\n\n**Peran:** CREDIT_ADMIN (cabangnya)\n\n`APPROVED` = belum dijadwalkan; `AKAD_SCHEDULED` urut jadwal terdekat (`akadScheduledAt`)."
+          },
+          "response": []
+        },
+        {
+          "name": "AK1 · Jadwalkan akad (R1)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Waktu akad yang sah dihitung dari hari ini (WIB).",
+                  "const WIB = 7 * 3600 * 1000;",
+                  "const pad = (n) => String(n).padStart(2, \"0\");",
+                  "const nextWorkday = (fromMs, days) => {",
+                  "  const d = new Date(fromMs + WIB + days * 86400000);",
+                  "  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);",
+                  "  return d;",
+                  "};",
+                  "const fmt = (d, hh) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${hh}:00:00+07:00`;",
+                  "const first = nextWorkday(Date.now(), 3);",
+                  "const second = nextWorkday(first.getTime() - WIB, 1);",
+                  "pm.collectionVariables.set('akadScheduledAt', fmt(first, '10'));",
+                  "pm.collectionVariables.set('akadRescheduledAt', fmt(second, '13'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('SPK versi 1', () => pm.expect(pm.response.json().data.creditLetter.version).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creditAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "akad"
+              ]
+            },
+            "description": "**R1** · `POST /applications/:applicationId/akad`\n\n**Peran:** CREDIT_ADMIN (cabangnya)\n\nHanya dari `APPROVED`. Hasil: `AKAD_SCHEDULED`, jadwal `ACTIVE`, SPK versi 1 (PDF). Nasabah mendapat email dan notifikasi in-app berisi waktu dan cabang.\n\nBody: `scheduledAt` ISO-8601 **dengan zona waktu** (mis. `2026-12-28T10:00:00+07:00`), `branchesId` (cabang aktif), `notaryName` 3–150, `notes` 5–1000 (dibaca nasabah).\n\nPre-request script mengisi `akadScheduledAt` dengan hari kerja pertama ≥ H+3 pukul 10.00 WIB.\n\nGagal: 404 (cabang lain), 409 (bukan APPROVED / sudah dijadwalkan), 400 field `scheduledAt` (aturan waktu) atau `branchesId` (cabang tidak aktif).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"AKAD_SCHEDULED\",\n    \"current\": {\n      \"akadSchedulesId\": 1,\n      \"scheduledAt\": \"2026-12-28T03:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"ACTIVE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": null,\n      \"createdByName\": \"SIM Sinta Maharani\"\n    },\n    \"history\": [],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 1,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (kurang dari H+3)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Jadwal akad minimal 3 hari dari hari ini.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid\",\n        \"message\": \"Jadwal akad minimal 3 hari dari hari ini.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (Sabtu/Minggu)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Akad hanya bisa dijadwalkan Senin sampai Jumat.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid\",\n        \"message\": \"Akad hanya bisa dijadwalkan Senin sampai Jumat.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "400 VALIDATION_FAILED (di luar 08.00–15.00 WIB)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Akad hanya bisa dijadwalkan pukul 08.00 sampai 15.00 WIB.\",\n    \"details\": [\n      {\n        \"field\": \"scheduledAt\",\n        \"issue\": \"invalid\",\n        \"message\": \"Akad hanya bisa dijadwalkan pukul 08.00 sampai 15.00 WIB.\"\n      }\n    ],\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "409 INVALID_STATE_TRANSITION (bukan APPROVED)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledAt\": \"{{akadScheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Akad hanya bisa dijadwalkan untuk pengajuan yang sudah disetujui dan belum dijadwalkan.\",\n    \"details\": {\n      \"from\": \"AKAD_SCHEDULED\",\n      \"to\": \"AKAD_SCHEDULED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "AK3 · Lihat jadwal akad (petugas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creditAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "akad"
+              ]
+            },
+            "description": "**R3** · `GET /applications/:applicationId/akad`\n\n**Peran:** semua role yang boleh melihat pengajuan ini\n\nBentuk `AkadDetail`: `applicationsId`, `status`, `current` (jadwal ACTIVE, atau DONE setelah selesai; `null` bila belum dijadwalkan), `history` (jadwal lama, terbaru dulu), `creditLetter` (`letterNumber`, `version`, `generatedAt`, atau `null`)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"AKAD_SCHEDULED\",\n    \"current\": {\n      \"akadSchedulesId\": 1,\n      \"scheduledAt\": \"2026-12-28T03:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"ACTIVE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": null,\n      \"createdByName\": \"SIM Sinta Maharani\"\n    },\n    \"history\": [],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 1,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "AK2 · Ubah jadwal akad (R2 RESCHEDULE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('SPK versi 2', () => pm.expect(pm.response.json().data.creditLetter.version).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creditAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "akad"
+              ]
+            },
+            "description": "**R2** · `PATCH /applications/:applicationId/akad`\n\n**Peran:** CREDIT_ADMIN (cabangnya)\n\n`action: \"RESCHEDULE\"`: kirim ulang semua field R1 + `reason` 5–500. Jadwal lama menjadi `RESCHEDULED`, jadwal baru `ACTIVE`, SPK versi berikutnya.\n\nBila `scheduledAt` sama dengan jadwal berlaku (dibandingkan sebagai waktu), aturan H+3/hari kerja/jam **tidak** diperiksa, jadi salah ketik notaris atau catatan tetap bisa diperbaiki menjelang akad. Nasabah hanya diberi tahu bila waktu atau cabang berubah.\n\nGagal: 409 bila bukan `AKAD_SCHEDULED`, 400 aturan waktu seperti R1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"RESCHEDULE\",\n  \"scheduledAt\": \"{{akadRescheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n  \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"RESCHEDULE\",\n  \"scheduledAt\": \"{{akadRescheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n  \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"AKAD_SCHEDULED\",\n    \"current\": {\n      \"akadSchedulesId\": 2,\n      \"scheduledAt\": \"2026-12-29T06:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"ACTIVE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\",\n      \"createdByName\": \"SIM Sinta Maharani\"\n    },\n    \"history\": [\n      {\n        \"akadSchedulesId\": 1,\n        \"scheduledAt\": \"2026-12-28T03:00:00.000Z\",\n        \"branch\": {\n          \"branchesId\": 1,\n          \"name\": \"KC Bekasi (dummy)\",\n          \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n          \"city\": \"Bekasi\",\n          \"latitude\": -6.2486,\n          \"longitude\": 106.9919\n        },\n        \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n        \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n        \"status\": \"RESCHEDULED\",\n        \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n        \"reason\": null,\n        \"createdByName\": \"SIM Sinta Maharani\"\n      }\n    ],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 2,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+            },
+            {
+              "name": "409 INVALID_STATE_TRANSITION (belum dijadwalkan)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"RESCHEDULE\",\n  \"scheduledAt\": \"{{akadRescheduledAt}}\",\n  \"branchesId\": {{branchId}},\n  \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n  \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n  \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_STATE_TRANSITION\",\n    \"message\": \"Pengajuan ini tidak sedang menunggu akad.\",\n    \"details\": {\n      \"from\": \"APPROVED\",\n      \"to\": \"APPROVED\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "AK3 · Lihat jadwal akad (nasabah)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tanpa riwayat & nama petugas', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.history).to.eql([]);",
+                  "  pm.expect(d.current.createdByName).to.eql(null);",
+                  "  pm.expect(d.current.reason).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicantToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "akad"
+              ]
+            },
+            "description": "**R3** · `GET /applications/:applicationId/akad`\n\n**Peran:** NASABAH (pemilik)\n\nNasabah: `history` selalu `[]`, `reason` dan `createdByName` `null`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"AKAD_SCHEDULED\",\n    \"current\": {\n      \"akadSchedulesId\": 2,\n      \"scheduledAt\": \"2026-12-29T06:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"ACTIVE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": null,\n      \"createdByName\": null\n    },\n    \"history\": [],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 2,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "AK4 · Unduh SPK (R4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicantToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/credit-letter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "credit-letter"
+              ]
+            },
+            "description": "**R4** · `GET /applications/:applicationId/credit-letter`\n\n**Peran:** Pemilik, STAFF, APPROVER, CREDIT_ADMIN (cabangnya). ADMIN → 403.\n\nIsi PDF SPK versi terbaru (`Content-Type: application/pdf`, `Content-Disposition: inline; filename=\"SPK-…-v2.pdf\"`, `Cache-Control: private, no-store`). Belum terbit → 404.\n\nSPK adalah dokumen prototipe, bukan dokumen resmi BNI."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/credit-letter",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "credit-letter"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/pdf"
+                },
+                {
+                  "key": "content-disposition",
+                  "value": "inline; filename=\"SPK-2026-00184-v2.pdf\""
+                }
+              ],
+              "cookie": [],
+              "body": "(berkas application/pdf)"
+            },
+            {
+              "name": "404 NOT_FOUND (SPK belum terbit)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/credit-letter",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "credit-letter"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"SPK belum diterbitkan.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "AK2 · Tandai akad selesai (R2 COMPLETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Jadwal contoh selalu di masa depan, jadi di run otomatis jawabannya 422.",
+                  "pm.test('HTTP 200 atau 422 (belum tanggal akad)', () => pm.expect([200, 422].includes(pm.response.code)).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creditAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{applicationId}}",
+                "akad"
+              ]
+            },
+            "description": "**R2** · `PATCH /applications/:applicationId/akad` `{\"action\":\"COMPLETE\"}`\n\n**Peran:** CREDIT_ADMIN (cabangnya)\n\nBoleh mulai tanggal akad (WIB), tidak harus menunggu jamnya. Hasil: jadwal `DONE`, status `COMPLETED` (final), nasabah diberi tahu. Sebelum tanggal akad → 422.\n\nKarena AK1 selalu menjadwalkan minimal H+3, run otomatis collection ini mendapat 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"COMPLETE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"COMPLETE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"applicationsId\": 184,\n    \"status\": \"COMPLETED\",\n    \"current\": {\n      \"akadSchedulesId\": 2,\n      \"scheduledAt\": \"2026-12-29T06:00:00.000Z\",\n      \"branch\": {\n        \"branchesId\": 1,\n        \"name\": \"KC Bekasi (dummy)\",\n        \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n        \"city\": \"Bekasi\",\n        \"latitude\": -6.2486,\n        \"longitude\": 106.9919\n      },\n      \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n      \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n      \"status\": \"DONE\",\n      \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n      \"reason\": \"Nasabah berhalangan, minta mundur satu hari.\",\n      \"createdByName\": \"SIM Sinta Maharani\"\n    },\n    \"history\": [\n      {\n        \"akadSchedulesId\": 1,\n        \"scheduledAt\": \"2026-12-28T03:00:00.000Z\",\n        \"branch\": {\n          \"branchesId\": 1,\n          \"name\": \"KC Bekasi (dummy)\",\n          \"address\": \"Jl. Ahmad Yani No. 1, Bekasi Selatan\",\n          \"city\": \"Bekasi\",\n          \"latitude\": -6.2486,\n          \"longitude\": 106.9919\n        },\n        \"notaryName\": \"Notaris Hadi Prasetyo, S.H., M.Kn.\",\n        \"notes\": \"Bawa KTP, KK, dan buku nikah asli. Datang 15 menit lebih awal.\",\n        \"status\": \"RESCHEDULED\",\n        \"createdAt\": \"2026-12-22T04:35:00.000Z\",\n        \"reason\": null,\n        \"createdByName\": \"SIM Sinta Maharani\"\n      }\n    ],\n    \"creditLetter\": {\n      \"letterNumber\": \"SPK-2026-00184\",\n      \"version\": 2,\n      \"generatedAt\": \"2026-12-22T04:35:00.000Z\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 BUSINESS_RULE_VIOLATED (belum tanggal akad)",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/applications/{{applicationId}}/akad",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "applications",
+                    "{{applicationId}}",
+                    "akad"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"COMPLETE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"BUSINESS_RULE_VIOLATED\",\n    \"message\": \"Akad baru bisa ditandai selesai mulai Selasa, 29 Desember 2026.\",\n    \"details\": {\n      \"field\": \"action\"\n    },\n    \"traceId\": \"<traceId>\"\n  }\n}"
             }
           ]
         }
@@ -11034,7 +12951,7 @@
                 "timeline"
               ]
             },
-            "description": "**M1** · `GET /applications/:applicationId/timeline`\n\n**Peran:** Pemilik, STAFF, ADMIN"
+            "description": "**M1** · `GET /applications/:applicationId/timeline`\n\n**Peran:** pemilik, petugas cabangnya (STAFF, APPROVER, CREDIT_ADMIN), ADMIN\n\nNasabah tidak melihat bolak-balik analis ↔ pemutus (perpindahan ke/dari `PENDING_APPROVAL`), baris aktivitas, maupun catatan persetujuan."
           },
           "response": [
             {
@@ -11865,7 +13782,7 @@
                 }
               ]
             },
-            "description": "**O1** · `GET /dashboard/summary`\n\n**Peran:** STAFF, ADMIN\n\n`approvalRate` persen 1 desimal, null bila belum ada keputusan."
+            "description": "**O1** · `GET /dashboard/summary`\n\n**Peran:** STAFF, APPROVER, CREDIT_ADMIN (angka cabangnya saja), ADMIN (semua)\n\n`approvalRate` persen 1 desimal, null bila belum ada keputusan.\n\nTambahan: `pendingApproval`, `returnedByApprover`, `akadScheduled`, `completed`. `approved` dan `approvalRate` menghitung APPROVED + AKAD_SCHEDULED + COMPLETED."
           },
           "response": [
             {
@@ -11962,7 +13879,7 @@
                 "by-city"
               ]
             },
-            "description": "**O2** · `GET /dashboard/by-city`\n\n**Peran:** STAFF, ADMIN"
+            "description": "**O2** · `GET /dashboard/by-city`\n\n**Peran:** STAFF, APPROVER, CREDIT_ADMIN (angka cabangnya saja), ADMIN (semua)"
           },
           "response": [
             {
@@ -12041,7 +13958,7 @@
                 "attention"
               ]
             },
-            "description": "**O3** · `GET /dashboard/attention`\n\n**Peran:** ADMIN"
+            "description": "**O3** · `GET /dashboard/attention`\n\n**Peran:** ADMIN\n\nTipe baru: `NO_ACTIVE_APPROVER`, `NO_ACTIVE_CREDIT_ADMIN` (cabang aktif tanpa akun aktif role itu; tautan `/admin/pengguna`)."
           },
           "response": [
             {
@@ -12120,7 +14037,7 @@
                 "by-branch"
               ]
             },
-            "description": "**O4** · `GET /dashboard/by-branch`\n\n**Peran:** STAFF, ADMIN"
+            "description": "**O4** · `GET /dashboard/by-branch`\n\n**Peran:** STAFF, APPROVER, CREDIT_ADMIN (angka cabangnya saja), ADMIN (semua)"
           },
           "response": [
             {
@@ -13480,6 +15397,216 @@
           ]
         },
         {
+          "name": "A4 · Logout APPROVER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{approverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{approverRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "**A4** · `POST /auth/logout`\n\n**Peran:** Semua peran"
+          },
+          "response": [
+            {
+              "name": "204",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{approverToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{approverRefreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "logout"
+                  ]
+                }
+              },
+              "status": "",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "A4 · Logout CREDIT_ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creditAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{creditAdminRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "**A4** · `POST /auth/logout`\n\n**Peran:** Semua peran"
+          },
+          "response": [
+            {
+              "name": "204",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creditAdminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{creditAdminRefreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "logout"
+                  ]
+                }
+              },
+              "status": "",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
           "name": "A4 · Logout ADMIN",
           "event": [
             {
@@ -13617,6 +15744,14 @@
       "value": "admin@example.com"
     },
     {
+      "key": "approverEmail",
+      "value": "approver1@example.com"
+    },
+    {
+      "key": "creditAdminEmail",
+      "value": "adk1@example.com"
+    },
+    {
       "key": "nasabahToken",
       "value": ""
     },
@@ -13649,6 +15784,22 @@
       "value": ""
     },
     {
+      "key": "approverToken",
+      "value": ""
+    },
+    {
+      "key": "approverRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "creditAdminToken",
+      "value": ""
+    },
+    {
+      "key": "creditAdminRefreshToken",
+      "value": ""
+    },
+    {
       "key": "applicantEmail",
       "value": ""
     },
@@ -13666,6 +15817,10 @@
     },
     {
       "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "staffBranchId",
       "value": ""
     },
     {
@@ -13754,6 +15909,14 @@
     },
     {
       "key": "announcementId",
+      "value": ""
+    },
+    {
+      "key": "akadScheduledAt",
+      "value": ""
+    },
+    {
+      "key": "akadRescheduledAt",
       "value": ""
     }
   ]

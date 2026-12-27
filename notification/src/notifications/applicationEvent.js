@@ -11,7 +11,12 @@ const STATUSES = [
   'DOCUMENT_REVISION',
   'CREDIT_SCORING',
   'UNDER_REVIEW',
+  // Menunggu pemutus kredit. bhap-api tidak mengirim event untuk perpindahan
+  // ke/dari status ini, tetapi tetap diterima supaya tidak masuk DLQ.
+  'PENDING_APPROVAL',
   'APPROVED',
+  'AKAD_SCHEDULED',
+  'COMPLETED',
   'REJECTED',
 ];
 
@@ -29,6 +34,15 @@ const applicationStatusChanged = z.object({
     toStatus: z.enum(STATUSES),
     // Diisi saat toStatus DOCUMENT_REVISION (YYYY-MM-DD).
     revisionDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    // Diisi saat toStatus AKAD_SCHEDULED (dijadwalkan atau diubah). Event lama
+    // tanpa field ini tetap sah.
+    akad: z
+      .object({
+        scheduledAt: z.string().datetime({ offset: true }),
+        branchName: z.string().min(1).max(150),
+      })
+      .nullable()
+      .optional(),
     applicant: z.object({
       appUsersId: z.number().int().positive(),
       name: z.string().min(1).max(150),

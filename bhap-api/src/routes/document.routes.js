@@ -6,7 +6,7 @@ import * as S from '../validators/index.js';
 import { UPLOAD } from '../config/http.js';
 import { ROLES } from '../constants.js';
 
-const { STAFF, NASABAH } = ROLES;
+const { STAFF, APPROVER, CREDIT_ADMIN, NASABAH } = ROLES;
 
 /**
  * @param {import('express').Router} router
@@ -37,11 +37,12 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
     validate({ params: S.idParam, body: S.uploadDocument }),
     h(document.uploadDocument)
   );
-  // J2/J3: pemilik (NASABAH) dan STAFF. ADMIN tidak membaca berkas KTP/slip gaji.
+  // J2/J3: pemilik (NASABAH) dan petugas cabang (baca saja untuk APPROVER dan
+  // CREDIT_ADMIN). ADMIN tidak membaca berkas KTP/slip gaji.
   router.get(
     '/applications/:id/documents',
     requireAuth,
-    authorize(NASABAH, STAFF),
+    authorize(NASABAH, STAFF, APPROVER, CREDIT_ADMIN),
     validate({ params: S.idParam }),
     h(document.listDocuments)
   );
@@ -50,7 +51,7 @@ function registerDocumentRoutes(router, { controllers, middlewares }) {
   router.get(
     '/applications/:id/documents/:docId/file',
     requireAuth,
-    authorize(NASABAH, STAFF),
+    authorize(NASABAH, STAFF, APPROVER, CREDIT_ADMIN),
     validate({ params: S.documentParams }),
     h(document.downloadDocument)
   );

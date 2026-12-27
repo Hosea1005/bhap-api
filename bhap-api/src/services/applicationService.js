@@ -1,5 +1,12 @@
 import * as annuity from '../rules/annuity.js';
 import * as statusMachine from '../rules/statusMachine.js';
+import {
+  applicantStatusFilter,
+  applicantTimeline,
+  decisionFor,
+  internalView,
+  isPropertyUnavailable,
+} from '../rules/applicantView.js';
 import Application from '../models/Application.js';
 import {
   NotFoundError,
@@ -322,14 +329,33 @@ class ApplicationService {
   }
 
   /**
-   * I2. Untuk NASABAH, penyaringan app_users_id dipasang server dari token;
-   * appUsersId dari query diabaikan (bukan ditolak) supaya satu komponen
-   * daftar bisa dipakai ketiga peran.
+   * I2. Penyaringan dipasang server dari token, tidak pernah dari query:
+   *   - NASABAH: hanya miliknya (appUsersId dari query diabaikan, bukan
+   *     ditolak, supaya satu komponen daftar bisa dipakai semua peran);
+   *     PENDING_APPROVAL tampil sebagai UNDER_REVIEW dan tanpa kolom petugas;
+   *   - STAFF, APPROVER, CREDIT_ADMIN: hanya cabangnya. branchesId di query
+   *     tidak bisa memperluas: cabang lain menghasilkan daftar kosong;
+   *   - ADMIN: semua cabang.
    */
   async searchApplications({ actor, filter, page }) {
     const scoped = { ...filter };
-    if (!actor.canSeeAllApplications()) scoped.appUsersId = actor.appUsersId;
-    return this.applications.search(scoped, page);
+    const officer = Boolean(actor.isOfficer?.());
+    if (actor.isBranchOfficer?.()) scoped.branchScope = actor.branchesId ?? null;
+    if (!officer) {
+      scoped.appUsersId = actor.appUsersId;
+      scoped.statuses = applicantStatusFilter(scoped.statuses);
+      if (scoped.statuses && scoped.statuses.length === 0) return { items: [], total: 0 };
+    } else {
+      delete scoped.appUsersId;
+    }
+    scoped.officerView = officer;
+
+    const result = await this.applications.search(scoped, page);
+    if (officer) return result;
+    return {
+      ...result,
+      items: result.items.map((item) => ({ ...item, status: statusMachine.statusForApplicant(item.status) })),
+    };
   }
 
   /** I3. Detail bersarang. Skor nasabah diringkas; NIK selalu tersamar. */
@@ -340,11 +366,11 @@ class ApplicationService {
     detail.application.assertVisibleTo(actor);
 
     const { appUsersId, propertiesId } = detail.application;
-    const staffView = actor.canSeeAllApplications();
-    const [documents, score, decision, requestedDocs, identity, simulations, property, params] = await Promise.all([
+    const staffView = Boolean(actor.isOfficer?.());
+    const [documents, score, approvals, requestedDocs, identity, simulations, property, params, history] = await Promise.all([
       this.documents.listByApplication(id),
       this.scores.findLatestByApplication(id),
-      this.approvals?.findLatestByApplication(id) ?? null,
+      this.approvals?.listByApplication(id) ?? [],
       this.revisionRequests?.listOpen(id) ?? [],
       this.#readIdentity(appUsersId),
       this.simulations.listByUser(
@@ -354,10 +380,15 @@ class ApplicationService {
       ),
       this.properties?.findById(propertiesId) ?? null,
       this.parameters.get(),
+      staffView && this.statusHistory ? this.statusHistory.listByApplication(id) : [],
     ]);
 
+    const application = staffView
+      ? detail.application
+      : applicantApplicationView(detail.application);
     const result = {
       ...detail,
+      application,
       // A1/A2: kuota dan koordinat properti saat ini.
       property: {
         ...detail.property,
@@ -369,7 +400,9 @@ class ApplicationService {
       applicant: { ...detail.applicant, nikMasked: maskNik(identity?.ktp?.nik ?? null) },
       documents: documentsView(documents, requestedDocs ?? []),
       score: staffView ? scoreView(score) : nasabahScoreView(score),
-      decision: decisionView(decision),
+      // Per status, sama untuk semua role. Catatan internal analis dan pemutus
+      // tidak pernah ada di sini; petugas membacanya di `internal`.
+      decision: decisionFor(detail.application, approvals ?? []),
       requestedDocs: (requestedDocs ?? []).map((item) => ({ docType: item.docType, reason: item.reason })),
       revisionDueDate: detail.application.revisionDueDate,
       simulations: simulations.items,
@@ -382,8 +415,15 @@ class ApplicationService {
       }),
     };
 
-    // Identitas hasil ekstraksi KTP/NPWP hanya untuk STAFF, dengan NIK tersamar.
-    if (actor.isStaff()) {
+    if (staffView) {
+      result.internal = internalView(detail.application, approvals ?? [], history ?? [], {
+        propertyUnavailable: isPropertyUnavailable(detail.application.status, property),
+      });
+    }
+
+    // Identitas hasil ekstraksi KTP/NPWP untuk analis dan pemutus (keputusan
+    // 35 §13 no. 4: pemutus menilai berkas yang sama), dengan NIK tersamar.
+    if (actor.isStaff?.() || actor.isApprover?.()) {
       result.applicant.identity = identity?.ktp?.nik
         ? { ...identity, ktp: { ...identity.ktp, nik: maskNik(identity.ktp.nik) } }
         : identity;
@@ -407,7 +447,9 @@ class ApplicationService {
     const application = await this.applications.findById(id);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
     application.assertVisibleTo(actor);
-    return this.statusHistory.listByApplication(id);
+    const rows = await this.statusHistory.listByApplication(id);
+    // Nasabah tidak melihat bolak-balik analis <-> pemutus (35 §5).
+    return actor.isOfficer?.() ? rows : applicantTimeline(rows);
   }
 
   /**
@@ -422,7 +464,8 @@ class ApplicationService {
    */
   async requestConfirmation({ actor, id, channel, wondrConfirmationToken }) {
     const application = await this.#loadOwned(actor, id);
-    if (application.isFinal()) {
+    // Sudah diputus (termasuk APPROVED yang tidak lagi final): tidak bisa dikonfirmasi.
+    if (application.isDecided()) {
       throw new InvalidStateTransitionError(application.status, application.status);
     }
 
@@ -513,19 +556,11 @@ class ApplicationService {
   }
 }
 
-function decisionView(approval) {
-  if (!approval) return null;
-  return {
-    action: approval.action,
-    officerNote: approval.notes,
-    approvedAmount: approval.approvedAmount,
-    monthlyInstallment: approval.approvedInstallment,
-    suggestions: approval.suggestions ?? [],
-    requestedDocs: approval.requestedDocs ?? [],
-    dueDate: approval.dueDate,
-    decidedAt: approval.createdAt,
-    decidedByName: approval.reviewerName,
-  };
+/** Pengajuan untuk nasabah: status internal disamarkan, hitungan pemutus dibuang. */
+function applicantApplicationView(application) {
+  // eslint-disable-next-line no-unused-vars
+  const { approverRevisionCount, ...rest } = application.toJSON();
+  return { ...rest, status: statusMachine.statusForApplicant(application.status) };
 }
 
 function confirmationView(c) {

@@ -1,3 +1,4 @@
+import AkadSchedule from './AkadSchedule.js';
 import AppConfirmation from './AppConfirmation.js';
 import AppUser from './AppUser.js';
 import ApplicantIdentity from './ApplicantIdentity.js';
@@ -6,6 +7,7 @@ import ApplicationCounter from './ApplicationCounter.js';
 import Approval from './Approval.js';
 import AuditLog from './AuditLog.js';
 import Branch from './Branch.js';
+import CreditLetter from './CreditLetter.js';
 import Developer from './Developer.js';
 import Device from './Device.js';
 import Document from './Document.js';
@@ -22,6 +24,7 @@ import SimulationParameter from './SimulationParameter.js';
 import StatusHistory from './StatusHistory.js';
 
 const MODELS = [
+  AkadSchedule,
   AppConfirmation,
   AppUser,
   ApplicantIdentity,
@@ -30,6 +33,7 @@ const MODELS = [
   Approval,
   AuditLog,
   Branch,
+  CreditLetter,
   Developer,
   Device,
   Document,
@@ -65,12 +69,15 @@ function associate() {
 
   Simulation.belongsTo(Property, fk('propertiesId', 'property'));
   InboxNotification.belongsTo(Application, fk('applicationsId', 'application'));
+  AkadSchedule.belongsTo(Branch, fk('branchesId', 'branch'));
 
   // Pelaku: kolom FK ke gry_app_users dengan nama yang berbeda-beda.
   Approval.belongsTo(AppUser, fk('reviewerId', 'reviewer'));
   Document.belongsTo(AppUser, fk('verifiedBy', 'verifier'));
   StatusHistory.belongsTo(AppUser, fk('changedBy', 'actor'));
   AuditLog.belongsTo(AppUser, fk('changedBy', 'actor'));
+  AkadSchedule.belongsTo(AppUser, fk('createdBy', 'creator'));
+  CreditLetter.belongsTo(AppUser, fk('generatedBy', 'generator'));
 }
 
 /**
@@ -84,6 +91,7 @@ function initModels(sequelize) {
 
 export {
   initModels,
+  AkadSchedule,
   AppConfirmation,
   AppUser,
   ApplicantIdentity,
@@ -92,6 +100,7 @@ export {
   Approval,
   AuditLog,
   Branch,
+  CreditLetter,
   Developer,
   Device,
   Document,

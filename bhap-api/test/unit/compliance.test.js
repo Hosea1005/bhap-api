@@ -10,6 +10,7 @@ import {
   NotFoundError,
 } from '../../src/errors/index.js';
 import Application from '../../src/models/Application.js';
+import User from '../../src/models/User.js';
 
 /**
  * VerifyIdentity & CheckCreditBureau: keduanya hanya membaca pengajuan yang
@@ -24,6 +25,7 @@ function fakeApplication(overrides = {}) {
     applicationsId: 1,
     appUsersId: 7,
     propertiesId: 3,
+    branchesId: 1,
     status: 'UNDER_REVIEW',
     monthlyInstallment: 3_000_000,
     monthlyIncome: 20_000_000,
@@ -191,4 +193,18 @@ test('CheckCreditBureau: jalur sukses mengembalikan saran tanpa mengubah skor', 
   assert.equal(result.worstCollectibility, 1);
   assert.equal(result.suggestion, 'MATCH');
   assert.ok(Array.isArray(result.findings));
+});
+
+test('cek identitas & biro kredit: analis cabang lain -> 404 tanpa memanggil vendor', async () => {
+  let calls = 0;
+  const count = () => { calls += 1; throw new Error('vendor tidak boleh dipanggil'); };
+  const other = new User({ appUsersId: 9, role: 'STAFF', branchesId: 2 });
+  const mine = new User({ appUsersId: 2, role: 'STAFF', branchesId: 1 });
+  const identity = new ComplianceService(fakeIdentityDeps({ identityVerificationService: { verifyNik: count } }));
+  const bureau = new ComplianceService(fakeCreditBureauDeps({ creditBureauService: { checkDebtor: count } }));
+  await assert.rejects(identity.verifyIdentity({ actor: other, applicationsId: 1, nik: '3171234567890001' }), NotFoundError);
+  await assert.rejects(bureau.checkCreditBureau({ actor: other, applicationsId: 1, nik: '3171234567890001' }), NotFoundError);
+  assert.equal(calls, 0);
+  // Cabang sendiri lolos sampai vendor.
+  await assert.rejects(identity.verifyIdentity({ actor: mine, applicationsId: 1, nik: '3171234567890001' }), /vendor tidak boleh/);
 });

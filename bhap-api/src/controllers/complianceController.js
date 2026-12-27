@@ -9,6 +9,7 @@ function createComplianceController({ complianceService }) {
   return {
     async verifyIdentity(req, res) {
       const result = await complianceService.verifyIdentity({
+        actor: req.user,
         applicationsId: req.params.id,
         nik: req.body.nik,
       });
@@ -17,6 +18,7 @@ function createComplianceController({ complianceService }) {
 
     async checkCreditBureau(req, res) {
       const result = await complianceService.checkCreditBureau({
+        actor: req.user,
         applicationsId: req.params.id,
         nik: req.body.nik,
       });

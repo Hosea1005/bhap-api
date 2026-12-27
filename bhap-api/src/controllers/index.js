@@ -6,6 +6,7 @@ import { createSimulationController } from './simulationController.js';
 import { createApplicationController } from './applicationController.js';
 import { createDocumentController } from './documentController.js';
 import { createReviewController } from './reviewController.js';
+import { createAkadController } from './akadController.js';
 import { createDashboardController } from './dashboardController.js';
 import { createComplianceController } from './complianceController.js';
 import { createBranchController } from './branchController.js';
@@ -25,6 +26,7 @@ import { createAnnouncementController } from './announcementController.js';
  *   documentService: import('../services/documentService.js').default,
  *   scoringService: import('../services/scoringService.js').default,
  *   decisionService: import('../services/decisionService.js').default,
+ *   akadService: import('../services/akadService.js').default,
  *   dashboardService: import('../services/dashboardService.js').default,
  *   healthService: import('../services/healthService.js').default,
  *   complianceService: import('../services/complianceService.js').default,
@@ -45,6 +47,7 @@ function createControllers(services) {
     application: createApplicationController(services),
     document: createDocumentController(services),
     review: createReviewController(services),
+    akad: createAkadController(services),
     dashboard: createDashboardController(services),
     compliance: createComplianceController(services),
     branch: createBranchController(services),

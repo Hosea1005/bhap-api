@@ -9,9 +9,19 @@
 
 const ROLES = Object.freeze({
   ADMIN: 'ADMIN',
+  // Analis Kredit: verifikasi dokumen, skor, lalu rekomendasi ke pemutus (L1).
   STAFF: 'STAFF',
+  // Pemutus Kredit: keputusan akhir atas rekomendasi analis (L3).
+  APPROVER: 'APPROVER',
+  // Administrasi Kredit: jadwal akad dan SPK (R1-R4).
+  CREDIT_ADMIN: 'CREDIT_ADMIN',
   NASABAH: 'NASABAH',
 });
+
+// Petugas cabang: wajib punya cabang dan hanya melihat pengajuan cabangnya.
+const BRANCH_OFFICER_ROLES = Object.freeze([ROLES.STAFF, ROLES.APPROVER, ROLES.CREDIT_ADMIN]);
+// Semua petugas internal (tampilan petugas: skor lengkap, data internal).
+const OFFICER_ROLES = Object.freeze([...BRANCH_OFFICER_ROLES, ROLES.ADMIN]);
 
 // ck_gry_applications_status
 const APPLICATION_STATUS = Object.freeze({
@@ -20,14 +30,35 @@ const APPLICATION_STATUS = Object.freeze({
   DOCUMENT_REVISION: 'DOCUMENT_REVISION',
   CREDIT_SCORING: 'CREDIT_SCORING',
   UNDER_REVIEW: 'UNDER_REVIEW',
+  // Direkomendasikan analis, menunggu pemutus. Nasabah melihatnya sebagai UNDER_REVIEW.
+  PENDING_APPROVAL: 'PENDING_APPROVAL',
+  // Disetujui pemutus (atau analis pada alur lama), menunggu jadwal akad.
   APPROVED: 'APPROVED',
+  AKAD_SCHEDULED: 'AKAD_SCHEDULED',
+  COMPLETED: 'COMPLETED',
   REJECTED: 'REJECTED',
 });
 
-// Status yang mewajibkan decided_at terisi (ck_gry_applications_decided).
-const DECIDED_STATUSES = Object.freeze([
+// "Sudah disetujui": sisa unit, approval rate, total plafon, histori prediksi.
+const APPROVED_STATUSES = Object.freeze([
   APPLICATION_STATUS.APPROVED,
-  APPLICATION_STATUS.REJECTED,
+  APPLICATION_STATUS.AKAD_SCHEDULED,
+  APPLICATION_STATUS.COMPLETED,
+]);
+
+// "Sudah diputus": status yang mewajibkan decided_at terisi
+// (ck_gry_applications_decided, sql/20). Pengganti isFinal() untuk larangan
+// konfirmasi dan skor ulang.
+const DECIDED_STATUSES = Object.freeze([...APPROVED_STATUSES, APPLICATION_STATUS.REJECTED]);
+
+// "Belum diputus": activeApplications di rekap kota dan cabang.
+const UNDECIDED_STATUSES = Object.freeze([
+  APPLICATION_STATUS.SUBMITTED,
+  APPLICATION_STATUS.DOCUMENT_VERIFICATION,
+  APPLICATION_STATUS.DOCUMENT_REVISION,
+  APPLICATION_STATUS.CREDIT_SCORING,
+  APPLICATION_STATUS.UNDER_REVIEW,
+  APPLICATION_STATUS.PENDING_APPROVAL,
 ]);
 
 // ck_gry_properties_status
@@ -40,15 +71,15 @@ const PROPERTY_STATUS = Object.freeze({
 // Nilai filter status yang hanya berlaku untuk ADMIN di daftar properti.
 const ADMIN_ONLY_PROPERTY_STATUSES = Object.freeze(['ALL', PROPERTY_STATUS.SOLD, PROPERTY_STATUS.INACTIVE]);
 
-// Status "berjalan": selama pengajuan ada di salah satu status ini, nasabah
-// tidak boleh membuat pengajuan baru (409 ACTIVE_APPLICATION_EXISTS).
-const ACTIVE_APPLICATION_STATUSES = Object.freeze([
-  APPLICATION_STATUS.SUBMITTED,
-  APPLICATION_STATUS.DOCUMENT_VERIFICATION,
-  APPLICATION_STATUS.DOCUMENT_REVISION,
-  APPLICATION_STATUS.CREDIT_SCORING,
-  APPLICATION_STATUS.UNDER_REVIEW,
-]);
+// "Masih berjalan": selama pengajuan ada di salah satu status ini, nasabah
+// tidak boleh membuat pengajuan baru (409 ACTIVE_APPLICATION_EXISTS), dan
+// properti tidak boleh dinonaktifkan. Termasuk APPROVED dan AKAD_SCHEDULED
+// (keputusan K1): sengaja berbeda dari UNDECIDED_STATUSES.
+const ACTIVE_APPLICATION_STATUSES = Object.freeze(
+  Object.values(APPLICATION_STATUS).filter(
+    (status) => status !== APPLICATION_STATUS.COMPLETED && status !== APPLICATION_STATUS.REJECTED
+  )
+);
 
 // Unggah dokumen (J1) hanya boleh di status ini (handoff §8.1).
 const UPLOADABLE_STATUSES = Object.freeze([
@@ -148,14 +179,44 @@ const TIMELINE_EVENT = Object.freeze({
   DOCUMENT_UPLOADED: 'DOCUMENT_UPLOADED',
   DOCUMENT_VERIFIED: 'DOCUMENT_VERIFIED',
   DOCUMENT_REJECTED: 'DOCUMENT_REJECTED',
+  // R2 RESCHEDULE: fromStatus = toStatus = AKAD_SCHEDULED.
+  AKAD_RESCHEDULED: 'AKAD_RESCHEDULED',
 });
 
+// ck_gry_status_history_actor
 const ACTOR_ROLE = Object.freeze({
   NASABAH: 'NASABAH',
   STAFF: 'STAFF',
+  APPROVER: 'APPROVER',
+  CREDIT_ADMIN: 'CREDIT_ADMIN',
   ADMIN: 'ADMIN',
   SYSTEM: 'SYSTEM',
 });
+
+// ck_gry_akad_schedules_status
+const AKAD_SCHEDULE_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  RESCHEDULED: 'RESCHEDULED',
+  DONE: 'DONE',
+  INACTIVE: 'INACTIVE',
+});
+
+// R2 PATCH /applications/:id/akad
+const AKAD_ACTION = Object.freeze({
+  RESCHEDULE: 'RESCHEDULE',
+  COMPLETE: 'COMPLETE',
+});
+
+// R1/R2: jadwal akad minimal H+3 (tanggal WIB), Senin-Jumat, 08.00-15.00 WIB
+// (15.00 tepat masih boleh). Libur nasional tidak dicek.
+const AKAD_RULES = Object.freeze({
+  minDaysAhead: 3,
+  firstMinuteWib: 8 * 60,
+  lastMinuteWib: 15 * 60,
+});
+
+// Masa berlaku SPK yang dicetak di PDF.
+const CREDIT_LETTER_VALID_DAYS = 30;
 
 // ck_gry_audit_logs_entity
 const AUDIT_ENTITY = Object.freeze({
@@ -171,6 +232,9 @@ const ATTENTION_TYPE = Object.freeze({
   NO_ACTIVE_RATE: 'NO_ACTIVE_RATE',
   PKS_EXPIRED: 'PKS_EXPIRED',
   PARAMETER_CHANGED: 'PARAMETER_CHANGED',
+  // Jumlah cabang aktif tanpa akun aktif ber-role tersebut.
+  NO_ACTIVE_APPROVER: 'NO_ACTIVE_APPROVER',
+  NO_ACTIVE_CREDIT_ADMIN: 'NO_ACTIVE_CREDIT_ADMIN',
 });
 
 // N1 type, diturunkan dari status tujuan.
@@ -181,6 +245,9 @@ const NOTIFICATION_TYPE = Object.freeze({
   CREDIT_SCORING: 'CREDIT_SCORING',
   UNDER_REVIEW: 'UNDER_REVIEW',
   APPROVED: 'APPROVED',
+  AKAD_SCHEDULED: 'AKAD_SCHEDULED',
+  AKAD_RESCHEDULED: 'AKAD_RESCHEDULED',
+  COMPLETED: 'COMPLETED',
   REJECTED: 'REJECTED',
 });
 
@@ -242,6 +309,14 @@ const ANNOUNCEMENT_CATEGORY = Object.freeze({
 
 export {
   ROLES,
+  BRANCH_OFFICER_ROLES,
+  OFFICER_ROLES,
+  APPROVED_STATUSES,
+  UNDECIDED_STATUSES,
+  AKAD_SCHEDULE_STATUS,
+  AKAD_ACTION,
+  AKAD_RULES,
+  CREDIT_LETTER_VALID_DAYS,
   ANNOUNCEMENT_CATEGORY,
   APPLICATION_STATUS,
   DECIDED_STATUSES,

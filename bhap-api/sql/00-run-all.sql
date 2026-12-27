@@ -31,11 +31,14 @@
 -- Tanggal berlaku produk bunga tanpa jam (temuan ADM-025).
 @@19-rate-effective-date.sql
 @@05-laporan.sql
+-- Role Pemutus Kredit dan Administrasi Kredit; menggantikan view 05, jadi
+-- harus sesudahnya.
+@@20-role-pemutus-adk.sql
 @@07-index.sql
 
 -- Ringkasan jumlah baris tiap tabel (SIM + UJI).
--- Harapan sesudah 01 -> 02 -> 13 -> 18 -> 04: 510, 9, 7, 34, 8, 10, 50006, 23, 3, 21, 3.
--- Rinciannya: data SIM (10, 4, 6, 7, 8, 10, 6, 23, 3, 21, 3) ditambah data UJI
+-- Harapan sesudah 01 -> 02 -> 13 -> 18 -> 04 -> 20: 512, 9, 7, 34, 8, 10, 50006, 23, 3, 21, 3.
+-- Rinciannya: data SIM (10 + 2 akun demo dari 20, 4, 6, 7, 8, 10, 6, 23, 3, 21, 3) ditambah data UJI
 -- dari 04-test-data.sql (500 akun, 1 developer, 1 produk bunga, 20 properti,
 -- 50.000 pengajuan) dan katalog publik dari 18 (4 developer, 7 properti). Angka berbeda berarti ada file yang gagal di tengah jalan.
 SELECT 'GRY_APP_USERS' AS tabel, COUNT(*) AS jumlah FROM gry_app_users

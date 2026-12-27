@@ -110,7 +110,7 @@ function service(overrides = {}) {
     rates: {
       findById: async () => ({ ratesId: 1, interestRate: 7.5, isActive: true, minTenorMonths: 12, maxTenorMonths: 360 }),
     },
-    statusHistory: { create: async () => {} },
+    statusHistory: { create: async () => {}, listByApplication: async () => [] },
     documents: { listByApplication: async () => [] },
     scores: { findLatestByApplication: async () => null },
     simulations: { listByUser: async () => ({ items: [] }) },
@@ -138,7 +138,7 @@ test('I1: respons pengajuan memuat ulasan awal', async () => {
 
 test('I3: nasabah mendapat ulasan tanpa skor, staff dengan skor', async () => {
   const owner = { canSeeAllApplications: () => false, isStaff: () => false, appUsersId: 7, role: 'NASABAH' };
-  const staff = { canSeeAllApplications: () => true, isStaff: () => true, appUsersId: 2, role: 'STAFF' };
+  const staff = { canSeeAllApplications: () => true, isStaff: () => true, isOfficer: () => true, appUsersId: 2, role: 'STAFF' };
   const mine = await service().getApplicationDetail({ actor: owner, id: 50 });
   assert.equal(mine.preliminaryReview.estimatedRiskTier, 'LOW');
   assert.equal(mine.preliminaryReview.estimatedScore, undefined);
@@ -156,7 +156,7 @@ test('data lama yang tidak lengkap tidak membuat detail gagal dibuka', async () 
       }),
     },
   });
-  const staff = { canSeeAllApplications: () => true, isStaff: () => true };
+  const staff = { canSeeAllApplications: () => true, isStaff: () => true, isOfficer: () => true };
   const detail = await broken.getApplicationDetail({ actor: staff, id: 1 });
   assert.equal(detail.preliminaryReview, null);
 });

@@ -264,7 +264,7 @@ function confirmationService(store, { final = false } = {}) {
   let clock = 1_000;
   return new ApplicationService({
     applications: {
-      findById: async (id) => ({ applicationsId: id, status: final ? 'APPROVED' : 'UNDER_REVIEW', isOwnedBy: (u) => u === 1, isFinal: () => final }),
+      findById: async (id) => ({ applicationsId: id, status: final ? 'APPROVED' : 'UNDER_REVIEW', isOwnedBy: (u) => u === 1, isFinal: () => final, isDecided: () => final }),
     },
     confirmations: store,
     unitOfWork,

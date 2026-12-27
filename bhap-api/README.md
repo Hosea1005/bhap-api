@@ -556,18 +556,24 @@ aplikasi: [docs/PENGUMUMAN-FIRESTORE.md](../docs/PENGUMUMAN-FIRESTORE.md).
 
 ## Catatan produk
 
-`APPROVED` di sistem ini berarti **persetujuan awal**, bukan persetujuan kredit
-final. Pengecekan SLIK/biro kredit dan verifikasi Dukcapil di atas sifatnya
-opsional dan terpisah dari alur keputusan utama (lihat dua bagian di atas);
-taksasi agunan, pemeriksaan legalitas, maupun komite kredit tetap belum ada.
-Gunakan label "persetujuan awal" di web dan mobile.
+Keputusan memakai dua tangan (dokumen 33/35): analis (`STAFF`) memberi
+rekomendasi (`UNDER_REVIEW -> PENDING_APPROVAL`), pemutus (`APPROVER`) memutus
+(`APPROVED`, dikembalikan ke analis, atau `REJECTED`), lalu Administrasi Kredit
+(`CREDIT_ADMIN`) menjadwalkan akad dan menerbitkan SPK (`AKAD_SCHEDULED`) sampai
+akad selesai (`COMPLETED`). Petugas cabang hanya melihat pengajuan cabangnya
+(lainnya 404); nasabah tidak pernah melihat `PENDING_APPROVAL` (tampil
+`UNDER_REVIEW`) maupun catatan analis dan pemutus.
+
+Pengecekan SLIK/biro kredit dan verifikasi Dukcapil di atas sifatnya opsional
+dan terpisah dari alur keputusan utama; taksasi agunan dan pemeriksaan
+legalitas belum ada. SPK adalah dokumen prototipe, bukan dokumen resmi BNI.
 
 ## Yang belum ada
 
-Selain itu, properti tidak otomatis berubah menjadi `SOLD` ketika pengajuannya
-disetujui. Di sistem nyata itu keputusan bisnis (satu rumah bisa punya beberapa
-pengajuan yang bersaing), jadi sengaja dibiarkan manual lewat
-`PATCH /properties/:id/status`.
+Properti berkuota berubah menjadi `SOLD` otomatis saat pemutus menyetujui unit
+terakhirnya (tercatat di audit). Properti tanpa kuota tetap diubah manual lewat
+`PATCH /properties/:id/status`. Libur nasional tidak diperhitungkan dalam
+aturan jadwal akad.
 
 ## Dependensi
 

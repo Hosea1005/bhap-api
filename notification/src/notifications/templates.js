@@ -12,7 +12,11 @@
  * pemohon, karena push tampil di layar kunci HP.
  */
 
-import { renderEmail, formatDate, formatDateTimeWib } from './emailLayout.js';
+import { renderEmail, formatDate, formatDateTimeWib, formatAkadWib } from './emailLayout.js';
+
+/** '{waktu} di {cabang}', atau null bila event lama tanpa data akad. */
+const akadWhere = (data) =>
+  data.akad ? `${formatAkadWib(data.akad.scheduledAt)} di ${data.akad.branchName}` : null;
 
 const TEMPLATES = {
   SUBMITTED: {
@@ -64,17 +68,61 @@ const TEMPLATES = {
       'Pengajuan kamu kini sedang ditinjau petugas untuk diputuskan.',
     ],
   },
-  // APPROVED = persetujuan awal, bukan persetujuan kredit final. Jangan pakai
-  // kata "disetujui" di judul, subjek, atau label (bhap-api README, Catatan produk).
+  // APPROVED = disetujui pemutus kredit (persetujuan kredit). Langkah
+  // berikutnya: Administrasi Kredit menjadwalkan akad.
   APPROVED: {
     id: 'APPLICATION_APPROVED',
-    title: 'Pengajuan Mendapat Persetujuan Awal',
-    statusLabel: 'Persetujuan awal',
-    subject: (no) => `Pengajuan KPR ${no} mendapat persetujuan awal`,
-    push: (no) => `Pengajuan KPR ${no} mendapat persetujuan awal. Petugas akan segera menghubungi kamu.`,
+    title: 'Pengajuan KPR Disetujui',
+    statusLabel: 'Disetujui',
+    subject: (no) => `Pengajuan KPR ${no} disetujui`,
+    push: (no) => `${no} disetujui. Cabang akan mengabarimu jadwal akad kredit.`,
     lines: () => [
-      'Selamat! Pengajuan KPR kamu mendapat persetujuan awal.',
-      'Ini belum persetujuan kredit final. Petugas kami akan menghubungi kamu untuk langkah selanjutnya.',
+      'Selamat! Pengajuan KPR kamu sudah disetujui.',
+      'Cabang akan mengabarimu jadwal akad kredit. Detailnya bisa dilihat di aplikasi.',
+    ],
+  },
+  AKAD_SCHEDULED: {
+    id: 'AKAD_SCHEDULED',
+    title: 'Akad Kredit Dijadwalkan',
+    statusLabel: 'Akad dijadwalkan',
+    subject: (no) => `Akad kredit ${no} sudah dijadwalkan`,
+    push: (no, data) =>
+      akadWhere(data)
+        ? `Akad kredit ${no} dijadwalkan ${akadWhere(data)}. Buka detail untuk membaca catatan petugas dan SPK.`
+        : `Akad kredit ${no} sudah dijadwalkan. Buka detail untuk membaca catatan petugas dan SPK.`,
+    lines: (data) => [
+      akadWhere(data)
+        ? `Akad kredit kamu dijadwalkan ${akadWhere(data)}.`
+        : 'Akad kredit kamu sudah dijadwalkan.',
+      'Masuk ke aplikasi untuk membaca catatan petugas dan mengunduh Surat Persetujuan Kredit (SPK). Bawa dokumen asli saat akad.',
+    ],
+  },
+  // fromStatus = toStatus = AKAD_SCHEDULED: jadwal diubah.
+  AKAD_RESCHEDULED: {
+    id: 'AKAD_RESCHEDULED',
+    title: 'Jadwal Akad Diubah',
+    statusLabel: 'Jadwal akad diubah',
+    subject: (no) => `Jadwal akad kredit ${no} diubah`,
+    push: (no, data) =>
+      akadWhere(data)
+        ? `Akad kredit ${no} diubah menjadi ${akadWhere(data)}. Buka detail untuk membaca catatan petugas dan SPK.`
+        : `Jadwal akad kredit ${no} diubah. Buka detail untuk membaca catatan petugas dan SPK.`,
+    lines: (data) => [
+      akadWhere(data)
+        ? `Jadwal akad kredit kamu diubah menjadi ${akadWhere(data)}.`
+        : 'Jadwal akad kredit kamu diubah.',
+      'SPK sudah diterbitkan ulang. Masuk ke aplikasi untuk membaca catatan petugas dan mengunduh SPK terbaru.',
+    ],
+  },
+  COMPLETED: {
+    id: 'AKAD_COMPLETED',
+    title: 'Akad Kredit Selesai',
+    statusLabel: 'Akad selesai',
+    subject: (no) => `Akad kredit ${no} sudah selesai`,
+    push: (no) => `Akad kredit ${no} sudah selesai. Selamat atas rumah barumu!`,
+    lines: () => [
+      'Akad kredit kamu sudah selesai. Selamat atas rumah barumu!',
+      'Terima kasih telah memilih KPR BNI.',
     ],
   },
   REJECTED: {
@@ -90,12 +138,16 @@ const TEMPLATES = {
   },
 };
 
-function pickTemplate({ toStatus }) {
+function pickTemplate({ fromStatus, toStatus }) {
   if (toStatus === 'DOCUMENT_REVISION') return TEMPLATES.REVISION_REQUESTED;
+  if (toStatus === 'AKAD_SCHEDULED' && fromStatus === 'AKAD_SCHEDULED') return TEMPLATES.AKAD_RESCHEDULED;
+  // Bolak-balik internal analis <-> pemutus tidak diberitahukan ke nasabah
+  // (bhap-api tidak mengirim event-nya; ini penjaga kalau ada yang lolos).
+  if (toStatus === 'PENDING_APPROVAL' || (fromStatus === 'PENDING_APPROVAL' && toStatus === 'UNDER_REVIEW')) return null;
   // CREDIT_SCORING tidak dikirimi email: di bhap-api status ini langsung
   // berlanjut ke UNDER_REVIEW di transaksi yang sama (skor otomatis), jadi
   // pemohon akan menerima dua email berselang beberapa detik.
-  return TEMPLATES[toStatus] ?? null;
+  return Object.hasOwn(TEMPLATES, toStatus) ? TEMPLATES[toStatus] : null;
 }
 
 /**

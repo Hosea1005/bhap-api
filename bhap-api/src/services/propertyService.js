@@ -64,7 +64,7 @@ class PropertyService {
       delete filter.status;
     }
     // Developer nonaktif: propertinya hilang dari katalog nasabah, ADMIN/STAFF tetap melihat.
-    const activeDeveloperOnly = !actor?.canSeeAllApplications?.();
+    const activeDeveloperOnly = !actor?.isOfficer?.();
     const result = await this.properties.search({ ...filter, activeDeveloperOnly }, page);
     const preview = await this.#preview();
     return { ...result, items: result.items.map((item) => withInstallment(item, preview)) };
@@ -83,10 +83,10 @@ class PropertyService {
   async getPropertyDetail({ id, actor }) {
     const detail = await this.properties.findDetailById(id);
     const hidden = detail && (detail.status === PROPERTY_STATUS.INACTIVE || detail.developer.isActive === false);
-    if (!detail || (hidden && !actor?.canSeeAllApplications?.())) {
+    if (!detail || (hidden && !actor?.isOfficer?.())) {
       throw new NotFoundError('Properti tidak ditemukan.');
     }
-    return this.#present(detail, { includeContact: Boolean(actor?.canSeeAllApplications?.()) });
+    return this.#present(detail, { includeContact: Boolean(actor?.isOfficer?.()) });
   }
 
   /** F4. Mengembalikan bentuk F2 + developer.phone/email. */
@@ -189,16 +189,23 @@ class PropertyService {
   /**
    * INACTIVE sama efeknya dengan menghapus properti dari showcase. SOLD saat
    * pengajuan lain masih berjalan membuat pemohonnya menunggu rumah yang sudah
-   * terjual; tolak atau putuskan dulu pengajuan itu. Pengajuan APPROVED tidak
-   * dihitung aktif, jadi alur "setujui lalu tandai terjual" tetap jalan.
+   * terjual; tolak atau putuskan dulu pengajuan itu. Untuk SOLD, pengajuan
+   * yang sudah disetujui (APPROVED, AKAD_SCHEDULED) tidak dihitung, jadi alur
+   * "setujui lalu tandai terjual" tetap jalan. INACTIVE menghitung semua yang
+   * masih berjalan, termasuk yang menunggu akad.
    */
   async #assertStatusChangeAllowed(id, status) {
     if (status === PROPERTY_STATUS.INACTIVE) await this.#assertNoActiveApplication(id, 'dinonaktifkan');
-    if (status === PROPERTY_STATUS.SOLD) await this.#assertNoActiveApplication(id, 'ditandai terjual');
+    if (status === PROPERTY_STATUS.SOLD) {
+      await this.#assertNoActiveApplication(id, 'ditandai terjual', { undecidedOnly: true });
+    }
   }
 
-  async #assertNoActiveApplication(id, verb) {
-    const { activeApplications } = await this.properties.findUsage(id);
+  async #assertNoActiveApplication(id, verb, { undecidedOnly = false } = {}) {
+    const usage = await this.properties.findUsage(id);
+    const activeApplications = undecidedOnly
+      ? usage.undecidedApplications ?? usage.activeApplications
+      : usage.activeApplications;
     if (activeApplications > 0) {
       throw new BusinessRuleError(
         `Properti masih terkait pengajuan KPR aktif, jadi tidak bisa ${verb}.`,

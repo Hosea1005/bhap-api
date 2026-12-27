@@ -9,15 +9,15 @@ import { ok, list } from '../presenters/response.js';
 function createDashboardController({ dashboardService, healthService }) {
   return {
     async summary(req, res) {
-      return ok(res, await dashboardService.getDashboardSummary(req.query));
+      return ok(res, await dashboardService.getDashboardSummary({ ...req.query, actor: req.user }));
     },
 
     async byCity(req, res) {
-      return list(res, await dashboardService.getDashboardByCity());
+      return list(res, await dashboardService.getDashboardByCity({ actor: req.user }));
     },
 
     async byBranch(req, res) {
-      return list(res, await dashboardService.getDashboardByBranch());
+      return list(res, await dashboardService.getDashboardByBranch({ actor: req.user }));
     },
 
     async attention(req, res) {

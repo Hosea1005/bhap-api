@@ -64,12 +64,19 @@ class ConflictError extends AppError {
 }
 
 class InvalidStateTransitionError extends AppError {
-  constructor(from, to) {
-    super(
-      'INVALID_STATE_TRANSITION',
-      'Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru.',
-      { from, to }
-    );
+  constructor(from, to, message = 'Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru.') {
+    super('INVALID_STATE_TRANSITION', message, { from, to });
+  }
+}
+
+/**
+ * L3: pemutus adalah orang yang memberi rekomendasi analis terakhir. Dicek
+ * dari id pengguna, bukan role, karena Admin bisa mengubah role seseorang di
+ * tengah proses (35 §3). 403.
+ */
+class SameReviewerError extends AppError {
+  constructor(message = 'Kamu yang merekomendasikan pengajuan ini, jadi keputusannya harus diambil pemutus lain.') {
+    super('SAME_REVIEWER', message);
   }
 }
 
@@ -241,6 +248,7 @@ export {
   NotFoundError,
   ConflictError,
   InvalidStateTransitionError,
+  SameReviewerError,
   DocumentsIncompleteError,
   BusinessRuleError,
   FileTooLargeError,

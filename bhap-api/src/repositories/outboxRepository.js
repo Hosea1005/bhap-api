@@ -32,7 +32,7 @@ class OutboxRepository {
    * email pemohon disalin apa adanya dari gry_app_users, yaitu TERENKRIPSI;
    * relay mendekripsinya tepat sebelum publish (lockPending).
    */
-  async addApplicationStatusChanged({ applicationsId, fromStatus, toStatus }, tx) {
+  async addApplicationStatusChanged({ applicationsId, fromStatus, toStatus, akad = null }, tx) {
     const application = await this.#db.run(() =>
       Application.findByPk(applicationsId, {
         attributes: ['applicationsId', 'applicationNumber', 'revisionDueDate'],
@@ -56,6 +56,11 @@ class OutboxRepository {
       fromStatus: fromStatus ?? null,
       toStatus,
       revisionDueDate: toDateOnly(application.revisionDueDate),
+      // Jadwal akad (dijadwalkan atau diubah). Waktu dalam UTC; template
+      // notification-service mengubahnya ke WIB. Catatan petugas tidak ikut.
+      ...(akad
+        ? { akad: { scheduledAt: new Date(akad.scheduledAt).toISOString(), branchName: akad.branchName } }
+        : {}),
       applicant: {
         appUsersId: application.applicant.appUsersId,
         name: application.applicant.name ?? null,

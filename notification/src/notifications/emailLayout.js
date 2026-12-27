@@ -183,4 +183,13 @@ function formatDateTimeWib(iso) {
   return `${wib.getUTCDate()} ${MONTHS[wib.getUTCMonth()]} ${wib.getUTCFullYear()}, ${pad(wib.getUTCHours())}.${pad(wib.getUTCMinutes())} WIB`;
 }
 
-export { renderEmail, escapeHtml, formatDate, formatDateTimeWib, COLORS };
+const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+/** ISO -> 'Senin, 14 Desember 2026 pukul 10.00 WIB' (format jadwal akad, sama dengan bhap-api). */
+function formatAkadWib(iso) {
+  const wib = new Date(Date.parse(iso) + 7 * 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${DAYS[wib.getUTCDay()]}, ${wib.getUTCDate()} ${MONTHS[wib.getUTCMonth()]} ${wib.getUTCFullYear()} pukul ${pad(wib.getUTCHours())}.${pad(wib.getUTCMinutes())} WIB`;
+}
+
+export { renderEmail, escapeHtml, formatDate, formatDateTimeWib, formatAkadWib, COLORS };

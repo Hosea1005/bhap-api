@@ -4,7 +4,7 @@ import { authorize } from '../middlewares/auth.js';
 import * as S from '../validators/index.js';
 import { ROLES } from '../constants.js';
 
-const { STAFF, ADMIN } = ROLES;
+const { STAFF, APPROVER, CREDIT_ADMIN, ADMIN } = ROLES;
 
 /**
  * @param {import('express').Router} router
@@ -39,26 +39,35 @@ function registerReviewRoutes(router, { controllers, middlewares }) {
     h(review.predict)
   );
 
-  // STAFF/ADMIN saja. Narasinya menyebut angka skor dan poin tiap komponen,
-  // padahal nasabah sengaja hanya melihat tier dan DSR (K2, I3). Nasabah
-  // memakai GET .../prediction (I6) yang memang ditulis untuknya.
+  // Petugas dan ADMIN saja. Narasinya menyebut angka skor dan poin tiap
+  // komponen, padahal nasabah sengaja hanya melihat tier dan DSR (K2, I3).
+  // Nasabah memakai GET .../prediction (I6) yang memang ditulis untuknya.
   router.get(
     '/applications/:id/score/explain',
     requireAuth,
-    authorize(STAFF, ADMIN),
+    authorize(STAFF, APPROVER, CREDIT_ADMIN, ADMIN),
     validate({ params: S.idParam }),
     h(review.explainScore)
   );
 
-  // ADMIN sengaja TIDAK diizinkan memutus. gry_cek_validasi aturan 9
-  // mensyaratkan pemutus ber-peran STAFF; kalau ADMIN diizinkan, view
-  // validasi akan melaporkan barisnya sebagai bermasalah.
+  // L1, analis. ADMIN sengaja TIDAK diizinkan memutus. gry_cek_validasi
+  // aturan 9 mensyaratkan role pemberi keputusan sama dengan actor_role
+  // barisnya; kalau ADMIN diizinkan, view validasi melaporkannya.
   router.post(
     '/applications/:id/decision',
     requireAuth,
     authorize(STAFF),
     validate({ params: S.idParam, body: S.decide }),
     h(review.decide)
+  );
+
+  // L3, pemutus kredit: keputusan akhir atas rekomendasi analis.
+  router.post(
+    '/applications/:id/approval',
+    requireAuth,
+    authorize(APPROVER),
+    validate({ params: S.idParam, body: S.approverDecision }),
+    h(review.approve)
   );
 
   // Draft saja -- staf tetap yang mengirim lewat POST .../decision di atas.

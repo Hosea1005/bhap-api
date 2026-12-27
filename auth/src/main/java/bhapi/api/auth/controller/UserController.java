@@ -110,7 +110,7 @@ public class UserController {
         @RequestParam(required = false) String q
     ) {
         if (role != null && !Roles.ALL.contains(role)) {
-            throw ApiException.validation("Peran harus ADMIN, STAFF, atau NASABAH.");
+            throw ApiException.validation("Peran harus ADMIN, STAFF, APPROVER, CREDIT_ADMIN, atau NASABAH.");
         }
         Boolean active = null;
         if (isActive != null) {

@@ -43,7 +43,7 @@ class ScoreRepository {
   }
 
   /**
-   * Jumlah keputusan APPROVED/REJECTED per tier risiko, memakai skor terakhir
+   * Jumlah keputusan "sudah disetujui" (APPROVED, AKAD_SCHEDULED, COMPLETED) dan REJECTED per tier risiko, memakai skor terakhir
    * setiap pengajuan. Dasar prediksi pengajuan (rules/approvalPrediction.js).
    *
    * Pengajuan tanpa skor (ditolak sebelum dokumen lengkap) tidak dihitung:
@@ -54,7 +54,7 @@ class ScoreRepository {
   async decisionStatsByTier() {
     const { rows } = await this.#db.read(
       `SELECT s.risk_tier AS risk_tier,
-              COUNT(CASE WHEN a.status = 'APPROVED' THEN 1 END) AS approved,
+              COUNT(CASE WHEN a.status IN ('APPROVED', 'AKAD_SCHEDULED', 'COMPLETED') THEN 1 END) AS approved,
               COUNT(CASE WHEN a.status = 'REJECTED' THEN 1 END) AS rejected
          FROM gry_applications a
          JOIN gry_scores s
@@ -62,7 +62,7 @@ class ScoreRepository {
           AND s.scores_id = (SELECT MAX(s2.scores_id) KEEP (DENSE_RANK LAST ORDER BY s2.calculated_at, s2.scores_id)
                                FROM gry_scores s2
                               WHERE s2.applications_id = a.applications_id)
-        WHERE a.status IN ('APPROVED', 'REJECTED')
+        WHERE a.status IN ('APPROVED', 'AKAD_SCHEDULED', 'COMPLETED', 'REJECTED')
           AND a.application_number NOT LIKE 'UJI-%'
         GROUP BY s.risk_tier`
     );

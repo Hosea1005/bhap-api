@@ -12,6 +12,8 @@ function toApproval(row) {
     reviewerId: r.reviewerId,
     reviewerName: pii().decrypt(reviewer?.name ?? null),
     action: r.action,
+    // Baris sebelum sql/20 terisi STAFF lewat DEFAULT.
+    actorRole: r.actorRole ?? 'STAFF',
     notes: r.notes ?? null,
     approvedAmount: r.approvedAmount ?? null,
     approvedInstallment: r.approvedInstallment ?? null,
@@ -32,6 +34,7 @@ class ApprovalRepository {
           applicationsId: data.applicationsId,
           reviewerId: data.reviewerId,
           action: data.action,
+          actorRole: data.actorRole ?? 'STAFF',
           notes: data.notes ?? null,
           approvedAmount: data.approvedAmount ?? null,
           approvedInstallment: data.approvedInstallment ?? null,
@@ -48,7 +51,7 @@ class ApprovalRepository {
     const rows = await this.#db.run(() =>
       Approval.findAll({
         attributes: [
-          'approvalsId', 'applicationsId', 'reviewerId', 'action', 'notes', 'approvedAmount',
+          'approvalsId', 'applicationsId', 'reviewerId', 'action', 'actorRole', 'notes', 'approvedAmount',
           'approvedInstallment', 'suggestionsJson', 'requestedDocsJson', 'dueDate', 'createdAt',
         ],
         // INNER JOIN: setiap keputusan punya peninjau.
@@ -62,10 +65,27 @@ class ApprovalRepository {
     return rows.map(toApproval);
   }
 
-  /** Keputusan terakhir, atau null. */
+  /** Baris terakhir (rekomendasi atau keputusan siapa pun), atau null. */
   async findLatestByApplication(applicationsId) {
     const items = await this.listByApplication(applicationsId);
     return items.at(-1) ?? null;
+  }
+
+  /**
+   * Rekomendasi analis terakhir (STAFF + APPROVE), atau null. Dasar cek
+   * SAME_REVIEWER: dibandingkan id pengguna, bukan role.
+   */
+  async findLatestRecommendation(applicationsId, tx) {
+    const row = await this.#db.run(() =>
+      Approval.findOne({
+        attributes: ['approvalsId', 'reviewerId', 'createdAt'],
+        where: { applicationsId, actorRole: 'STAFF', action: 'APPROVE' },
+        order: [['createdAt', 'DESC'], ['approvalsId', 'DESC']],
+        raw: true,
+        ...BaseRepository.options(tx),
+      })
+    );
+    return row ? { approvalsId: row.approvalsId, reviewerId: row.reviewerId, createdAt: row.createdAt } : null;
   }
 }
 

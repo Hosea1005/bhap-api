@@ -1,6 +1,6 @@
 // Memperbarui contoh respons Postman collection dari awal sampai akhir:
 //   1. run-collection.mjs              jalankan semua request lewat gateway, simpan respons
-//   2. add-error-examples.cjs          contoh 422 I1/L1
+//   2. add-error-examples.cjs          contoh 422 I1/L3
 //   3. add-prediction-examples.mjs     skenario I6
 //   4. add-document-check-examples.mjs skenario pemeriksaan dokumen nasabah
 //   5. add-extract-examples.mjs        skenario OCR saat unggah (J0)

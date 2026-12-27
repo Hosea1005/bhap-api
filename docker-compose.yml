@@ -52,7 +52,7 @@ services:
     environment:
       AUTH_UPSTREAM: auth:3001
       API_UPSTREAM: bhap-api:3000
-      # Header CORS untuk error buatan gateway (429/503/404); regex-nya dibuat
+        # Header CORS untuk error buatan gateway (429/503/404); regex-nya dibuat
       # dari WEB_ORIGINS oleh gateway/docker-entrypoint.d/15-cors-origins.envsh.
       GATEWAY_CORS_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
       # Opsional, hanya untuk menimpa regex otomatis di atas.

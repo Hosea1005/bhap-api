@@ -50,6 +50,18 @@ function createReviewController({ scoringService, decisionService }) {
       return ok(res, application);
     },
 
+    async approve(req, res) {
+      return ok(
+        res,
+        await decisionService.decideAsApprover({
+          actor: req.user,
+          applicationsId: req.params.id,
+          action: req.body.action,
+          notes: req.body.notes,
+        })
+      );
+    },
+
     async draftDecisionNotes(req, res) {
       return ok(
         res,

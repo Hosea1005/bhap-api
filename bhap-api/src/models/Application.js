@@ -36,6 +36,7 @@ class Application {
     this.statementsAccepted = props.statementsAccepted ?? false;
     this.previousApplicationsId = props.previousApplicationsId ?? null;
     this.revisionDueDate = props.revisionDueDate ?? null;
+    this.approverRevisionCount = Number(props.approverRevisionCount ?? 0);
     this.status = props.status;
     this.submittedAt = props.submittedAt ?? null;
     this.decidedAt = props.decidedAt ?? null;
@@ -47,18 +48,24 @@ class Application {
     return Number(this.appUsersId) === Number(appUsersId);
   }
 
+  /** Pengajuan cabang petugas ini. Petugas tanpa cabang tidak melihat apa pun. */
+  isInBranchOf(user) {
+    return user.branchesId !== null && user.branchesId !== undefined && this.branchesId !== null &&
+      Number(this.branchesId) === Number(user.branchesId);
+  }
+
   /**
-   * Penjagaan kepemilikan untuk NASABAH.
+   * Penjagaan akses: ADMIN semua, petugas cabang (STAFF, APPROVER,
+   * CREDIT_ADMIN) hanya cabangnya, NASABAH hanya miliknya.
    *
    * Melempar NotFoundError, bukan ForbiddenError: 403 akan memberi tahu bahwa
    * pengajuan dengan id itu ada, sehingga id berurutan bisa ditelusuri untuk
    * memetakan berapa banyak pengajuan yang masuk.
    */
   assertVisibleTo(user) {
-    if (user.canSeeAllApplications()) return;
-    if (!this.isOwnedBy(user.appUsersId)) {
-      throw new NotFoundError('Pengajuan tidak ditemukan.');
-    }
+    if (user.canSeeAllApplications?.()) return;
+    const visible = user.isBranchOfficer?.() ? this.isInBranchOf(user) : this.isOwnedBy(user.appUsersId);
+    if (!visible) throw new NotFoundError('Pengajuan tidak ditemukan.');
   }
 
   canTransitionTo(status) {
@@ -71,6 +78,11 @@ class Application {
 
   isFinal() {
     return statusMachine.isFinal(this.status);
+  }
+
+  /** Sudah disetujui atau ditolak (APPROVED tidak final, tetapi sudah diputus). */
+  isDecided() {
+    return statusMachine.isDecided(this.status);
   }
 
   /** Usia pemohon pada tanggal tertentu, dalam tahun penuh. */

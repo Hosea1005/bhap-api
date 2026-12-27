@@ -8,9 +8,10 @@ import {
   Property,
   Rate,
 } from '../database/models/index.js';
-import { Op, now, toDate, subquery, containsText, equalsIgnoreCase } from '../database/sql.js';
+import { Op, now, toDate, subquery, containsText, equalsIgnoreCase, literal } from '../database/sql.js';
 import Application from '../models/Application.js';
 import pii from '../database/pii.js';
+import { ACTIVE_APPLICATION_STATUSES } from '../constants.js';
 
 const ATTRIBUTES = [
   'applicationsId', 'applicationNumber', 'appUsersId', 'propertiesId', 'ratesId',
@@ -19,10 +20,41 @@ const ATTRIBUTES = [
   'monthlyIncome', 'existingInstallment', 'birthDate', 'maritalStatus', 'address',
   'employmentStatus', 'companyName', 'position', 'employmentDurationMonths',
   'statementsAccepted', 'previousApplicationsId', 'revisionDueDate',
-  'status', 'submittedAt', 'decidedAt', 'updatedAt',
+  'status', 'submittedAt', 'decidedAt', 'updatedAt', 'approverRevisionCount',
 ];
 
-const ACTIVE_STATUSES = ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'CREDIT_SCORING', 'UNDER_REVIEW'];
+// "Masih berjalan" (constants.js): termasuk APPROVED dan AKAD_SCHEDULED.
+const ACTIVE_STATUSES = ACTIVE_APPLICATION_STATUSES;
+
+// Kolom turunan untuk petugas di daftar I2 (35 §4). Subquery per baris,
+// dibatasi halaman (pageSize), bukan seluruh tabel.
+const LATEST_TIER_SQL = `(SELECT MAX(s.risk_tier) KEEP (DENSE_RANK LAST ORDER BY s.calculated_at, s.scores_id)
+      FROM gry_scores s WHERE s.applications_id = "Application"."APPLICATIONS_ID")`;
+const SUBMITTED_FOR_APPROVAL_SQL = `(SELECT MAX(h.changed_at) FROM gry_status_history h
+      WHERE h.applications_id = "Application"."APPLICATIONS_ID" AND h.to_status = 'PENDING_APPROVAL'
+        AND h.event IS NULL)`;
+const DECIDED_BY_ROLE_SQL = `(SELECT MAX(v.actor_role) KEEP (DENSE_RANK LAST ORDER BY v.created_at, v.approvals_id)
+      FROM gry_approvals v WHERE v.applications_id = "Application"."APPLICATIONS_ID"
+        AND v.action = CASE WHEN "Application"."STATUS" = 'REJECTED' THEN 'REJECT' ELSE 'APPROVE' END
+        AND (v.actor_role = 'APPROVER' OR "Application"."STATUS" = 'REJECTED' OR v.approved_amount IS NOT NULL))`;
+const AKAD_AT_SQL = `(SELECT MAX(k.scheduled_at) FROM gry_akad_schedules k
+      WHERE k.applications_id = "Application"."APPLICATIONS_ID" AND k.status IN ('ACTIVE', 'DONE'))`;
+// 35 §4 propertyUnavailable: INACTIVE, atau SOLD padahal jumlah pengajuan
+// "sudah disetujui" tidak sama dengan kuota (terjual lewat pengajuan lain).
+// Untuk pengajuan yang belum disetujui, unit habis juga berarti tidak tersedia.
+const PROPERTY_UNAVAILABLE_SQL = `(CASE
+      WHEN "property"."STATUS" = 'INACTIVE' THEN 1
+      WHEN "Application"."STATUS" IN ('APPROVED', 'AKAD_SCHEDULED', 'COMPLETED') THEN
+        CASE WHEN "property"."STATUS" = 'SOLD' AND NVL("property"."UNIT_QUOTA", -1) <>
+                  (SELECT COUNT(*) FROM gry_applications x WHERE x.properties_id = "property"."PROPERTIES_ID"
+                     AND x.status IN ('APPROVED', 'AKAD_SCHEDULED', 'COMPLETED'))
+             THEN 1 ELSE 0 END
+      WHEN "Application"."STATUS" = 'REJECTED' THEN 0
+      WHEN "property"."STATUS" = 'SOLD' THEN 1
+      WHEN "property"."UNIT_QUOTA" IS NOT NULL AND "property"."UNIT_QUOTA" <=
+           (SELECT COUNT(*) FROM gry_applications x WHERE x.properties_id = "property"."PROPERTIES_ID"
+              AND x.status IN ('APPROVED', 'AKAD_SCHEDULED', 'COMPLETED')) THEN 1
+      ELSE 0 END)`;
 
 // Urutan yang diizinkan (I2 sort). Kunci dari query string, nilai urutan
 // tetap: nilai query tidak pernah masuk ke SQL secara langsung.
@@ -31,6 +63,12 @@ const SORTS = Object.freeze({
   '-submittedAt': [['submittedAt', 'DESC'], ['applicationsId', 'DESC']],
   decidedAt: [['decidedAt', 'ASC NULLS LAST'], ['applicationsId', 'ASC']],
   '-decidedAt': [['decidedAt', 'DESC NULLS LAST'], ['applicationsId', 'DESC']],
+  // Antrean pemutus: yang paling lama menunggu dulu.
+  submittedForApprovalAt: [literal(`${SUBMITTED_FOR_APPROVAL_SQL} ASC NULLS LAST`), ['applicationsId', 'ASC']],
+  '-submittedForApprovalAt': [literal(`${SUBMITTED_FOR_APPROVAL_SQL} DESC NULLS LAST`), ['applicationsId', 'DESC']],
+  // Antrean Administrasi Kredit: akad terdekat dulu.
+  akadScheduledAt: [literal(`${AKAD_AT_SQL} ASC NULLS LAST`), ['applicationsId', 'ASC']],
+  '-akadScheduledAt': [literal(`${AKAD_AT_SQL} DESC NULLS LAST`), ['applicationsId', 'DESC']],
 });
 
 function toApplication(row) {
@@ -144,10 +182,17 @@ class ApplicationRepository {
    * @param {number} [filter.appUsersId] dipasang server untuk NASABAH, tidak
    *   pernah diambil dari query string pemanggil berperan NASABAH
    * @param {string[]} [filter.statuses]
+   * @param {number|null} [filter.branchScope] dipasang server untuk petugas
+   *   cabang: hanya cabang ini. null = petugas tanpa cabang, hasilnya kosong.
+   * @param {boolean} [filter.officerView] tambah kolom khusus petugas
    */
   async search(filter, page) {
     const and = [];
 
+    if (filter.branchScope !== undefined) {
+      // Petugas tanpa cabang (data lama) tidak melihat pengajuan apa pun.
+      and.push(filter.branchScope === null ? literal('1 = 0') : { branchesId: filter.branchScope });
+    }
     if (filter.appUsersId) and.push({ appUsersId: filter.appUsersId });
     if (filter.statuses?.length) and.push({ status: { [Op.in]: filter.statuses } });
     if (filter.city) and.push(equalsIgnoreCase('property.CITY', filter.city));
@@ -186,8 +231,22 @@ class ApplicationRepository {
                   THEN 1 ELSE 0 END`,
             'hasRequestedDocs'
           ),
+          subquery(AKAD_AT_SQL, 'akadScheduledAt'),
+          ...(filter.officerView
+            ? [
+                'approverRevisionCount',
+                subquery(LATEST_TIER_SQL, 'riskTier'),
+                subquery(SUBMITTED_FOR_APPROVAL_SQL, 'submittedForApprovalAt'),
+                subquery(DECIDED_BY_ROLE_SQL, 'decidedByRole'),
+                subquery(PROPERTY_UNAVAILABLE_SQL, 'propertyUnavailable'),
+              ]
+            : []),
         ],
-        include: join({ property: ['name', 'area', 'city'], applicant: ['name'], branch: ['name'] }),
+        include: join({
+          property: ['name', 'area', 'city', 'status', 'unitQuota', 'propertiesId'],
+          applicant: ['name'],
+          branch: ['name'],
+        }),
         where,
         order: SORTS[filter.sort] ?? SORTS['-submittedAt'],
         ...pageOptions(page),
@@ -214,13 +273,24 @@ class ApplicationRepository {
           city: property.city,
           branchName: branch?.name ?? null,
           hasRequestedDocs: toBoolean(row.hasRequestedDocs),
+          akadScheduledAt: row.akadScheduledAt ?? null,
+          ...(filter.officerView
+            ? {
+                riskTier: row.riskTier ?? null,
+                approverRevisionCount: Number(row.approverRevisionCount ?? 0),
+                submittedForApprovalAt: row.submittedForApprovalAt ?? null,
+                // Hanya bila sudah diputus. STAFF pada pengajuan disetujui = alur lama.
+                decidedByRole: row.decidedAt ? row.decidedByRole ?? null : null,
+                propertyUnavailable: toBoolean(row.propertyUnavailable) ?? false,
+              }
+            : {}),
         };
       }),
       total,
     };
   }
 
-  /** Pengajuan nasabah yang masih berjalan (5 status pertama), atau null. */
+  /** Pengajuan nasabah yang masih berjalan (selain COMPLETED dan REJECTED), atau null. */
   async findActiveByUser(appUsersId, tx) {
     const row = await this.#db.run(() =>
       ApplicationRow.findOne({
@@ -325,20 +395,28 @@ class ApplicationRepository {
    * menekan tombol pada saat bersamaan, hanya satu yang barisnya berubah.
    * Pemanggil WAJIB memeriksa hasilnya -- nol berarti ada yang mendahului.
    *
-   * @param {{revisionDueDate?: string|null}} [options] tenggat perbaikan
-   *   (YYYY-MM-DD); dikosongkan saat keluar dari DOCUMENT_REVISION.
+   * @param {boolean|'set'|'keep'|'clear'} decidedAt true/'set' = jam database,
+   *   'keep' = tidak diubah (R1/R2: waktu keputusan pemutus dipertahankan),
+   *   false/'clear' = NULL. Lihat statusMachine.decidedAtChange.
+   * @param {{revisionDueDate?: string|null, incrementApproverRevision?: boolean}} [options]
+   *   revisionDueDate: tenggat perbaikan (YYYY-MM-DD); dikosongkan saat keluar
+   *   dari DOCUMENT_REVISION. incrementApproverRevision: L3 REQUEST_REVISION.
    */
-  async transitionStatus(id, expectedFrom, to, setDecidedAt, tx, { revisionDueDate = null } = {}) {
+  async transitionStatus(id, expectedFrom, to, decidedAt, tx, { revisionDueDate = null, incrementApproverRevision = false } = {}) {
+    const values = {
+      status: to,
+      revisionDueDate: toDate(revisionDueDate),
+      updatedAt: now(),
+    };
+    // Jam database, bukan jam server aplikasi, supaya lama proses tidak
+    // melenceng karena selisih jam dua mesin.
+    if (decidedAt === true || decidedAt === 'set') values.decidedAt = now();
+    else if (decidedAt !== 'keep') values.decidedAt = null;
+    if (incrementApproverRevision) values.approverRevisionCount = literal('APPROVER_REVISION_COUNT + 1');
+
     const [affected] = await this.#db.run(() =>
       ApplicationRow.update(
-        {
-          status: to,
-          // Jam database, bukan jam server aplikasi, supaya lama proses tidak
-          // melenceng karena selisih jam dua mesin.
-          decidedAt: setDecidedAt ? now() : null,
-          revisionDueDate: toDate(revisionDueDate),
-          updatedAt: now(),
-        },
+        values,
         { where: { applicationsId: id, status: expectedFrom }, ...BaseRepository.options(tx) }
       )
     );

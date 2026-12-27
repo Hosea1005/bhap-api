@@ -45,7 +45,11 @@ const createApplication = z.object({
   confirmationId: z.string().trim().min(1).max(40).optional(),
 });
 
-const SORTS = ['submittedAt', '-submittedAt', 'decidedAt', '-decidedAt'];
+const SORTS = [
+  'submittedAt', '-submittedAt', 'decidedAt', '-decidedAt',
+  // Antrean pemutus dan Administrasi Kredit (35 §4).
+  'submittedForApprovalAt', '-submittedForApprovalAt', 'akadScheduledAt', '-akadScheduledAt',
+];
 
 const searchApplications = pagination.extend({
   // "UNDER_REVIEW,DOCUMENT_VERIFICATION" -> ['UNDER_REVIEW', 'DOCUMENT_VERIFICATION']

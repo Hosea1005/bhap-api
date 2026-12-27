@@ -40,13 +40,15 @@ class ComplianceService {
  * NIK diterima lewat parameter `nik`, bukan dibaca dari kolom tersimpan --
  * gry_app_users/gry_applications tidak punya kolom NIK (lihat sql/01-ddl.sql).
  */
-  async verifyIdentity({ applicationsId, nik }) {
+  async verifyIdentity({ actor, applicationsId, nik }) {
     if (!this.identityVerificationService) {
       throw new IdentityVerificationUnavailableError();
     }
 
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
+    // Analis hanya untuk pengajuan cabangnya (35 §6); cabang lain 404.
+    if (actor) application.assertVisibleTo(actor);
 
     const applicant = await this.users.findById(application.appUsersId);
 
@@ -79,13 +81,15 @@ class ComplianceService {
  * NIK diterima lewat parameter `nik`, bukan dibaca dari kolom tersimpan --
  * gry_app_users/gry_applications tidak punya kolom NIK (lihat sql/01-ddl.sql).
  */
-  async checkCreditBureau({ applicationsId, nik }) {
+  async checkCreditBureau({ actor, applicationsId, nik }) {
     if (!this.creditBureauService) {
       throw new CreditBureauUnavailableError();
     }
 
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
+    // Analis hanya untuk pengajuan cabangnya (35 §6); cabang lain 404.
+    if (actor) application.assertVisibleTo(actor);
 
     const applicant = await this.users.findById(application.appUsersId);
 

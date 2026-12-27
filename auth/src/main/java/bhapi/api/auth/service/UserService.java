@@ -102,14 +102,13 @@ public class UserService {
     }
 
     /**
-     * B6: undangan akun STAFF/ADMIN. STAFF wajib punya cabang tugas, supaya
-     * rekap per cabang (O4) dan penugasan pengajuan tidak kehilangan petugas.
+     * B6: undangan akun petugas/ADMIN. Petugas cabang (STAFF, APPROVER,
+     * CREDIT_ADMIN) wajib punya cabang tugas: bhap-api hanya menampilkan
+     * pengajuan cabangnya, jadi petugas tanpa cabang tidak melihat apa pun.
      */
     @Transactional
     public AppUser createUser(AppUser actor, CreateUserRequest request) {
-        if (Roles.STAFF.equals(request.role()) && request.branchesId() == null) {
-            throw ApiException.validation("Cabang wajib dipilih untuk petugas.", "branchesId");
-        }
+        requireBranchForOfficer(request.role(), request.branchesId());
         if (request.branchesId() != null) requireActiveBranch(request.branchesId(), "branchesId");
 
         AppUser user = createAccount(request.name(), request.email(), request.password(),
@@ -241,7 +240,12 @@ public class UserService {
 
         AppUser target = users.findById(targetId).orElseThrow(() -> ApiException.notFound("Pengguna tidak ditemukan."));
         if (role.equals(target.getRole())) return target;
+        requireBranchForOfficer(role, target.getBranchesId());
+        return applyRoleChange(actor, target, role);
+    }
 
+    private AppUser applyRoleChange(AppUser actor, AppUser target, String role) {
+        long targetId = target.getId();
         // Pemohon yang menjadi STAFF bisa memutus pengajuannya sendiri, dan
         // gry_cek_validasi aturan 8 mensyaratkan pemohon tetap NASABAH.
         if (Roles.NASABAH.equals(target.getRole())) {
@@ -270,15 +274,21 @@ public class UserService {
         if (Roles.NASABAH.equals(target.getRole())) {
             throw ApiException.businessRule("Akun nasabah tidak diubah lewat menu petugas.");
         }
-        if (request.getRole() != null) changeUserRole(actor, targetId, request.getRole());
+        // Sama dengan changeUserRole: diperiksa sebelum apa pun.
+        if (request.getRole() != null && actor.getId() == targetId) {
+            throw ApiException.businessRule("Kamu tidak bisa mengubah peran akunmu sendiri.");
+        }
+        // Peran dan cabang dinilai bersama: STAFF tanpa cabang yang dijadikan
+        // APPROVER sambil diberi cabang di request yang sama tetap sah.
+        String role = request.getRole() != null ? request.getRole() : target.getRole();
+        Long branchesId = request.isBranchSet() ? request.getBranchesId() : target.getBranchesId();
+        boolean roleChanges = request.getRole() != null && !request.getRole().equals(target.getRole());
+        if (roleChanges || request.isBranchSet()) requireBranchForOfficer(role, branchesId);
+        if (request.isBranchSet() && branchesId != null) requireActiveBranch(branchesId, "branchesId");
+
+        if (roleChanges) applyRoleChange(actor, target, request.getRole());
 
         if (request.isBranchSet()) {
-            Long branchesId = request.getBranchesId();
-            String role = request.getRole() != null ? request.getRole() : target.getRole();
-            if (branchesId == null && Roles.STAFF.equals(role)) {
-                throw ApiException.validation("Cabang wajib dipilih untuk petugas.", "branchesId");
-            }
-            if (branchesId != null) requireActiveBranch(branchesId, "branchesId");
             audit.record(targetId, "branchesId", target.getBranchesId(), branchesId, actor.getId());
             target.setBranchesId(branchesId);
             target.setUpdatedAt(Instant.now());
@@ -288,6 +298,13 @@ public class UserService {
     }
 
     // ------------------------------------------------------------------ util
+
+    /** Keputusan 35 §13 no. 2: hanya ADMIN yang boleh tanpa cabang. */
+    private static void requireBranchForOfficer(String role, Long branchesId) {
+        if (Roles.isBranchOfficer(role) && branchesId == null) {
+            throw ApiException.validation("Cabang wajib dipilih untuk petugas.", "branchesId");
+        }
+    }
 
     private void requireActiveBranch(long branchesId, String field) {
         boolean ok = branches.find(branchesId).map(BranchDirectory.Branch::active).orElse(false);

@@ -4,7 +4,9 @@ Backend platform pengajuan Griya **BHAP by BNI**: dari
 mencari properti dan menyimulasikan cicilan, mengajukan KPR, mengunggah dokumen,
 verifikasi dan credit scoring, sampai keputusan petugas dan email pemberitahuan.
 
-> `APPROVED` di sistem ini berarti **persetujuan awal**, bukan persetujuan kredit
+> Keputusan kredit melalui analis (`STAFF`, rekomendasi) lalu pemutus
+> (`APPROVER`); akad dan SPK oleh Administrasi Kredit (`CREDIT_ADMIN`).
+> SPK adalah dokumen prototipe, bukan dokumen resmi BNI.
 
 
 ## Daftar isi
@@ -241,7 +243,9 @@ Prasyarat, port, dan cara push image ada di [DOCKER.md](DOCKER.md).
 | Peran | Bisa |
 | --- | --- |
 | **NASABAH** | simulasi, mengajukan KPR, mengunggah dokumen, memantau pengajuannya sendiri |
-| **STAFF** | verifikasi dokumen, scoring, cek identitas dan biro kredit, memutus |
+| **STAFF** (analis) | verifikasi dokumen, scoring, cek identitas dan biro kredit, merekomendasikan ke pemutus atau menolak (cabangnya saja) |
+| **APPROVER** (pemutus) | menyetujui, mengembalikan ke analis, atau menolak pengajuan `PENDING_APPROVAL` (cabangnya saja; bukan pengajuan yang ia rekomendasikan sendiri) |
+| **CREDIT_ADMIN** (Administrasi Kredit) | menjadwalkan / mengubah jadwal akad, menerbitkan SPK, menandai akad selesai (cabangnya saja) |
 | **ADMIN** | developer, properti, bunga, akun, dashboard. **Tidak** memutus pengajuan |
 
 ### Status pengajuan
@@ -252,10 +256,16 @@ stateDiagram-v2
     SUBMITTED --> DOCUMENT_VERIFICATION: dokumen pertama diunggah
     DOCUMENT_VERIFICATION --> CREDIT_SCORING: KTP, NPWP, slip gaji terverifikasi
     CREDIT_SCORING --> UNDER_REVIEW: skor dihitung otomatis
-    UNDER_REVIEW --> APPROVED: staf menyetujui
-    UNDER_REVIEW --> REJECTED: staf menolak
-    UNDER_REVIEW --> DOCUMENT_VERIFICATION: minta revisi
-    APPROVED --> [*]
+    UNDER_REVIEW --> PENDING_APPROVAL: analis merekomendasikan
+    UNDER_REVIEW --> REJECTED: analis menolak
+    UNDER_REVIEW --> DOCUMENT_REVISION: analis minta revisi dokumen
+    DOCUMENT_REVISION --> DOCUMENT_VERIFICATION: nasabah unggah ulang
+    PENDING_APPROVAL --> APPROVED: pemutus menyetujui
+    PENDING_APPROVAL --> UNDER_REVIEW: pemutus mengembalikan ke analis
+    PENDING_APPROVAL --> REJECTED: pemutus menolak
+    APPROVED --> AKAD_SCHEDULED: akad dijadwalkan, SPK terbit
+    AKAD_SCHEDULED --> COMPLETED: akad selesai
+    COMPLETED --> [*]
     REJECTED --> [*]
 ```
 

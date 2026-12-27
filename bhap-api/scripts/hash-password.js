@@ -42,6 +42,8 @@ const SEED_ACCOUNTS = [
   'admin@example.com',
   'staff1@example.com',
   'staff2@example.com',
+  'approver1@example.com',
+  'adk1@example.com',
   'andi@example.com',
   'siti@example.com',
   'budi@example.com',

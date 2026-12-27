@@ -12,7 +12,7 @@ async function detail(role, findIdentity) {
   const service = new ApplicationService({
     applications: {
       findDetailById: async () => ({
-        application: new Application({ applicationsId: 1, appUsersId: 7, propertiesId: 3 }),
+        application: new Application({ applicationsId: 1, appUsersId: 7, propertiesId: 3, branchesId: 1 }),
         applicant: { appUsersId: 7, name: 'Andi' },
       }),
     },
@@ -26,7 +26,7 @@ async function detail(role, findIdentity) {
       },
     },
   });
-  const actor = new User({ appUsersId: 7, name: 'x', email: 'x@y.z', role });
+  const actor = new User({ appUsersId: 7, name: 'x', email: 'x@y.z', role, branchesId: role === 'ADMIN' ? null : 1 });
   return { result: await service.getApplicationDetail({ actor, id: 1 }), reads };
 }
 

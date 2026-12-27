@@ -8,6 +8,7 @@ import PropertyService from '../../src/services/propertyService.js';
 import PropertyImageService from '../../src/services/propertyImageService.js';
 import ApplicationService from '../../src/services/applicationService.js';
 import Application from '../../src/models/Application.js';
+import User from '../../src/models/User.js';
 import {
   translateOracleError,
 } from '../../src/database/oracleErrors.js';
@@ -15,7 +16,8 @@ import {
 /** Service diuji dengan repository tiruan, tanpa database. */
 
 const unitOfWork = { run: (work) => work({}) };
-const actor = { appUsersId: 2 };
+// Analis cabang 1; pengajuan tiruan juga cabang 1.
+const actor = new User({ appUsersId: 2, name: 'Analis', email: 'a@x.id', role: 'STAFF', branchesId: 1 });
 const ALL_DOCS = ['KTP', 'NPWP', 'SLIP_GAJI', 'REKENING_KORAN'];
 
 function fakeApplication(status) {
@@ -23,6 +25,7 @@ function fakeApplication(status) {
     applicationsId: 1,
     appUsersId: 7,
     propertiesId: 3,
+    branchesId: 1,
     status,
     loanAmount: 400_000_000,
     interestRateSnapshot: 7.5,
@@ -63,7 +66,11 @@ function fakes({ status, riskTier = 'LOW', verified = ALL_DOCS, moved = 1 } = {}
         return data;
       },
     },
-    approvals: { create: async (data) => log.push(`keputusan ${data.action}`) },
+    approvals: {
+      create: async (data) => log.push(`keputusan ${data.actorRole ?? '-'} ${data.action}`),
+      findLatestRecommendation: async () => null,
+    },
+    properties: { lockQuota: async () => log.push('kunci properti') && null },
     revisionRequests: {
       createMany: async (id, docs) => log.push(`minta revisi ${docs.map((d) => d.docType).join(',')}`),
       resolveAll: async () => log.push('tutup revisi'),
@@ -75,18 +82,34 @@ function fakes({ status, riskTier = 'LOW', verified = ALL_DOCS, moved = 1 } = {}
 const decide = (deps, action, notes, extra = {}) =>
   new DecisionService(deps).decideApplication({ actor, applicationsId: 1, action, notes, ...extra });
 
-test('approve risiko HIGH tanpa catatan ditolak sebelum menulis apa pun', async () => {
-  for (const notes of [undefined, '', '   ']) {
-    const deps = fakes({ status: 'UNDER_REVIEW', riskTier: 'HIGH' });
-    await assert.rejects(decide(deps, 'APPROVE', notes), { code: 'VALIDATION_FAILED' });
-    assert.deepEqual(deps.log, []);
+test('L1 APPROVE tanpa catatan ditolak (semua tier) sebelum menulis apa pun', async () => {
+  for (const notes of [undefined, '', '   ', 'abc']) {
+    for (const riskTier of ['LOW', 'HIGH']) {
+      const deps = fakes({ status: 'UNDER_REVIEW', riskTier });
+      await assert.rejects(decide(deps, 'APPROVE', notes), (error) => {
+        assert.equal(error.code, 'VALIDATION_FAILED');
+        assert.equal(error.details[0].field, 'notes');
+        return true;
+      });
+      assert.deepEqual(deps.log, []);
+    }
   }
 });
 
-test('catatan hanya wajib untuk approve risiko HIGH', async () => {
-  await decide(fakes({ status: 'UNDER_REVIEW', riskTier: 'HIGH' }), 'APPROVE', 'Penghasilan tambahan');
-  await decide(fakes({ status: 'UNDER_REVIEW', riskTier: 'MEDIUM' }), 'APPROVE');
-  await decide(fakes({ status: 'UNDER_REVIEW', riskTier: 'HIGH' }), 'REJECT');
+test('L1 APPROVE dengan catatan: PENDING_APPROVAL, tanpa plafon, tanpa kunci kuota', async () => {
+  const writes = [];
+  const deps = fakes({ status: 'UNDER_REVIEW' });
+  deps.approvals.create = async (data) => writes.push(data);
+  deps.applications.transitionStatus = async (id, from, to, decidedAt) => {
+    deps.log.push(`status ${from}>${to} decided=${decidedAt}`);
+    return 1;
+  };
+  await decide(deps, 'APPROVE', 'Penghasilan sudah dicek', { approvedAmount: 1 });
+  assert.deepEqual(deps.log, ['status UNDER_REVIEW>PENDING_APPROVAL decided=clear', 'riwayat PENDING_APPROVAL']);
+  assert.equal(writes[0].actorRole, 'STAFF');
+  // approvedAmount dari klien lama diabaikan; rekomendasi tidak berplafon.
+  assert.equal(writes[0].approvedAmount, undefined);
+  assert.equal(writes[0].approvedInstallment, undefined);
 });
 
 test('permintaan revisi memindahkan ke DOCUMENT_REVISION dan mencatat dokumen yang diminta', async () => {
@@ -96,18 +119,19 @@ test('permintaan revisi memindahkan ke DOCUMENT_REVISION dan mencatat dokumen ya
   });
   assert.deepEqual(revision.log, [
     'status UNDER_REVIEW>DOCUMENT_REVISION',
-    'keputusan REQUEST_REVISION',
+    'keputusan STAFF REQUEST_REVISION',
     'minta revisi SLIP_GAJI',
     'riwayat DOCUMENT_REVISION',
   ]);
 
   const approval = fakes({ status: 'UNDER_REVIEW' });
-  await decide(approval, 'APPROVE');
+  await decide(approval, 'APPROVE', 'Rekomendasi setuju');
   assert.ok(!approval.log.some((line) => line.startsWith('minta revisi')));
 });
 
-test('APPROVE dan REQUEST_REVISION hanya saat UNDER_REVIEW', async () => {
-  for (const status of ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'CREDIT_SCORING', 'APPROVED']) {
+test('L1 APPROVE dan REQUEST_REVISION hanya saat UNDER_REVIEW', async () => {
+  for (const status of ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'CREDIT_SCORING',
+    'PENDING_APPROVAL', 'APPROVED', 'AKAD_SCHEDULED', 'COMPLETED']) {
     for (const action of ['APPROVE', 'REQUEST_REVISION']) {
       const deps = fakes({ status });
       await assert.rejects(
@@ -120,36 +144,39 @@ test('APPROVE dan REQUEST_REVISION hanya saat UNDER_REVIEW', async () => {
   }
 });
 
-test('REJECT boleh dari SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW', async () => {
+test('L1 REJECT boleh dari SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW', async () => {
   for (const status of ['SUBMITTED', 'DOCUMENT_VERIFICATION', 'DOCUMENT_REVISION', 'UNDER_REVIEW']) {
     const deps = fakes({ status });
     await decide(deps, 'REJECT', 'Dokumen tidak sah');
     assert.deepEqual(deps.log, [
       `status ${status}>REJECTED`,
-      'keputusan REJECT',
+      'keputusan STAFF REJECT',
       'tutup revisi',
       'riwayat REJECTED',
     ]);
   }
-  for (const status of ['CREDIT_SCORING', 'APPROVED', 'REJECTED']) {
+  // Sudah di tangan pemutus, atau sudah disetujui: analis tidak bisa menolak.
+  for (const status of ['CREDIT_SCORING', 'PENDING_APPROVAL', 'APPROVED', 'AKAD_SCHEDULED', 'COMPLETED', 'REJECTED']) {
     const deps = fakes({ status });
     await assert.rejects(decide(deps, 'REJECT', 'Tidak memenuhi'), { code: 'INVALID_STATE_TRANSITION' }, status);
     assert.deepEqual(deps.log, []);
   }
 });
 
-test('plafon disetujui tidak boleh melebihi pinjaman', async () => {
+test('L1 pengajuan cabang lain dijawab 404 sebelum menulis apa pun', async () => {
   const deps = fakes({ status: 'UNDER_REVIEW' });
-  await assert.rejects(decide(deps, 'APPROVE', undefined, { approvedAmount: 500_000_000 }), {
-    code: 'BUSINESS_RULE_VIOLATED',
-  });
+  const other = new User({ appUsersId: 2, name: 'x', email: 'x@y.z', role: 'STAFF', branchesId: 2 });
+  await assert.rejects(
+    new DecisionService(deps).decideApplication({ actor: other, applicationsId: 1, action: 'REJECT', notes: 'Tidak sah' }),
+    { code: 'NOT_FOUND' }
+  );
   assert.deepEqual(deps.log, []);
 });
 
 const score = (deps) => new ScoringService(deps).runCreditScoring({ actor, applicationsId: 1 });
 
 test('skor tidak bisa dihitung di luar CREDIT_SCORING dan UNDER_REVIEW', async () => {
-  for (const status of ['APPROVED', 'REJECTED', 'DOCUMENT_VERIFICATION']) {
+  for (const status of ['PENDING_APPROVAL', 'APPROVED', 'AKAD_SCHEDULED', 'COMPLETED', 'REJECTED', 'DOCUMENT_VERIFICATION']) {
     const deps = fakes({ status });
     await assert.rejects(score(deps), { code: 'INVALID_STATE_TRANSITION' }, status);
     assert.deepEqual(deps.log, []);
@@ -219,7 +246,7 @@ test('dokumen ditolak: permintaan revisi dan pindah ke DOCUMENT_REVISION', async
 });
 
 test('verifikasi ditolak di luar tahap DOCUMENT_VERIFICATION', async () => {
-  for (const status of ['UNDER_REVIEW', 'APPROVED', 'REJECTED']) {
+  for (const status of ['UNDER_REVIEW', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED']) {
     await assert.rejects(verify(fakes({ status })), { code: 'INVALID_STATE_TRANSITION' }, status);
   }
 });

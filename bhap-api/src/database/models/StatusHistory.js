@@ -22,7 +22,7 @@ class StatusHistory extends Model {
         changedAt: { type: DataTypes.DATE, field: 'CHANGED_AT' }, // TIMESTAMP(6) NOT NULL DEFAULT SYSTIMESTAMP
         event: { type: DataTypes.STRING(30), field: 'EVENT' }, // VARCHAR2(30)
         docType: { type: DataTypes.STRING(20), field: 'DOC_TYPE' }, // VARCHAR2(20)
-        actorRole: { type: DataTypes.STRING(10), field: 'ACTOR_ROLE' }, // VARCHAR2(10)
+        actorRole: { type: DataTypes.STRING(20), field: 'ACTOR_ROLE' }, // VARCHAR2(20) (diperlebar di sql/20)
       },
       { sequelize, modelName: 'StatusHistory', tableName: 'GRY_STATUS_HISTORY', timestamps: false }
     );

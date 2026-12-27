@@ -224,6 +224,8 @@ class DocumentService {
   async verifyDocument({ actor, applicationsId, documentsId, verificationStatus, rejectionReason }) {
     const application = await this.applications.findById(applicationsId);
     if (!application) throw new NotFoundError('Pengajuan tidak ditemukan.');
+    // Pengajuan cabang lain: 404 (35 §6).
+    if (actor) application.assertVisibleTo(actor);
     if (application.status !== S.DOCUMENT_VERIFICATION) {
       throw new InvalidStateTransitionError(application.status, application.status);
     }

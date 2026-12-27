@@ -1,4 +1,4 @@
-import { ROLES } from '../constants.js';
+import { ROLES, BRANCH_OFFICER_ROLES, OFFICER_ROLES } from '../constants.js';
 
 /**
  * Pengguna sistem.
@@ -50,8 +50,29 @@ class User {
     return this.role === ROLES.STAFF;
   }
 
+  isApprover() {
+    return this.role === ROLES.APPROVER;
+  }
+
+  isCreditAdmin() {
+    return this.role === ROLES.CREDIT_ADMIN;
+  }
+
   isNasabah() {
     return this.role === ROLES.NASABAH;
+  }
+
+  /** STAFF, APPROVER, CREDIT_ADMIN: hanya melihat pengajuan cabangnya (35 §6). */
+  isBranchOfficer() {
+    return BRANCH_OFFICER_ROLES.includes(this.role);
+  }
+
+  /**
+   * Petugas internal, termasuk ADMIN: tampilan petugas (skor lengkap, objek
+   * internal, kontak developer). Bukan soal cabang -- itu canSeeAllApplications.
+   */
+  isOfficer() {
+    return OFFICER_ROLES.includes(this.role);
   }
 
   /** Sudah memberi persetujuan berbagi data wondr (C1). */
@@ -59,9 +80,12 @@ class User {
     return Boolean(this.dataConsentAt);
   }
 
-  /** Bisa melihat seluruh pengajuan, bukan hanya miliknya sendiri. */
+  /**
+   * Bisa melihat pengajuan semua cabang. Hanya ADMIN: petugas cabang dibatasi
+   * cabangnya (Application.assertVisibleTo), nasabah miliknya sendiri.
+   */
   canSeeAllApplications() {
-    return this.isStaff() || this.isAdmin();
+    return this.isAdmin();
   }
 
   /**

@@ -9,6 +9,7 @@ import { registerSimulationRoutes } from './simulation.routes.js';
 import { registerApplicationRoutes } from './application.routes.js';
 import { registerDocumentRoutes } from './document.routes.js';
 import { registerReviewRoutes } from './review.routes.js';
+import { registerAkadRoutes } from './akad.routes.js';
 import { registerDashboardRoutes } from './dashboard.routes.js';
 import { registerComplianceRoutes } from './compliance.routes.js';
 import { registerBranchRoutes } from './branch.routes.js';
@@ -42,6 +43,7 @@ function createRoutes({ controllers, middlewares }) {
   registerApplicationRoutes(router, deps);
   registerDocumentRoutes(router, deps);
   registerReviewRoutes(router, deps);
+  registerAkadRoutes(router, deps);
   registerDashboardRoutes(router, deps);
   registerComplianceRoutes(router, deps);
   registerBranchRoutes(router, deps);

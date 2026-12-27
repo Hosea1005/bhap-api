@@ -102,7 +102,7 @@ function service({ status = 'SUBMITTED', score = null, stats = {}, insight = nul
   });
 }
 const owner = { appUsersId: 7, role: 'NASABAH', canSeeAllApplications: () => false };
-const staff = { appUsersId: 2, role: 'STAFF', canSeeAllApplications: () => true };
+const staff = { appUsersId: 2, role: 'STAFF', canSeeAllApplications: () => true, isOfficer: () => true };
 
 test('nasabah: prediksi tanpa angka skor, staff dengan angka skor', async () => {
   const mine = await service().predictApplication({ actor: owner, applicationsId: 50 });

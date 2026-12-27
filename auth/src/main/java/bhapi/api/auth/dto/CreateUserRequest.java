@@ -32,7 +32,7 @@ public record CreateUserRequest(
     String phone,
 
     @NotBlank(message = "Peran wajib diisi.")
-    @Pattern(regexp = "STAFF|ADMIN", message = "Peran harus STAFF atau ADMIN.")
+    @Pattern(regexp = "STAFF|APPROVER|CREDIT_ADMIN|ADMIN", message = "Peran harus STAFF, APPROVER, CREDIT_ADMIN, atau ADMIN.")
     String role,
 
     @Positive(message = "Cabang tidak valid.")

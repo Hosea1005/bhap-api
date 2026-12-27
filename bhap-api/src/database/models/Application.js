@@ -39,6 +39,7 @@ class Application extends Model {
         statementsAccepted: { type: DataTypes.INTEGER, field: 'STATEMENTS_ACCEPTED' }, // NUMBER(1) NOT NULL DEFAULT 0
         previousApplicationsId: { type: DataTypes.INTEGER, field: 'PREVIOUS_APPLICATIONS_ID' }, // NUMBER
         revisionDueDate: { type: DataTypes.DATE, field: 'REVISION_DUE_DATE' }, // DATE
+        approverRevisionCount: { type: DataTypes.INTEGER, field: 'APPROVER_REVISION_COUNT' }, // NUMBER(4) NOT NULL DEFAULT 0 (sql/20)
         monthlyIncome: { type: DataTypes.STRING(1000), field: 'MONTHLY_INCOME' }, // VARCHAR2(1000) NOT NULL
         existingInstallment: { type: DataTypes.STRING(1000), field: 'EXISTING_INSTALLMENT' }, // VARCHAR2(1000) NOT NULL
         birthDate: { type: DataTypes.STRING(1000), field: 'BIRTH_DATE' }, // VARCHAR2(1000) NOT NULL

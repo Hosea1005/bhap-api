@@ -1,4 +1,4 @@
-import { APPLICATION_STATUS, RISK_TIER } from '../constants.js';
+import { APPLICATION_STATUS, APPROVED_STATUSES, DECIDED_STATUSES, RISK_TIER } from '../constants.js';
 
 /**
  * Prediksi peluang pengajuan disetujui, untuk ditampilkan ke nasabah setelah
@@ -71,6 +71,11 @@ const STATUS_NOTES = Object.freeze({
   [APPLICATION_STATUS.DOCUMENT_REVISION]: 'Ada dokumen yang perlu diperbaiki. Kirim perbaikan sebelum batas waktu.',
   [APPLICATION_STATUS.CREDIT_SCORING]: 'Skor kredit sedang dihitung.',
   [APPLICATION_STATUS.UNDER_REVIEW]: 'Dokumen lengkap. Pengajuan sedang ditinjau petugas.',
+  // Sama dengan UNDER_REVIEW: bolak-balik analis <-> pemutus tidak diperlihatkan.
+  [APPLICATION_STATUS.PENDING_APPROVAL]: 'Dokumen lengkap. Pengajuan sedang ditinjau petugas.',
+  [APPLICATION_STATUS.APPROVED]: 'Cabang akan mengabarimu jadwal akad kredit.',
+  [APPLICATION_STATUS.AKAD_SCHEDULED]: 'Akad kredit sudah dijadwalkan. Lihat jadwal dan SPK di detail pengajuan.',
+  [APPLICATION_STATUS.COMPLETED]: 'Akad kredit sudah selesai.',
 });
 
 /**
@@ -102,8 +107,12 @@ const unique = (items) => [...new Set(items.filter(Boolean))];
 function predictApproval({ status, review, officialScore = null, tierStats = null, improvementTips = [] }) {
   const riskTier = officialScore?.riskTier ?? review.estimatedRiskTier;
   const basis = officialScore ? 'OFFICIAL_SCORE' : 'FORM_DATA';
-  const decided = status === APPLICATION_STATUS.APPROVED || status === APPLICATION_STATUS.REJECTED;
-  const outcome = decided ? status : OUTCOME_BY_TIER[riskTier] ?? OUTCOME.NEEDS_CONSIDERATION;
+  // "Sudah diputus": ketiga status disetujui ditambah REJECTED. PENDING_APPROVAL
+  // belum diputus (nasabah melihatnya sebagai UNDER_REVIEW).
+  const decided = DECIDED_STATUSES.includes(status);
+  const outcome = decided
+    ? (APPROVED_STATUSES.includes(status) ? OUTCOME.APPROVED : OUTCOME.REJECTED)
+    : OUTCOME_BY_TIER[riskTier] ?? OUTCOME.NEEDS_CONSIDERATION;
 
   const strengths = review.factors.filter((f) => f.level === 'GOOD').map((f) => f.message);
   const concerns = review.factors.filter((f) => f.level !== 'GOOD').map((f) => f.message);

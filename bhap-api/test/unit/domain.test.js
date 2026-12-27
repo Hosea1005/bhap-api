@@ -80,7 +80,16 @@ test('masukan nol atau negatif ditolak, bukan menghasilkan NaN', () => {
 
 test('status machine hanya mengizinkan transisi yang sah', () => {
   assert.ok(statusMachine.canTransition('SUBMITTED', 'DOCUMENT_VERIFICATION'));
-  assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'APPROVED'));
+  // Analis merekomendasikan, pemutus memutus (dokumen 35 §1).
+  assert.equal(statusMachine.canTransition('UNDER_REVIEW', 'APPROVED'), false);
+  assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'PENDING_APPROVAL'));
+  assert.ok(statusMachine.canTransition('PENDING_APPROVAL', 'APPROVED'));
+  assert.ok(statusMachine.canTransition('PENDING_APPROVAL', 'UNDER_REVIEW'));
+  assert.ok(statusMachine.canTransition('PENDING_APPROVAL', 'REJECTED'));
+  assert.equal(statusMachine.canTransition('PENDING_APPROVAL', 'DOCUMENT_REVISION'), false);
+  assert.ok(statusMachine.canTransition('APPROVED', 'AKAD_SCHEDULED'));
+  assert.ok(statusMachine.canTransition('AKAD_SCHEDULED', 'COMPLETED'));
+  assert.equal(statusMachine.canTransition('APPROVED', 'COMPLETED'), false);
   assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'REJECTED'));
   // Jalur mundur lewat DOCUMENT_REVISION, lalu kembali ke verifikasi.
   assert.ok(statusMachine.canTransition('UNDER_REVIEW', 'DOCUMENT_REVISION'));
@@ -92,8 +101,28 @@ test('status machine hanya mengizinkan transisi yang sah', () => {
   assert.equal(statusMachine.canTransition('CREDIT_SCORING', 'APPROVED'), false);
   assert.equal(statusMachine.canTransition('APPROVED', 'REJECTED'), false);
 
-  assert.ok(statusMachine.isFinal('APPROVED'));
+  assert.equal(statusMachine.canTransition('AKAD_SCHEDULED', 'REJECTED'), false);
+  assert.equal(statusMachine.isFinal('APPROVED'), false);
+  assert.ok(statusMachine.isFinal('COMPLETED'));
   assert.ok(statusMachine.isFinal('REJECTED'));
+  for (const status of ['APPROVED', 'AKAD_SCHEDULED', 'COMPLETED', 'REJECTED']) {
+    assert.ok(statusMachine.isDecided(status), status);
+  }
+  assert.equal(statusMachine.isDecided('PENDING_APPROVAL'), false);
+  // Nasabah tidak melihat tahap pemutus.
+  assert.equal(statusMachine.statusForApplicant('PENDING_APPROVAL'), 'UNDER_REVIEW');
+});
+
+test('decided_at wajib untuk kelompok disetujui dan REJECTED; dipertahankan sampai akad selesai', () => {
+  for (const status of ['AKAD_SCHEDULED', 'COMPLETED']) assert.ok(statusMachine.requiresDecidedAt(status), status);
+  assert.equal(statusMachine.requiresDecidedAt('PENDING_APPROVAL'), false);
+  assert.equal(statusMachine.decidedAtChange('UNDER_REVIEW', 'PENDING_APPROVAL'), 'clear');
+  assert.equal(statusMachine.decidedAtChange('PENDING_APPROVAL', 'APPROVED'), 'set');
+  assert.equal(statusMachine.decidedAtChange('APPROVED', 'AKAD_SCHEDULED'), 'keep');
+  assert.equal(statusMachine.decidedAtChange('AKAD_SCHEDULED', 'COMPLETED'), 'keep');
+  assert.equal(statusMachine.statusForAction('APPROVE'), 'PENDING_APPROVAL');
+  assert.equal(statusMachine.statusForAction('APPROVE', 'APPROVER'), 'APPROVED');
+  assert.equal(statusMachine.statusForAction('REQUEST_REVISION', 'APPROVER'), 'UNDER_REVIEW');
 });
 
 test('decided_at hanya diwajibkan untuk APPROVED dan REJECTED', () => {

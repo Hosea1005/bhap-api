@@ -28,6 +28,8 @@ import SimulationParameterRepository from './repositories/simulationParameterRep
 import InboxNotificationRepository from './repositories/inboxNotificationRepository.js';
 import DeviceRepository from './repositories/deviceRepository.js';
 import AnnouncementRepository from './repositories/announcementRepository.js';
+import AkadScheduleRepository from './repositories/akadScheduleRepository.js';
+import CreditLetterRepository from './repositories/creditLetterRepository.js';
 
 // Layanan teknis (integrasi luar)
 import JwtTokenService from './integrations/security/JwtTokenService.js';
@@ -39,6 +41,7 @@ import HttpCreditBureauService from './integrations/creditbureau/HttpCreditBurea
 import MockCreditBureauService from './integrations/creditbureau/MockCreditBureauService.js';
 import GoogleServiceAccountToken from './integrations/firebase/GoogleServiceAccountToken.js';
 import FirestoreClient, { FIRESTORE_SCOPE } from './integrations/firebase/FirestoreClient.js';
+import PdfKitCreditLetterRenderer from './integrations/pdf/PdfKitCreditLetterRenderer.js';
 
 // Service
 import DeveloperService from './services/developerService.js';
@@ -60,6 +63,7 @@ import NotificationService from './services/notificationService.js';
 import DeviceService from './services/deviceService.js';
 import AuditLogService from './services/auditLogService.js';
 import AnnouncementService from './services/announcementService.js';
+import AkadService from './services/akadService.js';
 
 // Versi untuk /health (Q1), dibaca sekali saat start.
 const APP_VERSION = (() => {
@@ -110,6 +114,8 @@ async function buildContainer() {
   const simulationParameterRows = new SimulationParameterRepository();
   const inboxNotifications = new InboxNotificationRepository();
   const devices = new DeviceRepository();
+  const akadSchedules = new AkadScheduleRepository();
+  const creditLetters = new CreditLetterRepository();
 
   // Satu sumber aturan simulasi (G4/G5) untuk simulasi, pengajuan, dokumen,
   // scoring, keputusan, dan harga pratinjau katalog. Menggantikan
@@ -306,8 +312,24 @@ async function buildContainer() {
       statusHistory,
       revisionRequests,
       properties,
+      auditLogs,
       unitOfWork,
       parameters,
+    }),
+    // R1-R4: jadwal akad dan SPK (PDF dibuat pdfkit, disimpan di fileStorage).
+    akadService: new AkadService({
+      applications,
+      akadSchedules,
+      creditLetters,
+      branches,
+      approvals,
+      properties,
+      statusHistory,
+      identities,
+      fileStorage,
+      letterRenderer: new PdfKitCreditLetterRenderer(),
+      unitOfWork,
+      numberPrefix: env.business.applicationNumberPrefix,
     }),
     dashboardService: new DashboardService({ dashboard }),
     healthService: new HealthService({ dashboard, version: APP_VERSION }),
