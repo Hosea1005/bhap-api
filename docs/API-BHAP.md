@@ -1,9 +1,13 @@
 # API BHAP — Referensi Kontrak v1
 
 Kontrak API backend BHAP (KPR) untuk klien web, mobile, dan dashboard, sesuai
-**API Handoff BHAP v1.0** (61 endpoint, A1–Q1). Dokumen ini menjelaskan apa
+**API Handoff BHAP v1.0** (61 endpoint, A1–Q1), ditambah role **Pemutus Kredit** dan
+**Administrasi Kredit** (dokumen 33/35: L3, AK1–AK4). Dokumen ini menjelaskan apa
 yang **sudah berjalan** di backend, termasuk bagian yang berbeda dari handoff
 atau masih terbuka (lihat [§11](#11-catatan-implementasi-dan-hal-yang-masih-terbuka)).
+
+> Endpoint akad dan SPK disebut **R1–R4** di dokumen 35. Di sini dan di Postman
+> diberi ID **AK1–AK4** supaya tidak tertukar dengan grup **R Pengumuman**.
 
 Untuk mencoba langsung: impor `BHAP API v1 (Handoff).postman_collection.json`
 di root repo (lihat [§13](#13-postman)).
@@ -102,18 +106,27 @@ Ganti password dan penonaktifan akun mencabut semua sesi user tersebut.
 
 ## 4. Peran
 
-| Peran | Bisa |
-|---|---|
-| Publik | properti, developer ringkas, cabang, bunga, parameter & simulasi tanpa simpan, register, login |
-| **NASABAH** | profil, persetujuan data (C1), prefill wondr (B3), simulasi tersimpan, pengajuan & dokumen miliknya, konfirmasi wondr, notifikasi, perangkat |
-| **STAFF** | daftar & detail semua pengajuan, verifikasi dokumen, skor, **memutus pengajuan**, dashboard (kecuali O3) |
-| **ADMIN** | master data (cabang, developer, properti, bunga, parameter), akun, dashboard lengkap, audit log. **Tidak bisa memutus pengajuan** (L1 → 403) |
+| Peran | Sebutan | Bisa |
+|---|---|---|
+| Publik | – | properti, developer ringkas, cabang, bunga, parameter & simulasi tanpa simpan, register, login |
+| **NASABAH** | Pemohon | profil, persetujuan data (C1), prefill wondr (B3), simulasi tersimpan, pengajuan & dokumen miliknya, konfirmasi wondr, jadwal akad & SPK miliknya, notifikasi, perangkat |
+| **STAFF** | Analis Kredit | verifikasi dokumen, skor, **merekomendasikan** ke pemutus, menolak, minta perbaikan dokumen (L1), dashboard (kecuali O3) |
+| **APPROVER** | Pemutus Kredit | **keputusan akhir** atas pengajuan `PENDING_APPROVAL` (L3): setujui, kembalikan ke analis, tolak. Baca pengajuan, dokumen, skor |
+| **CREDIT_ADMIN** | Administrasi Kredit | jadwal akad, ubah jadwal, tandai selesai, terbitkan SPK (AK1–AK2). Baca pengajuan, dokumen, skor |
+| **ADMIN** | Admin pusat | master data (cabang, developer, properti, bunga, parameter), akun, dashboard lengkap, audit log. **Tidak memutus pengajuan** (L1/L3 → 403), tidak membuka berkas pribadi (J3, AK4 → 403) |
 
-Data milik nasabah lain dijawab **404** (bukan 403), supaya keberadaannya tidak bocor.
+- `STAFF`, `APPROVER`, `CREDIT_ADMIN` disebut **petugas cabang**: wajib punya cabang (B6/B7 → 400 field
+  `branchesId` bila kosong) dan **hanya melihat pengajuan cabangnya**. Pengajuan cabang lain dijawab 404 di
+  semua endpoint; `branchesId` di query tidak bisa memperluasnya. Petugas tanpa cabang tidak melihat apa pun.
+- Cabang pengajuan = cabang yang dipilih nasabah di I1. Semua petugas di cabang itu melihat antrean yang sama
+  (belum ada penugasan per petugas).
+- Role dan cabang dibaca dari database di setiap request: perubahan oleh ADMIN langsung berlaku.
+- Data milik nasabah lain dijawab **404** (bukan 403), supaya keberadaannya tidak bocor.
+- Satu akun satu role. Pemutus tidak boleh memutus pengajuan yang ia rekomendasikan sendiri (403 `SAME_REVIEWER`).
 
 ## 5. Katalog endpoint
 
-Kolom *Sukses* adalah kode HTTP jika berhasil.
+Kolom *Sukses* adalah kode HTTP jika berhasil. *Petugas* = STAFF, APPROVER, CREDIT_ADMIN.
 
 | ID | Method & path | Peran | Sukses |
 |---|---|---|---|
@@ -159,31 +172,36 @@ Kolom *Sukses* adalah kode HTTP jika berhasil.
 | I0 | `POST /confirmations` | NASABAH | 201 |
 | I0b | `GET /confirmations/{confirmationId}` | NASABAH (pemilik) | 200 |
 | I1 | `POST /applications` | NASABAH (sudah C1) | 201 |
-| I2 | `GET /applications` | NASABAH (miliknya), STAFF, ADMIN | 200 |
-| I3 | `GET /applications/{id}` | Pemilik, STAFF, ADMIN | 200 |
+| I2 | `GET /applications` | NASABAH (miliknya), petugas (cabangnya), ADMIN | 200 |
+| I3 | `GET /applications/{id}` | Pemilik, petugas (cabangnya), ADMIN | 200 |
 | I4 | `POST /applications/{id}/confirmations` | Pemilik | 201 |
 | I5 | `GET /applications/{id}/confirmations/{confirmationId}` | Pemilik | 200 |
-| I6 | `GET /applications/{id}/prediction` | Pemilik, STAFF, ADMIN | 200 |
+| I6 | `GET /applications/{id}/prediction` | Pemilik, petugas (cabangnya), ADMIN | 200 |
 | J0 | `POST /documents/extract` | NASABAH | 200 |
 | J1 | `POST /applications/{id}/documents` | Pemilik | 201 |
-| J2 | `GET /applications/{id}/documents` | Pemilik, STAFF | 200 |
-| J3 | `GET /applications/{id}/documents/{docId}/file` | Pemilik, STAFF | 200 (berkas) |
-| J4 | `PATCH /applications/{id}/documents/{docId}/verify` | STAFF | 200 |
+| J2 | `GET /applications/{id}/documents` | Pemilik, petugas (cabangnya) | 200 |
+| J3 | `GET /applications/{id}/documents/{docId}/file` | Pemilik, petugas (cabangnya) | 200 (berkas) |
+| J4 | `PATCH /applications/{id}/documents/{docId}/verify` | STAFF (cabangnya) | 200 |
 | J5 | `POST /applications/{id}/revision-submissions` | Pemilik | 200 |
-| K1 | `POST /applications/{id}/score` | STAFF | 201 |
-| K2 | `GET /applications/{id}/score` | Pemilik, STAFF, ADMIN | 200 |
-| L1 | `POST /applications/{id}/decision` | **STAFF saja** | 200 |
-| M1 | `GET /applications/{id}/timeline` | Pemilik, STAFF, ADMIN | 200 |
+| K1 | `POST /applications/{id}/score` | STAFF (cabangnya) | 201 |
+| K2 | `GET /applications/{id}/score` | Pemilik, petugas (cabangnya), ADMIN | 200 |
+| L1 | `POST /applications/{id}/decision` | **STAFF saja** (rekomendasi analis) | 200 |
+| L3 | `POST /applications/{id}/approval` | **APPROVER saja** (keputusan pemutus) | 200 |
+| M1 | `GET /applications/{id}/timeline` | Pemilik, petugas (cabangnya), ADMIN | 200 |
+| AK1 | `POST /applications/{id}/akad` | CREDIT_ADMIN | 201 |
+| AK2 | `PATCH /applications/{id}/akad` | CREDIT_ADMIN | 200 |
+| AK3 | `GET /applications/{id}/akad` | Pemilik, petugas (cabangnya), ADMIN | 200 |
+| AK4 | `GET /applications/{id}/credit-letter` | Pemilik, petugas (cabangnya); **ADMIN → 403** | 200 (PDF) |
 | N1 | `GET /notifications` | NASABAH | 200 |
 | N2 | `PATCH /notifications/{id}/read` | NASABAH | 204 |
 | N3 | `PATCH /notifications/read-all` | NASABAH | 204 |
 | N4 | `GET /notifications/unread-count` | NASABAH | 200 |
 | N5 | `POST /devices` | NASABAH | 201 |
 | N6 | `DELETE /devices/{pushToken}` | NASABAH | 204 |
-| O1 | `GET /dashboard/summary` | STAFF, ADMIN | 200 |
-| O2 | `GET /dashboard/by-city` | STAFF, ADMIN | 200 |
+| O1 | `GET /dashboard/summary` | petugas (cabangnya), ADMIN | 200 |
+| O2 | `GET /dashboard/by-city` | petugas (cabangnya), ADMIN | 200 |
 | O3 | `GET /dashboard/attention` | ADMIN | 200 |
-| O4 | `GET /dashboard/by-branch` | STAFF, ADMIN | 200 |
+| O4 | `GET /dashboard/by-branch` | petugas (cabangnya), ADMIN | 200 |
 | P1 | `GET /audit-logs` | ADMIN | 200 |
 | Q1 | `GET /health` | Publik | 200 / 503 |
 | R1 | `GET /announcements` | Publik (ADMIN: semua) | 200 |
@@ -249,12 +267,12 @@ NIK dan nomor rekening utuh tidak pernah dikirim. Field tanpa sumber bernilai `n
 
 **B4** — query `role`, `isActive`, `q` (nama/email), `page`, `pageSize`. Daftar berpaginasi berisi bentuk B1.
 
-**B6** — `name*`, `email*`, `role*` (`STAFF`|`ADMIN`), `branchesId` (wajib untuk STAFF), `phone`, `password`.
+**B6** — `name*`, `email*`, `role*` (`STAFF`|`APPROVER`|`CREDIT_ADMIN`|`ADMIN`), `branchesId` (wajib untuk STAFF, APPROVER, CREDIT_ADMIN → 400 field `branchesId`), `phone`, `password`.
 Dengan `password` (8–100 karakter) akun langsung aktif dan bisa login: ini cara yang dipakai web
 sekarang (admin menetapkan kata sandi awal, staf menggantinya lewat `PATCH /users/me/password`).
 Tanpa `password` → `invitationStatus: "PENDING"` dan belum bisa login (email undangan belum ada, lihat §11).
 
-**B7** — `role`, `branchesId` (minimal satu). **B5** — `isActive*`. Keduanya dicatat di audit log
+**B7** — `role` (nilai sama dengan B6), `branchesId` (minimal satu; petugas cabang tetap wajib punya cabang). **B4** `role` juga menerima nilai baru. **B5** — `isActive*`. Keduanya dicatat di audit log
 dan menonaktifkan akun mencabut semua sesinya.
 
 ### D. Cabang
@@ -362,8 +380,10 @@ seluruh daftar (`[]` mengosongkan), tidak dikirim berarti tidak berubah.
 Di F5, `null` **mengosongkan** field opsional: `area`, `description`, `clusterTower`, `blockFloor`,
 `electricityWatt`, `hasPdamLine`, `hasPhoneLine`, `certificateType`, `subsidyStatus`, `unitQuota`,
 `latitude`/`longitude` (keduanya `null`). `null` untuk field wajib (`name`, `price`, …) → 400.
-**F6** — `status*`; INACTIVE dan SOLD ditolak 422 bila masih ada pengajuan aktif (SUBMITTED sampai UNDER_REVIEW;
-pengajuan APPROVED tidak dihitung, jadi "setujui lalu tandai terjual" tetap bisa). Aturan yang sama berlaku untuk
+**F6** — `status*`; SOLD ditolak 422 bila masih ada pengajuan yang **belum diputus** (SUBMITTED sampai
+PENDING_APPROVAL; pengajuan yang sudah disetujui tidak dihitung, jadi "setujui lalu tandai terjual" tetap bisa).
+INACTIVE ditolak 422 bila masih ada pengajuan **aktif** (semua selain COMPLETED dan REJECTED, termasuk yang menunggu akad).
+Properti berkuota otomatis menjadi SOLD saat pemutus menyetujui unit terakhirnya (L3, tercatat di audit). Aturan yang sama berlaku untuk
 `status` di F5. Semua tercatat di audit log.
 
 **F7** — multipart, field berkas `file` (JPG/PNG ≤ 5 MB), `displayOrder`, `isPrimary`.
@@ -475,20 +495,57 @@ Teks `summary`, `message`, `suggestions`, dan `disclaimer` siap ditampilkan apa 
 bernilai `null` bila data pengajuan lama tidak lengkap.
 
 **I2** query: `status` (CSV), `city`, `branchesId`, `appUsersId`, `from`, `to`, `q` (nomor/nama),
-`sort` (`submittedAt`, `-submittedAt`, `decidedAt`, `-decidedAt`), `page`, `pageSize`. NASABAH hanya melihat miliknya.
+`sort` (`submittedAt`, `-submittedAt`, `decidedAt`, `-decidedAt`, `submittedForApprovalAt`, `-submittedForApprovalAt`,
+`akadScheduledAt`, `-akadScheduledAt`), `page`, `pageSize`.
+
+- NASABAH hanya melihat miliknya; `PENDING_APPROVAL` dikirim sebagai `UNDER_REVIEW`, dan filter `status=UNDER_REVIEW`
+  ikut mencakup pengajuan yang sedang di pemutus (`status=PENDING_APPROVAL` → daftar kosong).
+- Petugas cabang hanya cabangnya. Antrean: pemutus `?status=PENDING_APPROVAL&sort=submittedForApprovalAt`,
+  Administrasi Kredit `?status=APPROVED` / `AKAD_SCHEDULED` / `COMPLETED` (mis. `sort=akadScheduledAt`).
+- Semua role menerima `akadScheduledAt` (jadwal ACTIVE, `null` bila belum ada) dan `revisionDueDate`
+  (`YYYY-MM-DD`, tenggat perbaikan dokumen; `null` di luar DOCUMENT_REVISION).
+- Petugas dan ADMIN juga menerima `riskTier`, `approverRevisionCount` (berapa kali dikembalikan pemutus),
+  `submittedForApprovalAt`, `decidedByRole` (`STAFF` = disetujui lewat alur lama, `APPROVER`; hanya bila sudah diputus),
+  `propertyUnavailable` (rumah tidak lagi tersedia untuk pengajuan ini).
 
 ```json
 { "applicationsId": 21, "applicationNumber": "KPR-00007", "status": "UNDER_REVIEW",
   "submittedAt": "2026-12-02T06:55:08.834Z", "decidedAt": null, "loanAmount": 500000000,
   "tenorMonths": 180, "monthlyInstallment": 4564314, "applicantName": "SIM Andi Pratama",
   "propertyName": "…", "propertyArea": "…", "city": "Depok", "branchName": "KC Bekasi (dummy)",
-  "hasRequestedDocs": false }
+  "hasRequestedDocs": false, "akadScheduledAt": null, "revisionDueDate": null,
+  "riskTier": "LOW", "approverRevisionCount": 0, "submittedForApprovalAt": null,
+  "decidedByRole": null, "propertyUnavailable": false }
 ```
 
 **I3** — objek gabungan: `application`, `property`, `rate`, `branch`, `applicant`, `documents`, `score`,
 `decision`, `requestedDocs`, `revisionDueDate`, `simulations`, `preliminaryReview` (lihat I1). `property` berisi `propertiesId`, `name`, `city`,
-`area`, `province`, `price`, `unitQuota`, `unitsRemaining`, `latitude`, `longitude` (nilai saat ini). STAFF juga menerima `applicant.identity`
-(hasil baca KTP/NPWP, NIK tersamar).
+`area`, `province`, `price`, `unitQuota`, `unitsRemaining`, `latitude`, `longitude` (nilai saat ini). STAFF dan APPROVER juga
+menerima `applicant.identity` (hasil baca KTP/NPWP, NIK tersamar).
+
+`decision` ditentukan **per status** dan sama untuk semua role (catatan internal tidak pernah ada di sini):
+
+| Status | `decision` |
+|---|---|
+| APPROVED, AKAD_SCHEDULED, COMPLETED | `action: "APPROVE"`, `approvedAmount`, `monthlyInstallment`, `decidedAt`, `decidedByName`; `officerNote: null` |
+| REJECTED | `action: "REJECT"`, `officerNote` (alasan untuk nasabah), `suggestions` |
+| DOCUMENT_REVISION | permintaan perbaikan terakhir dari analis: `officerNote`, `requestedDocs`, `dueDate` |
+| lainnya (termasuk PENDING_APPROVAL dan UNDER_REVIEW setelah dikembalikan pemutus) | `null` |
+
+**`internal`** — hanya untuk petugas dan ADMIN; nasabah tidak pernah menerimanya:
+
+```json
+"internal": {
+  "recommendation": { "text": "Dokumen lengkap, DSR aman.", "at": "…", "byName": "SIM Hendra Wijaya" },
+  "approverNote": { "text": "Cek ulang slip gaji bulan terakhir.", "at": "…", "byName": "SIM Ratna Kusuma", "action": "REQUEST_REVISION" },
+  "approverRevisionCount": 1,
+  "submittedForApprovalAt": "…",
+  "decidedBy": { "name": "SIM Ratna Kusuma", "role": "APPROVER", "at": "…" },
+  "propertyUnavailable": false }
+```
+
+Untuk nasabah, `application.status` `PENDING_APPROVAL` dikirim sebagai `UNDER_REVIEW` dan `approverRevisionCount`
+tidak dikirim. Aturan yang sama berlaku di I6 (prediksi).
 
 **I4** — `channel*` (`WONDR_PUSH`/`WONDR_PIN`), `wondrConfirmationToken` (untuk PIN; PIN tidak pernah dikirim ke BHAP).
 **I5** — status konfirmasi. Keduanya mengembalikan:
@@ -673,33 +730,119 @@ kembali ke DOCUMENT_VERIFICATION. 409 DOCUMENTS_INCOMPLETE bila belum.
 
 `dsrLimit` adalah batas DSR yang berlaku saat skor dihitung. **K1** menghitung ulang (201, bentuk sama).
 
-**L1** — STAFF saja. Status asal yang boleh:
+**L1 — rekomendasi analis.** STAFF saja, pengajuan cabangnya. Status asal dan hasilnya:
 
-| Aksi | Status asal |
-|---|---|
-| `APPROVE` | UNDER_REVIEW |
-| `REQUEST_REVISION` | UNDER_REVIEW |
-| `REJECT` | SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW |
+| Aksi | Status asal | Hasil |
+|---|---|---|
+| `APPROVE` | UNDER_REVIEW | **PENDING_APPROVAL** (menunggu pemutus); `decidedAt` tetap `null`, tanpa plafon, tanpa cek kuota |
+| `REQUEST_REVISION` | UNDER_REVIEW | DOCUMENT_REVISION (nasabah unggah ulang) |
+| `REJECT` | SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, UNDER_REVIEW | REJECTED |
 
-Selain itu → 409 INVALID_STATE_TRANSITION (CREDIT_SCORING hanya status sistem sesaat). REJECT dari
-DOCUMENT_REVISION menutup permintaan revisi yang masih terbuka. APPROVE untuk properti berkuota yang
-`unitsRemaining`-nya 0 → 422 UNIT_QUOTA_EXHAUSTED (`details: { propertiesId, unitQuota, unitsRemaining: 0 }`);
-pemeriksaan ini mengunci baris properti, jadi dua approve bersamaan untuk unit terakhir tidak sama-sama lolos.
+Selain itu → 409 INVALID_STATE_TRANSITION (CREDIT_SCORING hanya status sistem sesaat; PENDING_APPROVAL sudah
+di tangan pemutus). REJECT dari DOCUMENT_REVISION menutup permintaan revisi yang masih terbuka. Perpindahan ke
+PENDING_APPROVAL tidak memberi tahu nasabah.
 
 | Field | Isi |
 |---|---|
 | `action*` | `APPROVE`, `REJECT`, `REQUEST_REVISION` |
-| `notes` | wajib (≥ 5 karakter) untuk REJECT, REQUEST_REVISION, dan APPROVE dengan risiko HIGH |
-| `approvedAmount` | plafon disetujui (APPROVE) |
+| `notes*` | wajib untuk **semua** aksi, 5–1000 karakter. Untuk APPROVE: "Tulis catatan rekomendasi untuk pemutus, minimal 5 karakter." |
 | `requestedDocs` | wajib untuk REQUEST_REVISION: `[{ "docType", "reason" }]`, maks 4 |
 | `dueDate` | tenggat perbaikan `YYYY-MM-DD` (default hari ini WIB + 7) |
-| `suggestions` | saran untuk nasabah, maks 10 |
+| `suggestions` | saran untuk nasabah (REJECT), maks 10 |
+
+`approvedAmount` dari klien lama diabaikan.
+
+**L3 — keputusan pemutus.** `POST /applications/{id}/approval`, APPROVER saja, pengajuan cabangnya,
+hanya saat **PENDING_APPROVAL**.
+
+| Aksi | Hasil | `notes` |
+|---|---|---|
+| `APPROVE` | APPROVED, `decidedAt` diisi. Plafon = pinjaman yang diajukan (`approvedAmount` = `loanAmount`). Kuota unit dikunci; unit terakhir → properti SOLD | opsional, maks 1000; **wajib ≥ 5 bila risiko HIGH** |
+| `REQUEST_REVISION` | kembali ke **UNDER_REVIEW** (ke analis), `approverRevisionCount` + 1. Nasabah tidak diberi tahu | wajib, 10–1000 ("Tulis apa yang perlu dicek analis, minimal 10 karakter.") |
+| `REJECT` | REJECTED, `decidedAt` diisi, saran untuk nasabah dibuat otomatis | wajib, 5–1000 |
+
+Respons: `{ "applicationsId", "status", "decidedAt" }`. Urutan pemeriksaan:
+
+| HTTP | Kode | Kapan |
+|---|---|---|
+| 403 | ROLE_FORBIDDEN | bukan APPROVER |
+| 400 | VALIDATION_FAILED | `action`/`notes` tidak sesuai |
+| 404 | NOT_FOUND | tidak ada, atau cabang lain |
+| 409 | INVALID_STATE_TRANSITION | bukan PENDING_APPROVAL ("Pengajuan ini tidak sedang menunggu keputusan pemutus."), atau pemutus lain lebih dulu ("Pengajuan ini sudah diputus pemutus lain. Muat ulang halaman.") |
+| 403 | SAME_REVIEWER | pemutus adalah analis yang memberi rekomendasi terakhir (dibandingkan per id pengguna) |
+| 400 | VALIDATION_FAILED | APPROVE risiko HIGH tanpa catatan (field `notes`) |
+| 422 | UNIT_QUOTA_EXHAUSTED | APPROVE saat sisa unit 0 (`details: { propertiesId, unitQuota, unitsRemaining: 0 }`); baris properti dikunci, jadi dua approve untuk unit terakhir tidak sama-sama lolos |
+
+### AK. Akad dan SPK (Administrasi Kredit)
+
+Alur: `APPROVED → AKAD_SCHEDULED` (AK1, SPK v1) → ubah jadwal (AK2 RESCHEDULE, SPK versi berikutnya) →
+`COMPLETED` (AK2 COMPLETE). `decidedAt` **tidak berubah** sejak disetujui pemutus.
+
+**Aturan waktu akad** (AK1 dan AK2 RESCHEDULE, semuanya WIB; libur nasional tidak dicek):
+
+- minimal **H+3** dan paling lambat **H+30** dari hari ini, dihitung per tanggal (bukan jam);
+- Senin–Jumat;
+- pukul 08.00–15.00 (15.00 tepat boleh, 15.00.30 tidak).
+
+Pelanggaran → 400 VALIDATION_FAILED field `scheduledAt`, pesan: "Jadwal akad minimal 3 hari dari hari ini." /
+"Jadwal akad paling lambat 30 hari dari hari ini." / "Akad hanya bisa dijadwalkan Senin sampai Jumat." /
+"Akad hanya bisa dijadwalkan pukul 08.00 sampai 15.00 WIB."
+
+**AK1** `POST /applications/{id}/akad` — hanya dari APPROVED. Body:
+
+| Field | Aturan |
+|---|---|
+| `scheduledAt*` | ISO-8601 **dengan zona waktu**, mis. `2026-12-28T10:00:00+07:00` (tanpa zona → 400) |
+| `branchesId*` | cabang yang ada dan aktif (boleh berbeda dari cabang pengajuan), selain itu 400 field `branchesId` |
+| `notaryName*` | 3–150 karakter |
+| `notes*` | 5–1000 karakter, **dibaca nasabah** |
+
+Respons 201, bentuk **AkadDetail** (dipakai juga AK2 dan AK3):
+
+```json
+{ "data": {
+    "applicationsId": 184,
+    "status": "AKAD_SCHEDULED",
+    "current": {
+      "akadSchedulesId": 1, "scheduledAt": "2026-12-28T03:00:00.000Z",
+      "branch": { "branchesId": 1, "name": "KC Bekasi (dummy)", "address": "…", "city": "Bekasi", "latitude": -6.24, "longitude": 106.99 },
+      "notaryName": "Notaris Hadi Prasetyo, S.H., M.Kn.", "notes": "Bawa KTP, KK, dan buku nikah asli.",
+      "status": "ACTIVE", "createdAt": "…", "reason": null, "createdByName": "SIM Sinta Maharani" },
+    "history": [],
+    "creditLetter": { "letterNumber": "SPK-2026-00184", "version": 1, "generatedAt": "…" } } }
+```
+
+Nasabah mendapat email, push, dan notifikasi in-app berisi waktu dan cabang. Gagal: 404 (cabang lain),
+409 INVALID_STATE_TRANSITION (bukan APPROVED / sudah dijadwalkan petugas lain), 400 (aturan waktu, cabang).
+
+**AK2** `PATCH /applications/{id}/akad` — hanya saat AKAD_SCHEDULED dengan jadwal ACTIVE (selain itu 409).
+
+- `{"action":"RESCHEDULE", "scheduledAt", "branchesId", "notaryName", "notes", "reason"}`: semua field AK1 dikirim ulang,
+  ditambah `reason*` 5–500. Jadwal lama menjadi RESCHEDULED, jadwal baru ACTIVE, SPK versi berikutnya. Bila
+  `scheduledAt` **sama** dengan jadwal berlaku (dibandingkan sebagai waktu), aturan waktu tidak diperiksa, jadi salah
+  ketik notaris atau catatan tetap bisa diperbaiki menjelang akad. Nasabah hanya diberi tahu bila waktu atau cabang berubah.
+- `{"action":"COMPLETE"}`: boleh mulai tanggal akad (WIB), tidak harus menunggu jamnya. Jadwal menjadi DONE, status
+  COMPLETED (final), nasabah diberi tahu. Sebelum tanggal akad → 422 BUSINESS_RULE_VIOLATED
+  ("Akad baru bisa ditandai selesai mulai Senin, 28 Desember 2026.").
+
+**AK3** `GET /applications/{id}/akad` — AkadDetail. Belum dijadwalkan → 200 dengan `current: null`, `history: []`,
+`creditLetter: null`. `current` = jadwal ACTIVE (atau DONE setelah selesai); `history` = jadwal lama, terbaru dulu.
+Untuk **nasabah**: `history` selalu `[]`, `reason` dan `createdByName` selalu `null`, status PENDING_APPROVAL tampil UNDER_REVIEW.
+
+**AK4** `GET /applications/{id}/credit-letter` — isi PDF SPK versi terbaru (bukan JSON): `Content-Type: application/pdf`,
+`Content-Disposition: inline; filename="SPK-2026-00184-v2.pdf"`, `Cache-Control: private, no-store`. Pola sama dengan J3
+(header `Authorization`). Belum terbit → 404; ADMIN → 403. SPK memuat data tersamar (NIK, email), plafon, cicilan,
+jadwal, notaris, siapa yang menyetujui, berlaku 30 hari, dan tanda **"Prototipe, bukan dokumen resmi BNI"**.
 
 ### M. Linimasa
 
 **M1** — urut kronologis:
 `{ "fromStatus", "toStatus", "changedAt", "changedByName", "actorRole", "notes", "event", "docType" }`.
-Baris dengan `event` terisi bukan perpindahan status (misalnya dokumen diunggah ulang).
+Baris dengan `event` terisi bukan perpindahan status (misalnya dokumen diunggah ulang, `AKAD_RESCHEDULED`).
+`actorRole`: `NASABAH`, `STAFF`, `APPROVER`, `CREDIT_ADMIN`, `ADMIN`, `SYSTEM`.
+
+Untuk **nasabah**: baris `event` dibuang; perpindahan ke PENDING_APPROVAL dan PENDING_APPROVAL → UNDER_REVIEW dibuang;
+`fromStatus` PENDING_APPROVAL ditulis UNDER_REVIEW; catatan perpindahan ke APPROVED dikosongkan.
 
 ### N. Notifikasi dan perangkat
 
@@ -720,10 +863,14 @@ berubah (status yang sama dengan email), ke semua HP nasabah yang terdaftar:
 
 ```json
 { "notification": { "title": "Selamat, Pengajuan Disetujui",
-                    "body": "Selamat! Pengajuan KPR KPR-2026-0002 disetujui. Petugas akan segera menghubungi kamu." },
+                    "body": "KPR-2026-0002 disetujui. Cabang akan mengabarimu jadwal akad kredit." },
   "data": { "type": "APPLICATION_STATUS", "applicationsId": "81",
             "applicationNumber": "KPR-2026-0002", "toStatus": "APPROVED" } }
 ```
+
+Juga untuk AKAD_SCHEDULED (jadwal dan cabang di teks), jadwal akad diubah (`toStatus` tetap AKAD_SCHEDULED), dan
+COMPLETED. Perpindahan internal (ke PENDING_APPROVAL, dikembalikan pemutus) **tidak** mengirim email, push, maupun
+notifikasi in-app. Jenis N1 baru: `AKAD_SCHEDULED`, `AKAD_RESCHEDULED`, `COMPLETED`.
 
 Saat notifikasi diketuk, buka detail pengajuan `data.applicationsId`. Semua nilai `data` berupa string (aturan FCM).
 Panduan integrasi lengkap untuk aplikasi mobile: [PUSH-NOTIFICATION-MOBILE.md](PUSH-NOTIFICATION-MOBILE.md).
@@ -731,20 +878,26 @@ Panduan integrasi lengkap untuk aplikasi mobile: [PUSH-NOTIFICATION-MOBILE.md](P
 ### O. Dashboard
 
 Query O1: `from`, `to` (`YYYY-MM-DD`, berdasarkan tanggal pengajuan), `branchesId`. O2, O3, O4 tanpa filter.
+Petugas cabang selalu mendapat angka cabangnya saja (`branchesId` lain diabaikan); ADMIN semua cabang.
 
 **O1**:
 
 ```json
 { "data": { "totalApplications": 8, "submitted": 1, "documentVerification": 0, "documentRevision": 1,
-  "creditScoring": 1, "underReview": 2, "approved": 2, "rejected": 1,
+  "creditScoring": 1, "underReview": 2, "pendingApproval": 1, "returnedByApprover": 0,
+  "approved": 2, "akadScheduled": 1, "completed": 0, "rejected": 1,
   "approvalRate": 66.7, "avgProcessingDays": 3, "totalApprovedLoan": 1072000000,
   "period": { "from": null, "to": null } } }
 ```
 
-`approvalRate` = `round1(approved / diputus × 100)`, `null` bila belum ada keputusan.
+`approved` = APPROVED + AKAD_SCHEDULED + COMPLETED (jadi `akadScheduled` dan `completed` bagian dari `approved`).
+`approvalRate` = `round1(approved / (approved + rejected) × 100)`, `null` bila belum ada keputusan.
+`returnedByApprover` = pengajuan belum diputus yang pernah dikembalikan pemutus dan sedang tidak di tangan pemutus.
 
-**O2** — per kota: `city`, `totalApplications`, `activeApplications`, `approved`, `rejected`, `totalApprovedLoan`.
+**O2** — per kota: `city`, `totalApplications`, `activeApplications` (termasuk PENDING_APPROVAL), `approved` (kelompok disetujui), `rejected`, `totalApprovedLoan`.
 **O3** (ADMIN) — hanya jenis dengan jumlah > 0: `[{ "type": "PROPERTY_NO_PHOTO", "count": 1, "link": "/admin/properti" }]`.
+Jenis baru `NO_ACTIVE_APPROVER` dan `NO_ACTIVE_CREDIT_ADMIN` (`link: "/admin/pengguna"`): `count` = jumlah cabang aktif
+tanpa akun aktif role itu.
 **O4** — per cabang: field O2 + `branchesId`, `branchName`, `activeStaff`.
 
 ### P. Audit
@@ -794,15 +947,21 @@ mis. saat mengaktifkan pengumuman. `expiresAt: null` menghapus batas.
 SUBMITTED ──(J1 unggahan pertama)──► DOCUMENT_VERIFICATION
 DOCUMENT_VERIFICATION ──(J4 REJECTED)──► DOCUMENT_REVISION ──(J5)──► DOCUMENT_VERIFICATION
 DOCUMENT_VERIFICATION ──(J4: 4 dokumen VERIFIED)──► CREDIT_SCORING ──(skor otomatis)──► UNDER_REVIEW
-UNDER_REVIEW ──(L1 APPROVE)──► APPROVED
-UNDER_REVIEW ──(L1 REJECT)──► REJECTED
+UNDER_REVIEW ──(L1 APPROVE, analis)──► PENDING_APPROVAL
 UNDER_REVIEW ──(L1 REQUEST_REVISION)──► DOCUMENT_REVISION
-SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──► REJECTED
+SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION | UNDER_REVIEW ──(L1 REJECT)──► REJECTED
+PENDING_APPROVAL ──(L3 APPROVE, pemutus)──► APPROVED
+PENDING_APPROVAL ──(L3 REQUEST_REVISION)──► UNDER_REVIEW   (kembali ke analis)
+PENDING_APPROVAL ──(L3 REJECT)──► REJECTED
+APPROVED ──(AK1, Administrasi Kredit)──► AKAD_SCHEDULED ──(AK2 COMPLETE)──► COMPLETED
 ```
 
-- Status **aktif**: SUBMITTED, DOCUMENT_VERIFICATION, DOCUMENT_REVISION, CREDIT_SCORING, UNDER_REVIEW.
-  Selama ada satu yang aktif, nasabah tidak bisa membuat pengajuan baru.
-- Status **final**: APPROVED, REJECTED.
+- `UNDER_REVIEW → APPROVED` langsung tidak lagi sah; tidak ada jalan mundur dari APPROVED.
+- Status **aktif** (nasabah tidak bisa membuat pengajuan baru → 409 ACTIVE_APPLICATION_EXISTS): semua selain
+  COMPLETED dan REJECTED, termasuk APPROVED dan AKAD_SCHEDULED.
+- Status **sudah diputus** (`decidedAt` terisi): APPROVED, AKAD_SCHEDULED, COMPLETED, REJECTED.
+- Status **final**: COMPLETED, REJECTED.
+- Nasabah tidak pernah melihat PENDING_APPROVAL: di semua respons ditulis UNDER_REVIEW.
 - Aksi pada status yang tidak sesuai → 409 INVALID_STATE_TRANSITION
   ("Status pengajuan sudah berubah. Muat ulang halaman…").
 
@@ -810,8 +969,11 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 
 | Enum | Nilai |
 |---|---|
-| Peran | `NASABAH`, `STAFF`, `ADMIN` |
-| Status pengajuan | `SUBMITTED`, `DOCUMENT_VERIFICATION`, `DOCUMENT_REVISION`, `CREDIT_SCORING`, `UNDER_REVIEW`, `APPROVED`, `REJECTED` |
+| Peran | `NASABAH`, `STAFF`, `APPROVER`, `CREDIT_ADMIN`, `ADMIN` |
+| Pelaku di linimasa (`actorRole`) | peran di atas + `SYSTEM` |
+| Status pengajuan | `SUBMITTED`, `DOCUMENT_VERIFICATION`, `DOCUMENT_REVISION`, `CREDIT_SCORING`, `UNDER_REVIEW`, `PENDING_APPROVAL`, `APPROVED`, `AKAD_SCHEDULED`, `COMPLETED`, `REJECTED` |
+| Status jadwal akad | `ACTIVE`, `RESCHEDULED`, `DONE`, `INACTIVE` |
+| Aksi AK2 | `RESCHEDULE`, `COMPLETE` |
 | Jenis dokumen | `KTP`, `NPWP`, `SLIP_GAJI`, `REKENING_KORAN` |
 | Status dokumen | `PENDING`, `VERIFIED`, `REJECTED`, `SUPERSEDED` |
 | Status pekerjaan | `KARYAWAN_TETAP`, `KARYAWAN_KONTRAK`, `PNS_BUMN`, `WIRASWASTA`, `PROFESIONAL` |
@@ -819,7 +981,7 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 | Sumber DP | `TABUNGAN`, `HIBAH_KELUARGA`, `PENJUALAN_ASET`, `LAINNYA` |
 | Tipe properti | `RUMAH`, `RUKO` |
 | Status properti | `AVAILABLE`, `SOLD`, `INACTIVE` |
-| Keputusan | `APPROVE`, `REJECT`, `REQUEST_REVISION` |
+| Keputusan (L1, L3) | `APPROVE`, `REJECT`, `REQUEST_REVISION` |
 | Tier risiko | `LOW`, `MEDIUM`, `HIGH` |
 | Jenis simulasi | `INSTALLMENT`, `AFFORDABILITY` |
 | Kanal konfirmasi | `WONDR_PUSH`, `WONDR_PIN` |
@@ -841,17 +1003,18 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 | CREDENTIALS_INVALID | 401 | login gagal: email tak terdaftar / password salah | "Email atau kata sandi salah." |
 | ACCOUNT_INACTIVE ★ | 403 | login dengan password benar ke akun nonaktif | "Akun kamu sudah dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali." |
 | ROLE_FORBIDDEN | 403 | peran tidak berhak | "Peranmu tidak berhak melakukan aksi ini." |
+| SAME_REVIEWER ★ | 403 | L3: pemutus adalah analis yang merekomendasikan | "Kamu yang merekomendasikan pengajuan ini, jadi keputusannya harus diambil pemutus lain." |
 | CONSENT_REQUIRED | 403 | C1 belum disetujui | "Berikan persetujuan berbagi data wondr dulu sebelum mengajukan KPR." |
-| NOT_FOUND ★ | 404 | data tidak ada / bukan milik | pesan server |
+| NOT_FOUND ★ | 404 | data tidak ada / bukan milik / cabang lain / SPK belum terbit | pesan server |
 | DUPLICATE ★ | 409 | email / nama sudah ada | pesan server |
-| INVALID_STATE_TRANSITION | 409 | status sudah berubah | "Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru." |
+| INVALID_STATE_TRANSITION ★ | 409 | status sudah berubah, atau aksi tidak sah untuk status sekarang (L3, AK1, AK2 punya pesan khusus) | default "Status pengajuan sudah berubah. Muat ulang halaman untuk melihat status terbaru." |
 | DOCUMENTS_INCOMPLETE | 409 | dokumen yang diminta belum lengkap | "Dokumen yang diminta belum lengkap. Unggah semua dokumen dulu." |
 | ACTIVE_APPLICATION_EXISTS | 409 | masih ada pengajuan aktif | "Kamu masih punya pengajuan yang sedang berjalan. Selesaikan dulu sebelum mengajukan lagi." |
 | FILE_TOO_LARGE / PAYLOAD_TOO_LARGE | 413 | berkas > 5 MB | "Ukuran file maksimal 5 MB." |
 | FILE_TYPE_UNSUPPORTED | 415 | format salah | "Format file belum didukung. Pakai PDF, JPG, atau PNG." |
 | FILE_CONTENT_INVALID | 422 | file rusak, terlalu kecil, tidak terbaca, atau bukan jenis dokumen yang dipilih (`details.reason`) | sesuai `reason`, mis. "Isi file tidak sesuai dengan jenis dokumen yang dipilih. Periksa lagi file yang kamu unggah." |
-| BUSINESS_RULE_VIOLATED ★ | 422 | aturan bisnis (usia, DP, tenor, …) | pesan server |
-| UNIT_QUOTA_EXHAUSTED | 422 | I1 / L1 APPROVE: kuota unit properti habis | "Unit properti ini sudah habis terjual." |
+| BUSINESS_RULE_VIOLATED ★ | 422 | aturan bisnis (usia, DP, tenor, akad ditandai selesai sebelum tanggalnya, …) | pesan server |
+| UNIT_QUOTA_EXHAUSTED | 422 | I1 / L3 APPROVE: kuota unit properti habis | "Unit properti ini sudah habis terjual." |
 | CONFIRMATION_REQUIRED | 422 | I1 tanpa `confirmationId` padahal wajib | "Konfirmasi pengajuan di wondr dulu sebelum mengirim pengajuan." |
 | CONFIRMATION_NOT_APPROVED ★ | 422 | I1: `confirmationId` tidak bisa dipakai (`details.status`, lihat I0) | pesan server |
 | RATE_LIMITED | 429 | terlalu sering | "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi." |
@@ -864,7 +1027,8 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 - Semua waktu di JSON adalah **UTC** (akhiran `Z`). Klien mengonversi ke WIB untuk tampilan.
 - Tanggal tanpa jam (`birthDate`, `revisionDueDate`, `dueDate`, `pksValidUntil`, `effectiveDate`) dikirim
   `YYYY-MM-DD` dan tidak dikonversi zona waktu.
-- Tenggat dan "hari ini" dalam aturan bisnis dihitung dalam WIB.
+- Tenggat dan "hari ini" dalam aturan bisnis dihitung dalam WIB, termasuk aturan jadwal akad (H+3 s.d. H+30, 08.00–15.00).
+- `scheduledAt` akad **dikirim** klien dengan zona waktu (mis. `+07:00`); respons memakai UTC.
 - Di database, kolom `TIMESTAMP` menyimpan jam UTC. Server Oracle **harus** berjalan dengan zona waktu UTC;
   bhap-api dan notification mengatur sesi ke UTC, service auth memakai `hibernate.jdbc.time_zone: UTC`.
 
@@ -882,6 +1046,10 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 - **O1** `approvalRate` 1 desimal (mengikuti §7.7; contoh `50` di handoff tetap valid sebagai number).
 - **A4** mewajibkan access token.
 - **F2** STAFF juga bisa membuka properti INACTIVE.
+- **Urutan pemeriksaan** L3 dan AK1/AK2: role (403) → body (400) → ada & cabangnya (404) → status (409), berbeda dari
+  urutan "role, ada, status, body" di dokumen 35.
+- **Pengajuan APPROVED dari alur lama** (disetujui analis sebelum ada pemutus) tetap APPROVED, masuk antrean
+  Administrasi Kredit dengan `decidedByRole: "STAFF"`; SPK-nya mencetak "Disetujui oleh analis (alur lama)".
 
 **Masih terbuka (keputusan bank/tim)**
 
@@ -889,7 +1057,11 @@ SUBMITTED | DOCUMENT_VERIFICATION | DOCUMENT_REVISION ──(L1 REJECT)──►
 |---|---|
 | T1 — login mobile lewat wondr (token exchange) | belum ada; mobile memakai A2 |
 | T3 — tolak otomatis bila tenggat revisi lewat | belum ada job; tenggat hanya disimpan |
-| T4 — STAFF dibatasi per cabang | STAFF melihat semua cabang |
+| T4 — STAFF dibatasi per cabang | **sudah**: STAFF, APPROVER, CREDIT_ADMIN hanya cabangnya (404 untuk cabang lain). `GET /dashboard/pipeline` (di luar handoff) masih semua cabang |
+| Penugasan per petugas | belum ada: pengajuan masuk ke antrean cabang, semua petugas cabang itu melihatnya |
+| Notifikasi ke petugas | belum ada: notifikasi hanya untuk nasabah; petugas memantau antrean (I2) |
+| Cabang tanpa pemutus / Administrasi Kredit | pengajuan tertahan; hanya ditandai di O3 (`NO_ACTIVE_APPROVER`, `NO_ACTIVE_CREDIT_ADMIN`) |
+| Libur nasional pada jadwal akad | tidak dicek |
 | T12 — email undangan & set password | akun dibuat `PENDING` dengan password acak; belum ada email. Sementara web mengirim `password` awal di B6 |
 | Konfirmasi wajib sebelum pengajuan | `REQUIRE_APPLICATION_CONFIRMATION` default `false` (demo); produksi sebaiknya `true` |
 | Bunga floating setelah masa fixed | belum dihitung; perlu suku bunga floating (atau acuan + margin) dari bank |
@@ -909,11 +1081,11 @@ Tetap tersedia; tidak dipakai FE saat ini kecuali disebut.
 | `GET /properties/{id}/images/{imageId}/file` | Publik | berkas foto (nilai `imageUrl`) |
 | `GET /rates/{id}` | Publik | detail produk bunga |
 | `GET /simulations`, `DELETE /simulations/{id}` | NASABAH | simulasi tersimpan |
-| `POST /applications/{id}/documents/{docId}/assist` | STAFF, Pemilik (NASABAH) | baca dokumen dengan AI; bentuk respons nasabah di bawah |
-| `GET /applications/{id}/score/explain` | STAFF, ADMIN | penjelasan skor (AI); nasabah memakai I6 |
-| `POST /applications/{id}/decision/draft-notes` | STAFF | draf catatan keputusan (AI) |
-| `POST /applications/{id}/identity-check` | STAFF | cek Dukcapil (mock) |
-| `POST /applications/{id}/credit-bureau-check` | STAFF | cek biro kredit (mock) |
+| `POST /applications/{id}/documents/{docId}/assist` | STAFF (cabangnya), Pemilik (NASABAH) | baca dokumen dengan AI; bentuk respons nasabah di bawah |
+| `GET /applications/{id}/score/explain` | petugas (cabangnya), ADMIN | penjelasan skor (AI); nasabah memakai I6 |
+| `POST /applications/{id}/decision/draft-notes` | STAFF (cabangnya) | draf catatan keputusan (AI) |
+| `POST /applications/{id}/identity-check` | STAFF (cabangnya) | cek Dukcapil (mock) |
+| `POST /applications/{id}/credit-bureau-check` | STAFF (cabangnya) | cek biro kredit (mock) |
 | `GET /dashboard/pipeline` | STAFF, ADMIN | jumlah & umur pengajuan per status |
 
 **Pemeriksaan dokumen oleh nasabah** (`POST /applications/{id}/documents/{docId}/assist` dengan token NASABAH
@@ -955,17 +1127,21 @@ batasan status maupun batas panggilan.
 File: `BHAP API v1 (Handoff).postman_collection.json` (root repo). Nama request diawali ID handoff.
 
 1. Impor, lalu pastikan variabel `baseUrl` = `http://localhost:8080/api/v1`.
-2. Jalankan folder **A Auth**: login andi (NASABAH), STAFF, ADMIN, lalu register + login nasabah baru.
-   Token tersimpan otomatis. Password akun contoh: `rahasia123`.
+2. Jalankan folder **A Auth**: login andi (NASABAH), STAFF, ADMIN, APPROVER (`approver1@example.com`),
+   CREDIT_ADMIN (`adk1@example.com`), lalu register + login nasabah baru. Token tersimpan otomatis.
+   Password akun contoh: `rahasia123` (server publik memakai password lain, lihat `scripts/set-password.sh`).
 3. Folder **D** (cabang) dijalankan sebelum **B**, lalu **E, F, G** menyimpan ID developer, properti, dan bunga.
 4. Alur pengajuan memakai nasabah baru: **C1** (persetujuan) → **I1** → **I4/I5** → **J1** ×4 (pilih berkas di tab Body)
-   → **J4** tolak SLIP_GAJI → **J1** unggah ulang → **J5** → **J4** ×4 (STAFF) → **K1/K2** → **L1**.
+   → **J4** tolak SLIP_GAJI → **J1** unggah ulang → **J5** → **J4** ×4 (STAFF) → **K1/K2** → **L1** rekomendasi
+   → **L3** dikembalikan → **L1** ulang → **L3** setujui → folder **S Akad & SPK**: **AK1** → **AK3** → **AK2** ubah jadwal
+   → **AK4** unduh SPK. **AK2 COMPLETE** di run otomatis mendapat 422 karena jadwalnya selalu di masa depan.
+   Pengajuan dibuat di cabang STAFF yang login, karena petugas hanya melihat cabangnya.
 5. Folder **Z** logout semua sesi.
 
 Setiap request punya tes kode HTTP, jadi bisa dijalankan dengan Collection Runner.
 Request selain GET mengubah data: pakai hanya di database development.
 Setiap request punya contoh respons hasil menjalankan collection dari atas ke bawah di BHAP Dev
-(token di contoh diganti placeholder). Beberapa request punya contoh tambahan untuk skenario lain (error I1/L1,
+(token di contoh diganti placeholder). Beberapa request punya contoh tambahan untuk skenario lain (error I1/L3,
 skenario I6, pemeriksaan dokumen nasabah); yang tidak bisa dimunculkan lewat run biasa dihasilkan dari kode
 service yang sama.
 
