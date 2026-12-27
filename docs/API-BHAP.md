@@ -1057,7 +1057,7 @@ APPROVED ──(AK1, Administrasi Kredit)──► AKAD_SCHEDULED ──(AK2 COM
 |---|---|
 | T1 — login mobile lewat wondr (token exchange) | belum ada; mobile memakai A2 |
 | T3 — tolak otomatis bila tenggat revisi lewat | belum ada job; tenggat hanya disimpan |
-| T4 — STAFF dibatasi per cabang | **sudah**: STAFF, APPROVER, CREDIT_ADMIN hanya cabangnya (404 untuk cabang lain). `GET /dashboard/pipeline` (di luar handoff) masih semua cabang |
+| T4 — STAFF dibatasi per cabang | **sudah**: STAFF, APPROVER, CREDIT_ADMIN hanya cabangnya (404 untuk cabang lain). `GET /dashboard/pipeline` (di luar handoff) juga: STAFF hanya cabangnya, ADMIN semua |
 | Penugasan per petugas | belum ada: pengajuan masuk ke antrean cabang, semua petugas cabang itu melihatnya |
 | Notifikasi ke petugas | belum ada: notifikasi hanya untuk nasabah; petugas memantau antrean (I2) |
 | Cabang tanpa pemutus / Administrasi Kredit | pengajuan tertahan; hanya ditandai di O3 (`NO_ACTIVE_APPROVER`, `NO_ACTIVE_CREDIT_ADMIN`) |
@@ -1086,7 +1086,7 @@ Tetap tersedia; tidak dipakai FE saat ini kecuali disebut.
 | `POST /applications/{id}/decision/draft-notes` | STAFF (cabangnya) | draf catatan keputusan (AI) |
 | `POST /applications/{id}/identity-check` | STAFF (cabangnya) | cek Dukcapil (mock) |
 | `POST /applications/{id}/credit-bureau-check` | STAFF (cabangnya) | cek biro kredit (mock) |
-| `GET /dashboard/pipeline` | STAFF, ADMIN | jumlah & umur pengajuan per status |
+| `GET /dashboard/pipeline` | STAFF, ADMIN | jumlah & umur pengajuan per status; STAFF hanya cabangnya |
 
 **Pemeriksaan dokumen oleh nasabah** (`POST /applications/{id}/documents/{docId}/assist` dengan token NASABAH
 pemilik pengajuan). Gunanya: setelah mengunggah KTP, NPWP, atau slip gaji, nasabah bisa mengecek apakah

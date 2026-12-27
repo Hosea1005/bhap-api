@@ -55,8 +55,9 @@ class DashboardService {
       .map((type) => ({ type, count: counts[type], link: ATTENTION_LINKS[type] }));
   }
 
-  async getDashboardPipeline() {
-    return this.dashboard.pipeline();
+  /** STAFF hanya melihat cabangnya; ADMIN melihat semua cabang. */
+  async getDashboardPipeline({ actor } = {}) {
+    return this.dashboard.pipeline({ branchesId: scopeFor(actor, undefined) });
   }
 }
 

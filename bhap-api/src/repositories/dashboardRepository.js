@@ -231,17 +231,25 @@ class DashboardRepository {
     };
   }
 
-  /** Jumlah pengajuan per status beserta rata-rata umurnya dalam hari. */
-  async pipeline() {
+  /**
+   * Jumlah pengajuan per status beserta rata-rata umurnya dalam hari.
+   * @param {{branchesId?: number|null}} [filter] lihat branchCondition
+   */
+  async pipeline({ branchesId } = {}) {
+    const where = ["application_number NOT LIKE 'UJI-%'"];
+    const binds = {};
+    const branch = branchCondition(branchesId, 'branches_id', binds);
+    if (branch) where.push(branch);
     const result = await this.#db.read(
       `SELECT status,
               COUNT(*) AS jumlah,
               ROUND(AVG(CAST(SYSTIMESTAMP AS DATE) - CAST(submitted_at AS DATE)), 1)
                 AS rata_umur_hari
          FROM gry_applications
-        WHERE application_number NOT LIKE 'UJI-%'
+        WHERE ${where.join(' AND ')}
         GROUP BY status
-        ORDER BY jumlah DESC, status ASC`
+        ORDER BY jumlah DESC, status ASC`,
+      binds
     );
     return BaseRepository.all(result, toCamel);
   }

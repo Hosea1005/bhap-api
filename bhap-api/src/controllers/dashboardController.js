@@ -25,7 +25,7 @@ function createDashboardController({ dashboardService, healthService }) {
     },
 
     async pipeline(req, res) {
-      return ok(res, await dashboardService.getDashboardPipeline());
+      return ok(res, await dashboardService.getDashboardPipeline({ actor: req.user }));
     },
 
     /**
