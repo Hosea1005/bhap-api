@@ -12,6 +12,7 @@ import { createComplianceController } from './complianceController.js';
 import { createBranchController } from './branchController.js';
 import { createNotificationController } from './notificationController.js';
 import { createDeviceController } from './deviceController.js';
+import { createFirebaseController } from './firebaseController.js';
 import { createAuditLogController } from './auditLogController.js';
 import { createAnnouncementController } from './announcementController.js';
 
@@ -33,6 +34,7 @@ import { createAnnouncementController } from './announcementController.js';
  *   branchService: import('../services/branchService.js').default,
  *   notificationService: import('../services/notificationService.js').default,
  *   deviceService: import('../services/deviceService.js').default,
+ *   firebaseSessionService: import('../services/firebaseSessionService.js').default,
  *   auditLogService: import('../services/auditLogService.js').default,
  *   announcementService: import('../services/announcementService.js').default
  * }} services
@@ -53,6 +55,7 @@ function createControllers(services) {
     branch: createBranchController(services),
     notification: createNotificationController(services),
     device: createDeviceController(services),
+    firebase: createFirebaseController(services),
     auditLog: createAuditLogController(services),
     announcement: createAnnouncementController(services),
   };

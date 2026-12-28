@@ -115,6 +115,8 @@ export default Object.freeze({
   'POST /devices': ['Daftarkan token push perangkat (nasabah)', 201],
   'DELETE /devices/:pushToken': ['Hapus token push perangkat saat logout (nasabah); selalu 204', 204],
 
+  'POST /firebase/token': ['Custom token Firebase untuk sinkron favorit web & mobile (nasabah); 503 bila belum dikonfigurasi'],
+
   'GET /audit-logs': ['Riwayat perubahan bunga, parameter, properti, pengguna'],
 
   'POST /applications/:id/identity-check': [

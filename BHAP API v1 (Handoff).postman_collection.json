@@ -14488,6 +14488,196 @@
               "body": ""
             }
           ]
+        },
+        {
+          "name": "N7 · Token Firebase (sinkron favorit)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 503 = server belum mengisi FIREBASE_SERVICE_ACCOUNT_FILE / FIREBASE_UID_PREFIX.",
+                  "pm.test('HTTP 200 atau 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('uid berawalan dan berakhiran id akun', () => pm.expect(pm.response.json().data.uid).to.match(/^[a-z0-9-]+_[0-9]+$/));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{applicantToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/firebase/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "firebase",
+                "token"
+              ]
+            },
+            "description": "**N7** · `POST /firebase/token`\n\n**Peran:** NASABAH\n\nTanpa body. Menghasilkan custom token Firebase untuk akun yang login, supaya favorit (`favorite` di Firestore) sama di web dan semua HP.\n\n- `uid` = `{FIREBASE_UID_PREFIX}_{appUsersId}`, mis. `prod_7`; token memuat claim `bhapUserId`.\n- Aplikasi memanggil `signInWithCustomToken(token)`. Token berlaku 1 jam untuk ditukar; sesi Firebase setelahnya diperbarui SDK sendiri.\n- Id dokumen favorit wajib `{uid}_{propertyId}` dan `userId` = `bhapUserId` (firestore.rules).\n- 503 `SERVICE_UNAVAILABLE` bila server belum mengisi `FIREBASE_SERVICE_ACCOUNT_FILE` atau `FIREBASE_UID_PREFIX`.\n- Saat logout BHAP, panggil juga `signOut()` Firebase."
+          },
+          "response": [
+            {
+              "name": "200 · Token untuk akun yang login",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/firebase/token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "firebase",
+                    "token"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"token\": \"<token>\",\n    \"uid\": \"prod_7\"\n  }\n}"
+            },
+            {
+              "name": "401 · Tanpa token",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/firebase/token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "firebase",
+                    "token"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"TOKEN_MISSING\",\n    \"message\": \"Sesi kamu berakhir. Silakan masuk lagi.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "403 · Token STAFF",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{staffToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/firebase/token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "firebase",
+                    "token"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ROLE_FORBIDDEN\",\n    \"message\": \"Peranmu tidak berhak melakukan aksi ini.\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            },
+            {
+              "name": "503 · Firebase belum dikonfigurasi",
+              "originalRequest": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{applicantToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/firebase/token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "firebase",
+                    "token"
+                  ]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"SERVICE_UNAVAILABLE\",\n    \"message\": \"Sinkron favorit belum dikonfigurasi (FIREBASE_SERVICE_ACCOUNT_FILE dan FIREBASE_UID_PREFIX).\",\n    \"traceId\": \"<traceId>\"\n  }\n}"
+            }
+          ]
         }
       ]
     },

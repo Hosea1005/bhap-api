@@ -3,8 +3,8 @@ rules_version = '2';
 // Aturan akses aplikasi (Firebase SDK) ke Cloud Firestore BHAP.
 //
 // bhap-api menulis dengan service account (IAM), yang TIDAK melewati aturan
-// ini. Pengumuman hanya bisa dibaca aplikasi; satu-satunya yang ditulis
-// aplikasi sendiri adalah favorit nasabah.
+// ini. Pengumuman dan FAQ hanya bisa dibaca aplikasi; satu-satunya yang
+// ditulis aplikasi sendiri adalah favorit nasabah.
 //
 // Deploy: firebase deploy --only firestore (dari folder firebase/). File ini
 // sumber kebenaran: deploy MENGGANTI seluruh rules di Console, jadi blok yang
@@ -25,11 +25,31 @@ service cloud.firestore {
       return data.note is string && data.note.size() <= 200;
     }
 
-    // Rumah favorit (aplikasi mobile, Firebase Anonymous Auth). ownerId =
-    // UID anonim, jadi favorit terikat ke HP, bukan ke akun BHAP: hilang bila
-    // aplikasi dihapus dan tidak ikut ke HP lain. userId tidak bisa diperiksa
-    // rules (BHAP memakai JWT sendiri), jadi hanya penanda dari aplikasi.
-    // Query aplikasi WAJIB memuat where("ownerId", "==", uid).
+    // Sesi dari custom token bhap-api (POST /api/v1/firebase/token): uid =
+    // "{FIREBASE_UID_PREFIX}_{app_users_id}" dan claim bhapUserId = id akun.
+    // Sesi anonim (aplikasi lama, mode mock) tidak punya claim ini.
+    function bhapSession() {
+      return signedIn() && request.auth.token.get('bhapUserId', null) is string;
+    }
+
+    // Bentuk id favorit sesi BHAP: {awalan}_{idAkun}_{propertyId}.
+    function looksLikeBhapFavId(favId) {
+      return favId.matches('^[a-z0-9-]{1,20}_[0-9]{1,18}_[0-9]{1,18}$');
+    }
+
+    // Rumah favorit nasabah. Query aplikasi WAJIB memuat
+    // where("ownerId", "==", uid).
+    //
+    // - Sesi BHAP (custom token): ownerId = UID akun, jadi favorit sama di web
+    //   dan semua HP akun itu. Id dokumen wajib {uid}_{propertyId} sehingga
+    //   satu properti = satu dokumen; menyimpan ulang properti yang sudah ada
+    //   ditolak (create atas dokumen yang ada = update), dan aplikasi
+    //   menganggap penolakan itu sukses lalu membaca ulang. userId wajib sama
+    //   dengan claim bhapUserId.
+    // - Sesi anonim (kompatibel dengan aplikasi lama): ownerId = UID anonim,
+    //   favorit terikat ke HP. Id bebas (addDoc), tetapi tidak boleh berbentuk
+    //   id sesi BHAP agar tidak bisa "menduduki" dokumen milik akun lain.
+    //   userId hanya penanda dari aplikasi.
     match /favorite/{favId} {
       allow get, list, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
 
@@ -42,7 +62,11 @@ service cloud.firestore {
         && validNote(request.resource.data)
         // serverTimestamp() di aplikasi sama dengan request.time.
         && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (bhapSession()
+          ? favId == request.auth.uid + '_' + request.resource.data.propertyId
+            && request.resource.data.userId == request.auth.token.bhapUserId
+          : !looksLikeBhapFavId(favId));
 
       allow update: if signedIn()
         && resource.data.ownerId == request.auth.uid
@@ -56,6 +80,14 @@ service cloud.firestore {
     // Kedaluwarsa (expiresAt) disaring di aplikasi.
     match /announcements/{announcementId} {
       allow get, list: if resource.data.isActive == true;
+      allow write: if false;
+    }
+
+    // FAQ: publik, hanya dibaca. Isi dikelola lewat Console / service account.
+    // Sebelumnya hanya ada di Console; dicatat di sini agar deploy tidak
+    // menghapusnya.
+    match /faq/{faqId} {
+      allow get, list: if true;
       allow write: if false;
     }
 

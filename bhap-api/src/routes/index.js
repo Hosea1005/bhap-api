@@ -15,6 +15,7 @@ import { registerComplianceRoutes } from './compliance.routes.js';
 import { registerBranchRoutes } from './branch.routes.js';
 import { registerNotificationRoutes } from './notification.routes.js';
 import { registerDeviceRoutes } from './device.routes.js';
+import { registerFirebaseRoutes } from './firebase.routes.js';
 import { registerAuditLogRoutes } from './auditLog.routes.js';
 import { registerAnnouncementRoutes } from './announcement.routes.js';
 
@@ -49,6 +50,7 @@ function createRoutes({ controllers, middlewares }) {
   registerBranchRoutes(router, deps);
   registerNotificationRoutes(router, deps);
   registerDeviceRoutes(router, deps);
+  registerFirebaseRoutes(router, deps);
   registerAuditLogRoutes(router, deps);
   registerAnnouncementRoutes(router, deps);
 

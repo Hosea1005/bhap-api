@@ -7,8 +7,9 @@
 //   6. add-upload-examples.mjs         logo developer dan 422 isi file (E4-E6, F7, J1)
 //   7. add-announcement-examples.mjs   skenario pengumuman (R)
 //   8. add-approver-akad-examples.mjs  error L1/L3 dan akad & SPK (AK1-AK4)
-//   9. capture-live-examples.mjs       ganti contoh error dengan respons asli server
-//  10. mask-tokens.cjs                 samarkan token di contoh
+//   9. add-firebase-examples.mjs       token Firebase sinkron favorit (N7)
+//  10. capture-live-examples.mjs       ganti contoh error dengan respons asli server
+//  11. mask-tokens.cjs                 samarkan token di contoh
 //
 // Butuh auth, bhap-api, notification, dan gateway menyala, dan MENGUBAH data
 // dev DB (membuat nasabah, pengajuan, dst). Jangan arahkan ke production.
@@ -31,6 +32,7 @@ const steps = [
   ['add-upload-examples.mjs', [collection, apiDir]],
   ['add-announcement-examples.mjs', [collection, apiDir]],
   ['add-approver-akad-examples.mjs', [collection, apiDir]],
+  ['add-firebase-examples.mjs', [collection, apiDir]],
   ['capture-live-examples.mjs', [collection]],
   ['mask-tokens.cjs', [collection]],
 ];

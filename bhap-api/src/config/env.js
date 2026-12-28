@@ -49,6 +49,18 @@ function bool(name, fallback) {
   throw new Error(`Konfigurasi ${name} harus true atau false, bukan "${raw}".`);
 }
 
+/** FIREBASE_UID_PREFIX: huruf kecil, angka, dan '-'; maksimal 20 karakter. */
+function firebaseUidPrefix() {
+  const raw = process.env.FIREBASE_UID_PREFIX;
+  if (raw === undefined || raw === '') return null;
+  if (!/^[a-z0-9-]{1,20}$/.test(raw)) {
+    throw new Error(
+      `Konfigurasi FIREBASE_UID_PREFIX hanya boleh huruf kecil, angka, dan '-' (maks. 20), bukan "${raw}".`
+    );
+  }
+  return raw;
+}
+
 /** Nilai string terbatas pada daftar tertentu, dengan fallback kalau kosong. */
 function oneOf(name, allowed, fallback) {
   const raw = process.env[name];
@@ -226,6 +238,11 @@ const env = Object.freeze({
     // Kosong = project_id dari service account.
     projectId: process.env.FIREBASE_PROJECT_ID || null,
     firestoreDatabaseId: process.env.FIRESTORE_DATABASE_ID || '(default)',
+    // Awalan UID Firebase untuk sinkron favorit (POST /firebase/token), mis.
+    // "local", "staging", "prod". Wajib beda per lingkungan karena semua
+    // lingkungan memakai proyek Firebase yang sama: tanpa awalan, nasabah id 7
+    // di laptop dan di server berbagi favorit. Kosong = endpoint menjawab 503.
+    uidPrefix: firebaseUidPrefix(),
   }),
 
   // RabbitMQ untuk event ke service lain (saat ini notification-service).

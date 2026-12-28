@@ -41,6 +41,7 @@ import HttpCreditBureauService from './integrations/creditbureau/HttpCreditBurea
 import MockCreditBureauService from './integrations/creditbureau/MockCreditBureauService.js';
 import GoogleServiceAccountToken from './integrations/firebase/GoogleServiceAccountToken.js';
 import FirestoreClient, { FIRESTORE_SCOPE } from './integrations/firebase/FirestoreClient.js';
+import FirebaseCustomTokenSigner from './integrations/firebase/FirebaseCustomTokenSigner.js';
 import PdfKitCreditLetterRenderer from './integrations/pdf/PdfKitCreditLetterRenderer.js';
 
 // Service
@@ -61,6 +62,7 @@ import SimulationParameterService from './services/simulationParameterService.js
 import BranchService from './services/branchService.js';
 import NotificationService from './services/notificationService.js';
 import DeviceService from './services/deviceService.js';
+import FirebaseSessionService from './services/firebaseSessionService.js';
 import AuditLogService from './services/auditLogService.js';
 import AnnouncementService from './services/announcementService.js';
 import AkadService from './services/akadService.js';
@@ -232,7 +234,10 @@ async function buildContainer() {
 
   // Opsional: tanpa service account, endpoint pengumuman menjawab 503 dan
   // fitur lain tetap jalan. File yang salah juga hanya mematikan fitur ini.
-  const firestore = createFirestore(env.firebase);
+  const serviceAccount = readServiceAccount(env.firebase.serviceAccountFile);
+  const firestore = createFirestore(serviceAccount, env.firebase);
+  // Custom token untuk sinkron favorit; null = POST /firebase/token menjawab 503.
+  const firebaseTokenSigner = serviceAccount ? new FirebaseCustomTokenSigner(serviceAccount) : null;
   const announcements = new AnnouncementRepository({ firestore });
 
   // ------------------------------------------------------------------ service
@@ -336,6 +341,10 @@ async function buildContainer() {
     branchService: new BranchService({ branches, properties }),
     notificationService: new NotificationService({ inboxNotifications }),
     deviceService: new DeviceService({ devices }),
+    firebaseSessionService: new FirebaseSessionService({
+      signer: firebaseTokenSigner,
+      uidPrefix: env.firebase.uidPrefix,
+    }),
     auditLogService: new AuditLogService({ auditLogs }),
     announcementService: new AnnouncementService({ announcements, outbox }),
     complianceService: new ComplianceService({
@@ -371,26 +380,34 @@ async function buildContainer() {
 }
 
 /**
+ * Service account Firebase (dipakai Firestore dan custom token), atau null.
  * Pesan error sengaja tidak memuat isi file: ada kunci privat di dalamnya.
- * @returns {FirestoreClient|null}
+ * @returns {{ type: string, project_id: string, client_email: string, private_key: string } | null}
  */
-function createFirestore({ serviceAccountFile, projectId, firestoreDatabaseId }) {
+function readServiceAccount(serviceAccountFile) {
   if (!serviceAccountFile) return null;
   try {
     const account = JSON.parse(fs.readFileSync(serviceAccountFile, 'utf8'));
     if (account.type !== 'service_account') throw new Error('bukan service account');
-    return new FirestoreClient({
-      projectId: projectId ?? account.project_id,
-      databaseId: firestoreDatabaseId,
-      token: new GoogleServiceAccountToken(account, { scope: FIRESTORE_SCOPE }),
-    });
+    if (!account.client_email || !account.private_key) throw new Error('client_email/private_key kosong');
+    return account;
   } catch (error) {
     logger.error(
       { file: serviceAccountFile, reason: error.code ?? error.message },
-      'FIREBASE_SERVICE_ACCOUNT_FILE tidak bisa dipakai -- fitur pengumuman dimatikan'
+      'FIREBASE_SERVICE_ACCOUNT_FILE tidak bisa dipakai -- pengumuman dan sinkron favorit dimatikan'
     );
     return null;
   }
+}
+
+/** @returns {FirestoreClient|null} */
+function createFirestore(account, { projectId, firestoreDatabaseId }) {
+  if (!account) return null;
+  return new FirestoreClient({
+    projectId: projectId ?? account.project_id,
+    databaseId: firestoreDatabaseId,
+    token: new GoogleServiceAccountToken(account, { scope: FIRESTORE_SCOPE }),
+  });
 }
 
 export { buildContainer };
