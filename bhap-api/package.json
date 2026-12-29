@@ -18,7 +18,8 @@
     "seed:files": "node scripts/seed-files.js",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "test": "node --test test/**/*.test.js"
+    "test": "node --import ./test/helpers/env.js --test \"test/**/*.test.js\"",
+    "test:coverage": "node --import ./test/helpers/env.js --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.js\""
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

@@ -139,3 +139,16 @@ test('narasi AI opsional; gagal tidak menggagalkan prediksi', async () => {
   assert.equal(fallback.narrative, null);
   assert.equal(fallback.prediction.outcome, 'LIKELY_APPROVED');
 });
+
+test('prediksi: data form belum lengkap (penghasilan 0) -> aturan bisnis, bukan 500', async () => {
+  const { default: logger } = await import('../../src/utils/logger.js');
+  const { mock } = await import('node:test');
+  const warn = mock.method(logger, 'warn', () => {});
+  const svc = service();
+  const original = svc.applications.findById;
+  svc.applications.findById = async () => Object.assign(await original(), { monthlyIncome: 0 });
+  await assert.rejects(svc.predictApplication({ actor: owner, applicationsId: 50 }),
+    (e) => e.code === 'BUSINESS_RULE_VIOLATED' && e.details.applicationsId === 50);
+  assert.equal(warn.mock.calls[0].arguments[1], 'preliminary_review_failed');
+  warn.mock.restore();
+});

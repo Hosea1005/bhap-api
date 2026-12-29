@@ -469,3 +469,34 @@ test('F03: daftar pengajuan memuat revisionDueDate (YYYY-MM-DD atau null) untuk 
     assert.equal(items[1].revisionDueDate, null);
   }
 });
+
+test('R1: jadwal ACTIVE kembar (unique) -> 409; gagal hapus PDF hanya dicatat', async () => {
+  const { ConflictError } = await import('../../src/errors/index.js');
+  const { default: logger } = await import('../../src/utils/logger.js');
+  const { mock } = await import('node:test');
+  const warn = mock.method(logger, 'warn', () => {});
+  const deps = akadFakes();
+  deps.akadSchedules.create = async () => { throw new ConflictError('DUPLICATE', 'Data dengan nilai tersebut sudah ada.'); };
+  deps.fileStorage.remove = async () => { throw new Error('storage putus'); };
+  await assert.rejects(new AkadService(deps).scheduleAkad({ actor: adk, applicationsId: 1, ...R1_INPUT }), { code: 'INVALID_STATE_TRANSITION' });
+  assert.equal(warn.mock.calls[0].arguments[1], 'gagal menghapus PDF SPK sesudah transaksi gagal');
+  warn.mock.restore();
+});
+
+test('R1: identitas pemohon gagal dibaca -> NIK dicetak "-", SPK tetap terbit', async () => {
+  const { default: logger } = await import('../../src/utils/logger.js');
+  const { mock } = await import('node:test');
+  const error = mock.method(logger, 'error', () => {});
+  const deps = akadFakes();
+  deps.identities.findByUserId = async () => { throw new Error('kunci PII salah'); };
+  const result = await new AkadService(deps).scheduleAkad({ actor: adk, applicationsId: 1, ...R1_INPUT });
+  assert.equal(result.creditLetter.version, 1);
+  assert.equal(deps.state.lastLetter.applicant.nikMasked, '-');
+  assert.equal(error.mock.callCount(), 1);
+  error.mock.restore();
+
+  const noIdentities = akadFakes();
+  delete noIdentities.identities;
+  await new AkadService(noIdentities).scheduleAkad({ actor: adk, applicationsId: 1, ...R1_INPUT });
+  assert.equal(noIdentities.state.lastLetter.applicant.nikMasked, '-');
+});

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 
 import env from './config/env.js';
 import logger from './utils/logger.js';
@@ -17,34 +18,35 @@ import NotificationConsumer from './messaging/consumer.js';
  * mengirim email serta push notification ke pemohon. Tidak punya API publik -- hanya /health untuk
  * pemantauan (tidak lewat gateway).
  */
-async function main() {
-  await initDatabase(env.database);
-  logger.info({ connectString: env.database.connectString }, 'database (sequelize) siap');
+async function main(config = env) {
+  await initDatabase(config.database);
+  logger.info({ connectString: config.database.connectString }, 'database (sequelize) siap');
 
   const emailSender =
-    env.email.provider === 'smtp'
-      ? new SmtpEmailSender(env.email.smtp, env.email.from)
+    config.email.provider === 'smtp'
+      ? new SmtpEmailSender(config.email.smtp, config.email.from)
       : new LogEmailSender(logger);
-  logger.info({ provider: env.email.provider }, 'pengirim email siap');
+  logger.info({ provider: config.email.provider }, 'pengirim email siap');
 
   const pushSender =
-    env.push.provider === 'fcm' ? new FcmPushSender(readServiceAccount(env.push.serviceAccountFile)) : new LogPushSender(logger);
-  logger.info({ provider: env.push.provider }, 'pengirim push siap');
+    config.push.provider === 'fcm' ? new FcmPushSender(readServiceAccount(config.push.serviceAccountFile)) : new LogPushSender(logger);
+  logger.info({ provider: config.push.provider }, 'pengirim push siap');
 
   const service = new NotificationService({
     notifications: new NotificationRepository(),
     emailSender,
     pushSender,
-    announcementTopic: env.push.announcementTopic,
-    appBaseUrl: env.appBaseUrl,
+    announcementTopic: config.push.announcementTopic,
+    appBaseUrl: config.appBaseUrl,
     logger,
   });
 
-  const consumer = new NotificationConsumer({ config: env.rabbitmq, service, logger });
+  const consumer = new NotificationConsumer({ config: config.rabbitmq, service, logger });
   await consumer.start();
 
-  const health = startHealthServer(consumer);
+  const health = startHealthServer(consumer, config.health);
   setupGracefulShutdown({ consumer, emailSender, health });
+  return { consumer, health, emailSender, pushSender };
 }
 
 /**
@@ -65,7 +67,7 @@ function readServiceAccount(file) {
 }
 
 /** GET /health -> 200 kalau RabbitMQ dan database tersambung, selain itu 503. */
-function startHealthServer(consumer) {
+function startHealthServer(consumer, { port, host } = env.health) {
   const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' || req.url !== '/health') {
       res.writeHead(404, { 'content-type': 'application/json' });
@@ -83,8 +85,8 @@ function startHealthServer(consumer) {
     res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ data: { status: ok ? 'ok' : 'degraded', service: 'notification', database, rabbitmq } }));
   });
-  server.listen(env.health.port, env.health.host, () =>
-    logger.info({ url: `http://${env.health.host}:${env.health.port}/health` }, 'health endpoint siap')
+  server.listen(port, host, () =>
+    logger.info({ url: `http://${host}:${server.address().port}/health` }, 'health endpoint siap')
   );
   return server;
 }
@@ -117,7 +119,15 @@ function setupGracefulShutdown({ consumer, emailSender, health }) {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-main().catch((error) => {
-  logger.fatal({ err: error }, 'notification-service gagal start');
-  process.exit(1);
-});
+function start() {
+  return main().catch((error) => {
+    logger.fatal({ err: error }, 'notification-service gagal start');
+    process.exit(1);
+  });
+}
+
+// Hanya berjalan saat dipanggil langsung (node src/server.js), tidak saat
+// di-import oleh test.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) start();
+
+export { main, start, readServiceAccount, startHealthServer, setupGracefulShutdown };

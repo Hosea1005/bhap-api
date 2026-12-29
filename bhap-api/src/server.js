@@ -1,3 +1,5 @@
+import { pathToFileURL } from 'node:url';
+
 import env from './config/env.js';
 import { initDatabase, closeDatabase } from './database/connection.js';
 import { buildContainer } from './container.js';
@@ -13,11 +15,11 @@ import logger from './utils/logger.js';
  * menyesatkan -- terlihat seperti query yang salah, padahal koneksinya yang
  * belum ada.
  */
-async function main() {
-  await initDatabase(env.database);
-  logger.info({ connectString: env.database.connectString }, 'database (sequelize) siap');
+async function main(config = env) {
+  await initDatabase(config.database);
+  logger.info({ connectString: config.database.connectString }, 'database (sequelize) siap');
 
-  const container = await buildContainer();
+  const container = await buildContainer(config);
 
   // Folder penyimpanan dibuat saat start, bukan saat unggahan pertama. Kalau
   // menunggu unggahan, kegagalan izin tulis baru ketahuan di tengah demo.
@@ -25,13 +27,13 @@ async function main() {
 
   const app = createApp(container);
 
-  const server = app.listen(env.http.port, env.http.host, () => {
+  const server = app.listen(config.http.port, config.http.host, () => {
     logger.info(
-      { url: `http://${env.http.host}:${env.http.port}/api/v1` },
+      { url: `http://${config.http.host}:${config.http.port}/api/v1` },
       'server listening'
     );
-    logCorsOrigins();
-    if (env.http.host === '0.0.0.0') {
+    logCorsOrigins(config);
+    if (config.http.host === '0.0.0.0') {
       logger.info(
         'host 0.0.0.0: bisa diakses dari HP di jaringan yang sama lewat IP lokal'
       );
@@ -40,15 +42,16 @@ async function main() {
 
   await startBackground(container.background);
   setupGracefulShutdown(server, container.background);
+  return { server, container };
 }
 
-function logCorsOrigins() {
-  const origins = env.http.corsOrigins;
+function logCorsOrigins(config = env) {
+  const origins = config.http.corsOrigins;
   logger.info({ corsOrigins: origins }, 'origin CORS yang diizinkan');
   const localOnly = origins.every((origin) =>
     /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
   );
-  if (env.isProduction && localOnly) {
+  if (config.isProduction && localOnly) {
     logger.warn(
       { corsOrigins: origins },
       'CORS_ORIGINS hanya berisi localhost: web yang dibuka dari domain/IP server akan kena CORS error. ' +
@@ -111,7 +114,14 @@ function setupGracefulShutdown(server, { eventPublisher, outboxRelay }) {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-main().catch((error) => {
-  logger.fatal({ err: error }, 'aplikasi gagal start');
-  process.exit(1);
-});
+function start() {
+  return main().catch((error) => {
+    logger.fatal({ err: error }, 'aplikasi gagal start');
+    process.exit(1);
+  });
+}
+
+// Hanya berjalan saat file ini dieksekusi langsung (node src/server.js), bukan saat di-import test.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) start();
+
+export { main, start, logCorsOrigins, startBackground, setupGracefulShutdown };

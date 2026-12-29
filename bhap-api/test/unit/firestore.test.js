@@ -111,3 +111,32 @@ test('aturan tampil dan urutan pengumuman', () => {
   const sorted = [at(1, { id: 'lama' }), at(3, { id: 'baru' }), at(2, { id: 'pin', isPinned: true })].sort(compareAnnouncements);
   assert.deepEqual(sorted.map((a) => a.id), ['pin', 'baru', 'lama']);
 });
+
+test('Firestore: jenis nilai lain jadi null; gagal ambil token atau jaringan -> FirestoreError', async () => {
+  assert.equal(decodeValue({ mapValue: { fields: {} } }), null);
+  assert.equal(decodeValue(undefined), null);
+
+  const noToken = new FirestoreClient({ projectId: 'demo', token: { get: async () => { throw new Error('login Google gagal: HTTP 400'); } }, fetch: fakeFetch(() => ({})) });
+  await assert.rejects(noToken.get('announcements', 'a'), (e) => e instanceof FirestoreError && /login Google gagal/.test(e.message));
+
+  const offline = new FirestoreClient({ projectId: 'demo', token, fetch: async () => { throw new TypeError('fetch failed'); } });
+  await assert.rejects(offline.list('announcements'), (e) => e instanceof FirestoreError && e.message === 'jaringan: fetch failed');
+});
+
+test('token service account: login Google ditolak atau tanpa access_token -> error; expires_in default 1 jam', async () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const account = { client_email: 'sa@demo.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) };
+  const denied = new GoogleServiceAccountToken(account, { scope: 's', fetch: fakeFetch(() => ({ status: 400, json: { error: 'invalid_grant' } })) });
+  await assert.rejects(denied.get(), /login Google gagal: HTTP 400 invalid_grant/);
+  const empty = new GoogleServiceAccountToken(account, { scope: 's', fetch: fakeFetch(() => ({ json: {} })) });
+  await assert.rejects(empty.get(), /login Google gagal: HTTP 200$/);
+  const brokenJson = new GoogleServiceAccountToken(account, { scope: 's', fetch: async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('bukan json'); } }) });
+  await assert.rejects(brokenJson.get(), /HTTP 502$/);
+
+  let clock = 0;
+  const fetch = fakeFetch(() => ({ json: { access_token: `t${fetch.calls.length}` } }));
+  const auth = new GoogleServiceAccountToken(account, { scope: 's', fetch, now: () => clock });
+  assert.equal(await auth.get(), 't1');
+  clock += 50 * 60_000;
+  assert.equal(await auth.get(), 't1', 'tanpa expires_in dianggap 3600 detik');
+});

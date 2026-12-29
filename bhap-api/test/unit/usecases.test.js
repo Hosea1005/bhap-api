@@ -370,3 +370,38 @@ test('error ORA diterjemahkan walau driver mengisi code', () => {
   const unknown = oracleError(942, 'ORA-00942: table or view does not exist');
   assert.equal(translateOracleError(unknown), unknown);
 });
+
+test('L1 REQUEST_REVISION: tenggat sebelum hari ini ditolak; tanpa tenggat = +7 hari', async () => {
+  const deps = fakes({ status: 'UNDER_REVIEW' });
+  deps.now = () => Date.parse('2026-12-29T03:00:00Z');
+  await assert.rejects(decide(deps, 'REQUEST_REVISION', 'Slip gaji buram', { requestedDocs: ['SLIP_GAJI'], dueDate: '2026-12-28' }), (error) => {
+    assert.equal(error.code, 'VALIDATION_FAILED');
+    assert.equal(error.details[0].field, 'dueDate');
+    return true;
+  });
+  assert.deepEqual(deps.log, []);
+
+  const writes = [];
+  const ok = fakes({ status: 'UNDER_REVIEW' });
+  ok.now = deps.now;
+  ok.approvals.create = async (data) => writes.push(data);
+  await decide(ok, 'REQUEST_REVISION', 'Slip gaji buram', { requestedDocs: ['SLIP_GAJI'] });
+  assert.equal(writes[0].dueDate, '2027-01-05');
+  assert.deepEqual(writes[0].requestedDocs, ['SLIP_GAJI']);
+});
+
+test('skor terakhir: nasabah hanya tier & DSR; belum ada skor = 404', async () => {
+  const deps = fakes({ status: 'UNDER_REVIEW' });
+  deps.scores.findLatestByApplication = async () => ({ scoresId: 1, score: 80, riskTier: 'LOW', breakdown: { dsrRatio: 30, dsr: 35 }, ruleVersion: 'v1.0', calculatedAt: 't' });
+  const forStaff = await new ScoringService(deps).getLatestScore({ actor, applicationsId: 1 });
+  assert.equal(forStaff.score, 80);
+  const owner = new User({ appUsersId: (await deps.applications.findById()).appUsersId, role: 'NASABAH' });
+  const forApplicant = await new ScoringService(deps).getLatestScore({ actor: owner, applicationsId: 1 });
+  assert.equal(forApplicant.score, undefined);
+  assert.equal(forApplicant.riskTier, 'LOW');
+
+  deps.scores.findLatestByApplication = async () => null;
+  await assert.rejects(new ScoringService(deps).getLatestScore({ actor, applicationsId: 1 }), /belum punya skor/);
+  deps.applications.findById = async () => null;
+  await assert.rejects(new ScoringService(deps).getLatestScore({ actor, applicationsId: 1 }), { code: 'NOT_FOUND' });
+});

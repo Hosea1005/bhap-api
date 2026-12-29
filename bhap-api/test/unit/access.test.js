@@ -52,3 +52,9 @@ test('token hanya diperiksa bila parameter khusus diminta dan header dikirim', (
 test('response dokumen tidak membawa fileUrl', () => {
   assert.deepEqual(presentDocument({ documentsId: 1, fileUrl: 'app-1-KTP.jpg' }), { documentsId: 1 });
 });
+
+test('G2: produk bunga per id; tidak ada = 404', async () => {
+  const service = new RateService({ rates: { findById: async (id) => (id === 1 ? { ratesId: 1 } : null) } });
+  assert.deepEqual(await service.getRate({ id: 1 }), { ratesId: 1 });
+  await assert.rejects(service.getRate({ id: 404 }), { code: 'NOT_FOUND' });
+});

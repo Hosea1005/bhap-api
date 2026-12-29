@@ -91,7 +91,7 @@ class NotificationService {
     return {
       email: renderApplicationStatusEmail(data, { appBaseUrl: this.appBaseUrl }),
       push: renderApplicationStatusPush(data),
-      devices: data.devices ?? [],
+      devices: data.devices,
       recipient: data.applicant,
       referenceId: data.applicationNumber,
       context: { applicationsId: data.applicationsId, appUsersId: data.applicant.appUsersId, toStatus: data.toStatus },
@@ -298,5 +298,5 @@ function describePushResult({ sent, invalid, failed }) {
   return parts.join('; ');
 }
 
-export { NotificationInProgressError, CLAIM_LEASE_SECONDS };
+export { NotificationInProgressError, CLAIM_LEASE_SECONDS, maskEmail };
 export default NotificationService;

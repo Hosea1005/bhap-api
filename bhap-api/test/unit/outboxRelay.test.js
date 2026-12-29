@@ -66,3 +66,13 @@ test('baris outbox menjadi event dengan payload JSON dan waktu ISO', () => {
     data: { applicationsId: 7, toStatus: 'SUBMITTED' },
   });
 });
+
+test('toEvent: payload objek dipakai apa adanya; tanpa traceId -> null; gagal publish tanpa traceId', async () => {
+  const event = toEvent(row(5, { payload: { a: 1 }, traceId: undefined }));
+  assert.deepEqual(event.data, { a: 1 });
+  assert.equal(event.traceId, null);
+
+  const { service, marks } = relay({ rows: [row(6, { traceId: null })], publish: async () => { throw new Error('nack'); } });
+  assert.equal(await service.relayOnce(), 0);
+  assert.deepEqual(marks, ['fail:6:nack']);
+});

@@ -84,10 +84,10 @@ const APP_VERSION = (() => {
  * database menyala. Menambah dependensi baru berarti mengubah dua tempat:
  * constructor service-nya dan baris perakitannya di bawah.
  */
-async function buildContainer() {
+async function buildContainer(config = env) {
   // --------------------------------------------------------------- repository
   // Kolom data nasabah yang rahasia dienkripsi/didekripsi di repository.
-  configurePii(env.security.fieldEncryptionKey);
+  configurePii(config.security.fieldEncryptionKey);
   const unitOfWork = new UnitOfWork();
 
   // gry_app_users milik service auth (Java). Di sini hanya dibaca: cek token
@@ -99,7 +99,7 @@ async function buildContainer() {
   const properties = new PropertyRepository();
   const propertyImages = new PropertyImageRepository();
   const applications = new ApplicationRepository({
-    numberPrefix: env.business.applicationNumberPrefix,
+    numberPrefix: config.business.applicationNumberPrefix,
   });
   const documents = new DocumentRepository();
   const scores = new ScoreRepository();
@@ -121,7 +121,7 @@ async function buildContainer() {
 
   // Satu sumber aturan simulasi (G4/G5) untuk simulasi, pengajuan, dokumen,
   // scoring, keputusan, dan harga pratinjau katalog. Menggantikan
-  // DSR_LIMIT_PERCENT di env.
+  // DSR_LIMIT_PERCENT di config.
   const parameters = new SimulationParameterService({
     parameters: simulationParameterRows,
     auditLogs,
@@ -130,25 +130,25 @@ async function buildContainer() {
   });
 
   // ---------------------------------------------------------------- integrasi
-  const tokenService = new JwtTokenService(env.jwt);
+  const tokenService = new JwtTokenService(config.jwt);
 
-  // Provider dipilih lewat STORAGE_PROVIDER (lihat env.js dan README bagian
+  // Provider dipilih lewat STORAGE_PROVIDER (lihat config.js dan README bagian
   // "Penyimpanan berkas"). 'local' adalah default -- tidak butuh paket atau
   // kredensial apa pun, jadi npm install/npm test tetap jalan tanpa setup
   // Supabase. @supabase/supabase-js diimpor dinamis supaya hanya dibutuhkan
   // saat provider memang 'supabase'. Beda dengan asisten AI, storage bukan
   // fitur opsional -- kalau provider di-set ke 'supabase' tapi gagal dimuat,
   // itu sengaja dibiarkan melempar error dan menghentikan start (sama seperti
-  // required() lain di env.js), bukan diam-diam jatuh ke local.
+  // required() lain di config.js), bukan diam-diam jatuh ke local.
   const fileStorage =
-    env.storage.provider === 'supabase'
+    config.storage.provider === 'supabase'
       ? await (async () => {
           const { default: SupabaseFileStorage } = await import(
             './integrations/storage/SupabaseFileStorage.js'
           );
-          return new SupabaseFileStorage(env.storage.supabase);
+          return new SupabaseFileStorage(config.storage.supabase);
         })()
-      : new LocalFileStorage({ directory: env.storage.directory });
+      : new LocalFileStorage({ directory: config.storage.directory });
 
   // Opsional: hanya dimuat kalau GEMINI_API_KEY diisi. Paket
   // @google/genai juga baru dibutuhkan saat itu -- import dinamis supaya
@@ -157,14 +157,14 @@ async function buildContainer() {
   // key tidak valid, dst) tidak pernah menjatuhkan aplikasi: fitur asisten
   // cuma akan menjawab 503 AI_UNAVAILABLE lewat DocumentService.
   let documentExtractionService = null;
-  if (env.ai.geminiApiKey) {
+  if (config.ai.geminiApiKey) {
     try {
       const { default: GeminiDocumentExtractionService } = await import(
         './integrations/ai/GeminiDocumentExtractionService.js'
       );
       documentExtractionService = new GeminiDocumentExtractionService({
-        apiKey: env.ai.geminiApiKey,
-        model: env.ai.model,
+        apiKey: config.ai.geminiApiKey,
+        model: config.ai.model,
       });
     } catch (error) {
       logger.error(
@@ -181,14 +181,14 @@ async function buildContainer() {
   // menerjemahkan skor yang sudah dihitung scoreApplication() jadi teks,
   // lihat komentar di integrations/ai/CreditInsightService.js.
   let creditInsightService = null;
-  if (env.ai.geminiApiKey) {
+  if (config.ai.geminiApiKey) {
     try {
       const { default: GeminiCreditInsightService } = await import(
         './integrations/ai/GeminiCreditInsightService.js'
       );
       creditInsightService = new GeminiCreditInsightService({
-        apiKey: env.ai.geminiApiKey,
-        model: env.ai.model,
+        apiKey: config.ai.geminiApiKey,
+        model: config.ai.model,
       });
     } catch (error) {
       logger.error(
@@ -211,12 +211,12 @@ async function buildContainer() {
   // dengan delay ~3 detik, tidak butuh baseUrl/apiKey sama sekali, berguna
   // untuk demo sebelum vendor e-KYC sungguhan dipasang.
   let identityVerificationService = null;
-  if (env.ekyc.provider === 'mock') {
+  if (config.ekyc.provider === 'mock') {
     identityVerificationService = new MockIdentityVerificationService({
-      scenario: env.ekyc.mockScenario,
+      scenario: config.ekyc.mockScenario,
     });
-  } else if (env.ekyc.apiKey) {
-    identityVerificationService = new HttpIdentityVerificationService(env.ekyc);
+  } else if (config.ekyc.apiKey) {
+    identityVerificationService = new HttpIdentityVerificationService(config.ekyc);
   }
 
   // Sama seperti identityVerificationService di atas, tapi untuk cek riwayat
@@ -224,18 +224,18 @@ async function buildContainer() {
   // riwayat kredit (SLIK/biro kredit)" dan
   // integrations/creditbureau/CreditBureauService.js.
   let creditBureauService = null;
-  if (env.slikOjk.provider === 'mock') {
+  if (config.slikOjk.provider === 'mock') {
     creditBureauService = new MockCreditBureauService({
-      scenario: env.slikOjk.mockScenario,
+      scenario: config.slikOjk.mockScenario,
     });
-  } else if (env.slikOjk.apiKey) {
-    creditBureauService = new HttpCreditBureauService(env.slikOjk);
+  } else if (config.slikOjk.apiKey) {
+    creditBureauService = new HttpCreditBureauService(config.slikOjk);
   }
 
   // Opsional: tanpa service account, endpoint pengumuman menjawab 503 dan
   // fitur lain tetap jalan. File yang salah juga hanya mematikan fitur ini.
-  const serviceAccount = readServiceAccount(env.firebase.serviceAccountFile);
-  const firestore = createFirestore(serviceAccount, env.firebase);
+  const serviceAccount = readServiceAccount(config.firebase.serviceAccountFile);
+  const firestore = createFirestore(serviceAccount, config.firebase);
   // Custom token untuk sinkron favorit; null = POST /firebase/token menjawab 503.
   const firebaseTokenSigner = serviceAccount ? new FirebaseCustomTokenSigner(serviceAccount) : null;
   const announcements = new AnnouncementRepository({ firestore });
@@ -282,8 +282,8 @@ async function buildContainer() {
       simulations,
       identities,
       parameters,
-      requireConfirmation: env.business.requireApplicationConfirmation,
-      ruleVersion: env.business.scoringRuleVersion,
+      requireConfirmation: config.business.requireApplicationConfirmation,
+      ruleVersion: config.business.scoringRuleVersion,
     }),
     documentService: new DocumentService({
       applications,
@@ -294,11 +294,11 @@ async function buildContainer() {
       unitOfWork,
       scores,
       parameters,
-      ruleVersion: env.business.scoringRuleVersion,
+      ruleVersion: config.business.scoringRuleVersion,
       users,
       identities,
       documentExtractionService,
-      checkUploadContent: env.ai.checkUploadContent,
+      checkUploadContent: config.ai.checkUploadContent,
     }),
     scoringService: new ScoringService({
       applications,
@@ -307,7 +307,7 @@ async function buildContainer() {
       statusHistory,
       unitOfWork,
       parameters,
-      ruleVersion: env.business.scoringRuleVersion,
+      ruleVersion: config.business.scoringRuleVersion,
       creditInsightService,
     }),
     decisionService: new DecisionService({
@@ -334,7 +334,7 @@ async function buildContainer() {
       fileStorage,
       letterRenderer: new PdfKitCreditLetterRenderer(),
       unitOfWork,
-      numberPrefix: env.business.applicationNumberPrefix,
+      numberPrefix: config.business.applicationNumberPrefix,
     }),
     dashboardService: new DashboardService({ dashboard }),
     healthService: new HealthService({ dashboard, version: APP_VERSION }),
@@ -343,7 +343,7 @@ async function buildContainer() {
     deviceService: new DeviceService({ devices }),
     firebaseSessionService: new FirebaseSessionService({
       signer: firebaseTokenSigner,
-      uidPrefix: env.firebase.uidPrefix,
+      uidPrefix: config.firebase.uidPrefix,
     }),
     auditLogService: new AuditLogService({ auditLogs }),
     announcementService: new AnnouncementService({ announcements, outbox }),
@@ -358,20 +358,20 @@ async function buildContainer() {
   // ------------------------------------------------------- proses latar belakang
   // Dibuat di sini, DIJALANKAN oleh server.js -- test yang memanggil
   // buildContainer() tidak pernah menyambung ke RabbitMQ.
-  const eventPublisher = env.messaging.rabbitmqUrl
-    ? new RabbitMqEventPublisher({ url: env.messaging.rabbitmqUrl, exchange: env.messaging.exchange })
+  const eventPublisher = config.messaging.rabbitmqUrl
+    ? new RabbitMqEventPublisher({ url: config.messaging.rabbitmqUrl, exchange: config.messaging.exchange })
     : null;
   const outboxRelay = eventPublisher
     ? new OutboxRelayService({
         outbox,
         unitOfWork,
         publisher: eventPublisher,
-        intervalMs: env.messaging.relayIntervalMs,
+        intervalMs: config.messaging.relayIntervalMs,
       })
     : null;
 
   return {
-    env,
+    env: config,
     services,
     background: { eventPublisher, outboxRelay },
     integrations: { tokenService, fileStorage },
@@ -410,4 +410,4 @@ function createFirestore(account, { projectId, firestoreDatabaseId }) {
   });
 }
 
-export { buildContainer };
+export { buildContainer, readServiceAccount, createFirestore };

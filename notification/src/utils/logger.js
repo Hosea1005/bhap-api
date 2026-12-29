@@ -9,26 +9,30 @@ import env from '../config/env.js';
  * memuat eventId, appUsersId, dan traceId. redact di bawah adalah jaring
  * pengaman kalau ada yang lupa.
  */
-const targets = [
-  env.isProduction
-    ? { target: 'pino/file', options: { destination: 1 }, level: env.log.level }
-    : {
-        target: 'pino-pretty',
-        options: { colorize: true, translateTime: 'SYS:HH:MM:ss', ignore: 'pid,hostname' },
-        level: env.log.level,
-      },
-];
+/** Tujuan log: stdout (JSON di produksi, pretty di dev) dan Loki bila diisi. */
+function buildTargets({ isProduction, nodeEnv, log }) {
+  const targets = [
+    isProduction
+      ? { target: 'pino/file', options: { destination: 1 }, level: log.level }
+      : {
+          target: 'pino-pretty',
+          options: { colorize: true, translateTime: 'SYS:HH:MM:ss', ignore: 'pid,hostname' },
+          level: log.level,
+        },
+  ];
 
-if (env.log.loki) {
-  targets.push({
-    target: 'pino-loki',
-    options: {
-      host: env.log.loki.host,
-      basicAuth: { username: env.log.loki.username, password: env.log.loki.password },
-      labels: { app: 'bhap-notification', env: env.nodeEnv },
-    },
-    level: env.log.level,
-  });
+  if (log.loki) {
+    targets.push({
+      target: 'pino-loki',
+      options: {
+        host: log.loki.host,
+        basicAuth: { username: log.loki.username, password: log.loki.password },
+        labels: { app: 'bhap-notification', env: nodeEnv },
+      },
+      level: log.level,
+    });
+  }
+  return targets;
 }
 
 /** Censor Pino: (value, path[]) -> nilai pengganti. */
@@ -59,7 +63,8 @@ const logger = pino({
     // ("b***@example.com"), kredensial dihapus utuh.
     censor: maskForLog,
   },
-  transport: { targets },
+  transport: { targets: buildTargets(env) },
 });
 
+export { maskForLog, buildTargets };
 export default logger;

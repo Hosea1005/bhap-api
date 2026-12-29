@@ -46,45 +46,50 @@ const redactPaths = [
   ].flatMap((field) => [`req.body.${field}`, `*.${field}`, `*.*.${field}`]),
 ];
 
-const targets = [];
+/** Tujuan log pino: stdout JSON (produksi) atau pretty (dev), plus Loki bila dikonfigurasi. */
+function buildTargets(config) {
+  const targets = [];
 
-if (env.isProduction) {
-  // fd 1 = stdout. JSON polos -- inilah yang nantinya diambil agent
-  // Promtail/Grafana Alloy kalau log dikumpulkan dari file/container log,
-  // bukan lewat pino-loki langsung.
-  targets.push({
-    target: 'pino/file',
-    options: { destination: 1 },
-    level: env.log.level,
-  });
-} else {
-  targets.push({
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      translateTime: 'SYS:HH:MM:ss',
-      ignore: 'pid,hostname',
-    },
-    level: env.log.level,
-  });
-}
 
-if (env.log.loki) {
-  targets.push({
-    target: 'pino-loki',
-    options: {
-      host: env.log.loki.host,
-      basicAuth: {
-        username: env.log.loki.username,
-        password: env.log.loki.password,
+  if (config.isProduction) {
+    // fd 1 = stdout. JSON polos -- inilah yang nantinya diambil agent
+    // Promtail/Grafana Alloy kalau log dikumpulkan dari file/container log,
+    // bukan lewat pino-loki langsung.
+    targets.push({
+      target: 'pino/file',
+      options: { destination: 1 },
+      level: config.log.level,
+    });
+  } else {
+    targets.push({
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        translateTime: 'SYS:HH:MM:ss',
+        ignore: 'pid,hostname',
       },
-      // Label Loki dipakai untuk filter di Grafana (mis. {app="bhap-api"}).
-      // Sengaja sedikit -- banyak label unik (seperti request id) membuat
-      // Loki lambat, karena tiap kombinasi label jadi "stream" terpisah.
-      labels: { app: 'bhap-api', env: env.nodeEnv },
-    },
-    level: env.log.level,
-  });
+      level: config.log.level,
+    });
+  }
+
+  if (config.log.loki) {
+    targets.push({
+      target: 'pino-loki',
+      options: {
+        host: config.log.loki.host,
+        basicAuth: {
+          username: config.log.loki.username,
+          password: config.log.loki.password,
+        },
+        // Label Loki dipakai untuk filter di Grafana (mis. {app="bhap-api"}).
+        // Sengaja sedikit -- banyak label unik (seperti request id) membuat
+        // Loki lambat, karena tiap kombinasi label jadi "stream" terpisah.
+        labels: { app: 'bhap-api', env: config.nodeEnv },
+      },
+      level: config.log.level,
+    });
+  }
+  return targets;
 }
 
 const logger = pino({
@@ -94,7 +99,8 @@ const logger = pino({
     // Kredensial -> [REDACTED]; data nasabah -> sebagian (3201********0001).
     censor: pinoCensor,
   },
-  transport: { targets },
+  transport: { targets: buildTargets(env) },
 });
 
+export { buildTargets };
 export default logger;
